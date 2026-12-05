@@ -21,15 +21,6 @@ export function blobUrl(key: string): string | null {
 }
 
 /**
- * A capture the vision model judged as anything but `ok` names a wall or a failure
- * (cookie wall, bot challenge, error page, blank, parked, login wall, overlay), so the
- * screenshot isn't a usable view of the site.
- */
-function screenshotIsUsable(input: PostImageInput): boolean {
-  return Boolean(input.screenshotKey) && (input.captureQuality === null || input.captureQuality === 'ok')
-}
-
-/**
  * Picks the image a notification should carry. An unusable screenshot is never posted:
  * the og:image stands in when there is one, otherwise the post goes out without an
  * image.
@@ -37,7 +28,10 @@ function screenshotIsUsable(input: PostImageInput): boolean {
  * `prefer` is which image wins when both are available.
  */
 export function choosePostImage(input: PostImageInput, prefer: 'screenshot' | 'og-image'): PostImageSource {
-  const usableScreenshot = screenshotIsUsable(input)
+  // A capture that the vision model judged as anything but `ok` names a wall or a failure
+  // (cookie wall, bot challenge, error page, blank, parked, login wall, overlay), so the
+  // screenshot isn't a usable view of the site.
+  const usableScreenshot = Boolean(input.screenshotKey) && (input.captureQuality === null || input.captureQuality === 'ok')
   const hasOgImage = Boolean(input.ogImageKey || input.ogImage)
   if (prefer === 'screenshot') {
     if (usableScreenshot) return 'screenshot'

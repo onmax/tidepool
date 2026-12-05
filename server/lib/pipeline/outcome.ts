@@ -1,24 +1,22 @@
 import type { ScanOutcome } from '../scan/index.ts'
 import type { ScanRow } from '../store.ts'
 
-export function parseSignals(raw: string): ScanOutcome['detection']['signals'] {
-  try { return JSON.parse(raw) as ScanOutcome['detection']['signals'] }
-  catch { return [] }
-}
-
 /**
  * Rebuilds the notification shape from a persisted scan row. Notifications run in a
  * separate delivery from capture, so the row is the only shared state; the vision result
  * itself stays null, but the columns notifications read from are copied over.
  */
 export function outcomeFromScan(scan: ScanRow): ScanOutcome {
+  let signals: ScanOutcome['detection']['signals'] = []
+  try { signals = JSON.parse(scan.signals) as typeof signals }
+  catch {}
   return {
     domain: scan.domain,
     detection: {
       isNuxt: scan.is_nuxt === 1,
       confidence: scan.confidence,
       nuxtVersion: scan.nuxt_version,
-      signals: parseSignals(scan.signals),
+      signals,
     },
     outcome: scan.outcome,
     blockSignal: scan.block_signal as ScanOutcome['blockSignal'],

@@ -1,5 +1,4 @@
 import { defineDaemon } from 'vite-hub/daemon'
-import { claimDetectSlot } from '../lib/budget.ts'
 import { config } from '../lib/config.ts'
 import { db } from '../lib/db/vitehub.ts'
 import { getMeta } from '../lib/db/meta.ts'
@@ -8,11 +7,11 @@ import { extractTrigger, extractUrls } from '../lib/extract.ts'
 import { FirehoseBatcher } from '../lib/firehose-batcher.ts'
 import { resumableCursor, startJetstream } from '../lib/jetstream.ts'
 import { log } from '../lib/log.ts'
-import { getSelfDid } from '../lib/notify/bluesky-client.ts'
+import { getAgent } from '../lib/notify/bluesky-client.ts'
 import { publishFirehoseDetect, publishReplyTrigger } from '../lib/pipeline/firehose.ts'
 import type { Messages } from '../lib/pipeline/index.ts'
 import { publish } from '../lib/publish.ts'
-import { setDb } from '../lib/store.ts'
+import { claimBudget, setDb } from '../lib/store.ts'
 
 /**
  * Canonical, skip-filtered, deduped domain list extracted from a Bluesky post's URLs.
@@ -58,7 +57,8 @@ export default defineDaemon<{ cursor: number | null }>({
       flushMs: config.firehoseFlushMs,
       rescanAfterMs: config.rescanAfterMs,
       enqueue: async (domain) => {
-        if (await claimDetectSlot()) track(publishFirehoseDetect(publish, domain, Date.now()))
+        // At most `maxDetectsPerHour` detections an hour.
+        if (await claimBudget('detect', config.maxDetectsPerHour, 60 * 60 * 1000, Date.now())) track(publishFirehoseDetect(publish, domain, Date.now()))
       },
     })
     // The cursor lives in `meta.jetstream_cursor`, written by the batcher on each flush.
@@ -72,7 +72,7 @@ export default defineDaemon<{ cursor: number | null }>({
       await state.set({ cursor: batcher.latestCursor() })
     })
 
-    const selfDid = await getSelfDid().catch(() => null)
+    const selfDid = await getAgent().then(agent => agent?.session?.did ?? null).catch(() => null)
     const cursor = resumableCursor(await getMeta(db, 'jetstream_cursor'))
     startJetstream({
       signal,

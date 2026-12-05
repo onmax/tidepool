@@ -37,7 +37,7 @@ export async function flushPendingReplies(domain: string, via: readonly string[]
     for (const row of pending) {
       try {
         if (!(await claimReply(row.post_uri, requested))) continue
-        await sendClaimedReply(bluesky, bluesky.targetFromRow(row), requested, domain, scan)
+        await sendClaimedReply(bluesky, { postUri: row.post_uri, postCid: row.post_cid, rootUri: row.root_uri, rootCid: row.root_cid }, requested, domain, scan)
       }
       catch (err) {
         log.error(`[bluesky-reply] flush failed for ${requested} -> ${row.post_uri}:`, (err as Error).message)

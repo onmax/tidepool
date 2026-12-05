@@ -1,4 +1,5 @@
-import { claimVisionSlot } from '../budget.ts'
+import { config } from '../config.ts'
+import { claimBudget } from '../store.ts'
 import type { SiteCategory } from '../categories.ts'
 
 export type CaptureQuality = 'ok' | 'cookie-wall' | 'bot-challenge' | 'error-page' | 'blank' | 'parked' | 'login-wall' | 'overlay'
@@ -48,6 +49,6 @@ export function setScreenshotter(next: Screenshotter): void {
 
 /** Captures `url` unless today's vision budget (`MAX_VISION_PER_DAY`) is spent. */
 export async function remoteCapture(url: string, domain: string): Promise<RemoteCaptureResult | null> {
-  if (!await claimVisionSlot()) return null
+  if (!await claimBudget('vision', config.maxVisionPerDay, 24 * 60 * 60 * 1000, Date.now())) return null
   return screenshotter(url, domain)
 }

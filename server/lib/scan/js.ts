@@ -39,29 +39,10 @@ interface ScriptCandidate {
   score: number
 }
 
-/**
- * Quick shape check used by the detector. Restricts to major >= 2 so we don't accidentally
- * attribute Nuxt-module versions (`@nuxtjs/i18n` 1.x etc.) to Nuxt core. Authoritative
- * "is this a real published version" classification happens at display time against the
- * `nuxt_versions` table populated from the npm registry.
- */
-function isPlausibleNuxtVersion(version: string): boolean {
-  const major = Number(version.split('.')[0])
-  return Number.isFinite(major) && major >= 2
-}
-
 export interface JsScanResult {
   signals: DetectionSignal[]
   fetched: number
   nuxtVersion: string | null
-}
-
-function scoreScript(src: string): number {
-  let score = 0
-  for (const hint of ENTRY_HINTS) {
-    if (hint.re.test(src)) score = Math.max(score, hint.score)
-  }
-  return score
 }
 
 export function pickEntryChunks(html: string, pageUrl: string, limit = MAX_CHUNKS): string[] {
@@ -75,7 +56,10 @@ export function pickEntryChunks(html: string, pageUrl: string, limit = MAX_CHUNK
       return
     }
     if (!/^https?:/.test(absolute)) return
-    const score = scoreScript(absolute)
+    let score = 0
+    for (const hint of ENTRY_HINTS) {
+      if (hint.re.test(absolute)) score = Math.max(score, hint.score)
+    }
     if (score === 0) return
     const existing = candidates.get(absolute)
     if (!existing || existing.score < score) {
@@ -143,7 +127,11 @@ export function scanJsText(text: string): { signals: DetectionSignal[], nuxtVers
   let nuxtVersion: string | null = null
   for (const re of candidates) {
     const m = text.match(re)
-    if (m && isPlausibleNuxtVersion(m[1]!)) {
+    // Quick shape check: major >= 2, so we don't attribute Nuxt-module versions
+    // (`@nuxtjs/i18n` 1.x etc.) to Nuxt core. Display time checks the version against the
+    // `nuxt_versions` table from the npm registry.
+    const major = Number(m?.[1]?.split('.')[0])
+    if (m && Number.isFinite(major) && major >= 2) {
       nuxtVersion = m[1]!
       break
     }

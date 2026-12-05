@@ -3,7 +3,7 @@ import { RichText } from '@atproto/api'
 import { log } from '../log.ts'
 import { getAgent, nsfwSelfLabels, thumbSourcesForImage, uploadCardThumb } from './bluesky-client.ts'
 import { choosePostImage, type PostImageInput } from './image.ts'
-import type { ReplyRequestRow, ScanRow } from '../store.ts'
+import type { ScanRow } from '../store.ts'
 
 /** Cap on external embed card title; clients truncate beyond this anyway. */
 const CARD_TITLE_MAX = 300
@@ -117,7 +117,15 @@ export async function replyWithScan(
   const rt = new RichText({ text })
   await rt.detectFacets(a)
 
-  const image = scan ? scanImageInput(scan) : null
+  // The reply path works from the stored row rather than a `ScanOutcome`.
+  const image: PostImageInput | null = scan
+    ? {
+        screenshotKey: scan.screenshot_key,
+        ogImageKey: scan.og_image_key,
+        ogImage: scan.og_image,
+        captureQuality: scan.capture_quality,
+      }
+    : null
   let thumb: unknown | undefined
   if (scan?.is_nuxt && image) {
     thumb = await uploadCardThumb(
@@ -161,24 +169,3 @@ export async function replyWithScan(
   }
 }
 
-/**
- * Builds the `PostImageInput` for a stored scan row. The reply path works from the row
- * rather than a `ScanOutcome`; the field names differ only in case.
- */
-function scanImageInput(scan: ScanRow): PostImageInput {
-  return {
-    screenshotKey: scan.screenshot_key,
-    ogImageKey: scan.og_image_key,
-    ogImage: scan.og_image,
-    captureQuality: scan.capture_quality,
-  }
-}
-
-export function targetFromRow(row: ReplyRequestRow): ReplyTarget {
-  return {
-    postUri: row.post_uri,
-    postCid: row.post_cid,
-    rootUri: row.root_uri,
-    rootCid: row.root_cid,
-  }
-}

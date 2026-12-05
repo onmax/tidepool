@@ -46,16 +46,6 @@ export async function getAgent(): Promise<AtpAgent | null> {
   return loginPromise
 }
 
-/**
- * DID of the currently-logged-in account, or null if we're not logged in. Used by the
- * Jetstream consumer to identify mentions of our own bot and to ignore posts we
- * authored ourselves.
- */
-export async function getSelfDid(): Promise<string | null> {
-  const a = await getAgent()
-  return a?.session?.did ?? null
-}
-
 /** Bluesky blob upload limit. Our 1280x800 quality-80 JPEGs are 60–150KB so well under. */
 const MAX_IMAGE_BYTES = 1_000_000
 

@@ -1,7 +1,6 @@
 import type { StatsResponse, VersionBucket } from '#shared/api'
 import { defineEventHandler } from 'nuxt/server'
 import { one, query } from '../utils/db'
-import { getPublishedNuxtVersions } from '../utils/nuxt-versions'
 
 interface ScanCountsRow {
   scans: number
@@ -52,7 +51,11 @@ export default defineEventHandler(async (): Promise<StatsResponse> => {
       FROM scans WHERE is_nuxt = 1
       GROUP BY label ORDER BY COUNT(*) DESC
     `),
-    getPublishedNuxtVersions(),
+    // The versions published to npm, as written by the nuxt-versions schedule. An empty set
+    // when the table is not readable.
+    query<{ version: string }>('SELECT version FROM nuxt_versions')
+      .then(rows => new Set(rows.map(row => row.version)))
+      .catch(() => new Set<string>()),
   ])
 
   const stats = {

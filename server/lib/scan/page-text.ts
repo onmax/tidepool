@@ -33,18 +33,13 @@ export function pageTextFromHtml(html: string): string {
   add('Description', extractMeta(html, 'description'))
   add('og:title', extractMeta(html, 'og:title'))
   add('og:description', extractMeta(html, 'og:description'))
-  const body = bodyText(html).slice(0, MAX_PAGE_TEXT_LENGTH)
-  if (body) lines.push(`Body text: ${body}`)
-  return lines.join('\n').slice(0, MAX_PAGE_TEXT_LENGTH).trim()
-}
-
-function bodyText(html: string): string {
-  const text = html
+  const body = collapse(decodeEntities(html
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(NON_TEXT_ELEMENTS, ' ')
     .replace(UNTERMINATED_RAW_TEXT, ' ')
-    .replace(/<[^>]*>/g, ' ')
-  return collapse(decodeEntities(text))
+    .replace(/<[^>]*>/g, ' '))).slice(0, MAX_PAGE_TEXT_LENGTH)
+  if (body) lines.push(`Body text: ${body}`)
+  return lines.join('\n').slice(0, MAX_PAGE_TEXT_LENGTH).trim()
 }
 
 function decodeEntities(value: string): string {

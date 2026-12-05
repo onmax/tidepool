@@ -10,15 +10,6 @@ const CARD_TITLE_MAX = 300
 /** Description cap on external embed card. */
 const CARD_DESC_MAX = 1000
 
-/**
- * Post text is just "Nuxt v<version>" when we know it, otherwise empty. The card carries
- * the title/description/thumbnail; the post text only needs to disambiguate when there's
- * something the card can't say (i.e. the precise Nuxt version).
- */
-function buildPostText(outcome: ScanOutcome): string {
-  return outcome.detection.nuxtVersion ? `Nuxt v${outcome.detection.nuxtVersion}` : ''
-}
-
 function truncate(s: string, max: number): string {
   if (s.length <= max) return s
   return `${s.slice(0, max - 1).trimEnd()}\u2026`
@@ -30,7 +21,9 @@ export async function notifyBluesky(outcome: ScanOutcome): Promise<boolean> {
   const a = await getAgent()
   if (!a) return false
 
-  const text = buildPostText(outcome)
+  // The card carries the title, description and thumbnail. The post text only adds what
+  // the card can't say: the precise Nuxt version.
+  const text = outcome.detection.nuxtVersion ? `Nuxt v${outcome.detection.nuxtVersion}` : ''
   const rt = new RichText({ text })
   await rt.detectFacets(a)
 

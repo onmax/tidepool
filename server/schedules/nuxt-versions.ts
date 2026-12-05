@@ -1,8 +1,45 @@
 import { defineSchedule } from 'vite-hub/schedule'
-import { ingestNuxtVersions } from '../lib/ingest/nuxt-versions.ts'
+import { getMeta, setMeta } from '../lib/db/meta.ts'
 import { db } from '../lib/db/vitehub.ts'
+import { log } from '../lib/log.ts'
 
+const REGISTRY_URL = 'https://registry.npmjs.org/nuxt'
+const INGESTED_AT_KEY = 'nuxt_versions_ingested_at'
+/** Re-fetch only when this stale, so a restart or a second instance does not fetch again. */
+const SKIP_IF_FRESHER_MS = 20 * 60 * 60 * 1000
+
+/**
+ * Replaces `nuxt_versions` with every version published to npm, used to validate the
+ * versions detection reports. Skipped when the previous run is less than 20 hours old.
+ */
 export default defineSchedule({
   cron: '0 4 * * *',
-  handler: () => ingestNuxtVersions(db),
+  handler: async () => {
+    const last = Number(await getMeta(db, INGESTED_AT_KEY) ?? 0)
+    if (last > 0 && Date.now() - last < SKIP_IF_FRESHER_MS) {
+      log.info(`[nuxt-versions] last ingested ${Math.round((Date.now() - last) / 3_600_000)}h ago; skipping`)
+      return { count: 0, skipped: true }
+    }
+
+    const res = await fetch(REGISTRY_URL, {
+      headers: { accept: 'application/vnd.npm.install-v1+json' },
+    })
+    if (!res.ok) throw new Error(`nuxt registry returned ${res.status}`)
+    const data = await res.json() as { versions?: Record<string, unknown> }
+    const versions = Object.keys(data.versions ?? {})
+
+    const now = Date.now()
+    await db.transaction(async (tx) => {
+      await tx.exec('DELETE FROM nuxt_versions')
+      if (versions.length > 0) {
+        await tx.query(
+          'INSERT INTO nuxt_versions (version, updated_at) SELECT * FROM unnest($1::text[], $2::bigint[])',
+          [versions, versions.map(() => now)],
+        )
+      }
+    })
+    await setMeta(db, INGESTED_AT_KEY, String(now))
+    log.info(`[nuxt-versions] inserted ${versions.length} published versions`)
+    return { count: versions.length, skipped: false }
+  },
 })

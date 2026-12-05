@@ -28,10 +28,6 @@ const NAMED_ENTITIES: Record<string, string> = {
 
 const ENTITY = /&(?:#(\d{1,7})|#[xX]([\da-fA-F]{1,6})|([a-zA-Z][a-zA-Z0-9]{1,31}));/g
 
-function isScalarValue(codePoint: number): boolean {
-  return codePoint > 0 && codePoint <= 0x10FFFF && (codePoint < 0xD800 || codePoint > 0xDFFF)
-}
-
 /**
  * Decodes HTML character references (named, decimal and hex numeric) in `text`.
  *
@@ -44,6 +40,7 @@ export function decodeEntities(text: string): string {
   return text.replace(ENTITY, (match, decimal: string | undefined, hex: string | undefined, named: string | undefined) => {
     if (named) return Object.hasOwn(NAMED_ENTITIES, named) ? NAMED_ENTITIES[named]! : match
     const codePoint = decimal !== undefined ? Number.parseInt(decimal, 10) : Number.parseInt(hex!, 16)
-    return isScalarValue(codePoint) ? String.fromCodePoint(codePoint) : match
+    const isScalarValue = codePoint > 0 && codePoint <= 0x10FFFF && (codePoint < 0xD800 || codePoint > 0xDFFF)
+    return isScalarValue ? String.fromCodePoint(codePoint) : match
   })
 }

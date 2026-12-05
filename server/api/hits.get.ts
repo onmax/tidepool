@@ -17,10 +17,6 @@ const SORTS: Record<string, string> = {
   rank: 'COALESCE(tw.rank, ta.rank)',
 }
 
-function escapeLike(s: string): string {
-  return s.replace(/[\\%_]/g, m => `\\${m}`)
-}
-
 interface HitsParams {
   page: number
   version: string | null
@@ -56,7 +52,7 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
   }
 
   if (q) {
-    const term = `%${escapeLike(q).toLowerCase()}%`
+    const term = `%${q.replace(/[\\%_]/g, m => `\\${m}`).toLowerCase()}%`
     params.push(term)
     where += ` AND (LOWER(s.domain) LIKE $${params.length} ESCAPE '\\' OR LOWER(COALESCE(s.title, '')) LIKE $${params.length} ESCAPE '\\')`
   }

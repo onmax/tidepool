@@ -4,20 +4,12 @@ import { POLITE_UA } from './scan/fetch-profile.ts'
 const OG_FETCH_TIMEOUT_MS = 10_000
 const OG_MAX_BYTES = 20 * 1024 * 1024
 
-/** Strips a domain to filesystem-safe characters. */
-function safeName(domain: string): string {
-  return domain.replace(/[^a-z0-9.-]/gi, '_')
-}
-
-function extensionFromMime(type: string): string {
-  switch (type.split(';')[0]!.trim().toLowerCase()) {
-    case 'image/png': return 'png'
-    case 'image/webp': return 'webp'
-    case 'image/gif': return 'gif'
-    case 'image/avif': return 'avif'
-    case 'image/svg+xml': return 'svg'
-    default: return 'jpg'
-  }
+const EXTENSIONS: Record<string, string> = {
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+  'image/svg+xml': 'svg',
 }
 
 /**
@@ -50,7 +42,9 @@ export async function uploadOgImage(domain: string, ogImageUrl: string): Promise
     }
     // Imported here so the pipeline stays importable outside the app, in tests.
     const { blob } = await import('vite-hub/blob')
-    const [error, stored] = await blob.put(`og-images/${safeName(domain)}.${extensionFromMime(type)}`, bytes, { contentType: type })
+    const extension = EXTENSIONS[type.split(';')[0]!.trim().toLowerCase()] ?? 'jpg'
+    const filename = domain.replace(/[^a-z0-9.-]/gi, '_')
+    const [error, stored] = await blob.put(`og-images/${filename}.${extension}`, bytes, { contentType: type })
     if (error) throw error
     return stored.pathname
   }

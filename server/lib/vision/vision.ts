@@ -223,22 +223,18 @@ function isOneOf<T extends string>(values: readonly T[], value: string): value i
  */
 export function normaliseAltText(value: string): string {
   const collapsed = collapseWhitespace(value)
-  const stripped = stripAltPrefix(collapsed)
+  let stripped = collapsed
+  for (let pass = 0; pass < 4; pass++) {
+    const next = stripped.replace(ALT_PREFIX, '').trim()
+    if (next === stripped) break
+    stripped = next
+    if (!next) break
+  }
   const result = stripped === collapsed ? stripped : stripped.charAt(0).toUpperCase() + stripped.slice(1)
   return result.slice(0, MAX_ALT_TEXT_LENGTH).trim()
 }
 
 const ALT_PREFIX = /^(?:(?:a|an|the)\s+)?(?:(?:screenshot|screen shot|screen capture|screengrab|capture|open graph image|og image|social preview image|preview image|thumbnail)\b(?:\s*[:,-]|\s+(?:of|for|showing|shows|displaying|displays|depicting|depicts|taken from|with))|(?:image|picture|photo|illustration)\b(?:\s*[:,-]|\s+(?:of|for|showing|shows|displaying|displays|depicting|depicts|taken from))|(?:web ?page|web ?site|website|site|page)\s+(?:of|for|showing|shows|displaying|displays|depicting|depicts|with)|(?:this|here)\s+(?:is|shows|depicts))\s+/i
-
-function stripAltPrefix(value: string): string {
-  let text = value
-  for (let pass = 0; pass < 4; pass++) {
-    const next = text.replace(ALT_PREFIX, '').trim()
-    if (next === text || !next) return next
-    text = next
-  }
-  return text
-}
 
 /**
  * Collapses whitespace, drops control characters and caps the result at
