@@ -20,6 +20,8 @@ export default defineNuxtConfig({
     schedule: true,
     rateLimit: true,
     blob: { serve: { access: 'public' } },
+    // Local Chromium on node, Browser Run on Cloudflare, BROWSER_CDP_URL on Vercel.
+    browser: true,
   },
   experimental: {
     typedPages: true,

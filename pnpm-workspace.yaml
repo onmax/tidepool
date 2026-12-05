@@ -15,6 +15,7 @@ blockExoticSubdeps: false
 overrides:
   'vite-hub': https://pkg.pr.new/vite-hub/vitehub/vite-hub@a5fee15
   '@vite-hub/blob': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/blob@a5fee15
+  '@vite-hub/browser': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/browser@a5fee15
   '@vite-hub/bundle': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/bundle@a5fee15
   '@vite-hub/cli': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/cli@a5fee15
   '@vite-hub/daemon': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/daemon@a5fee15

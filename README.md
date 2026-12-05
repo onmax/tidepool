@@ -30,7 +30,7 @@ curl localhost:3000/api/hits
 | `server/operations/` | `vitehub scans status`, `stats`, `rescan`, `probe`. |
 | `server/lib/` | Pipeline, store, detection, Jetstream, batcher. |
 | `server/daemons/` | `firehose`, the Jetstream reader. The cursor lives in `meta.jetstream_cursor` and is mirrored to the Daemon state. |
-| `pending/` | Code for ViteHub features that do not exist yet: the Browser capture (V8). |
+| `server/browsers/capture.ts` | The screenshot: a 1280x800 JPEG with cookie banners hidden, stored in Blob as `screenshots/<domain>.jpg`. |
 | `server/api/_proof/`, `server/queues/proof.ts` | Token-guarded proof routes for retry later and queue concurrency. Not part of the product. |
 | `PINS.md` | The ViteHub preview build that the app installs from pkg.pr.new. |
 
