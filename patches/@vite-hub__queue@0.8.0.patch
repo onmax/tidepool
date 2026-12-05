@@ -1,106 +1,326 @@
-diff --git a/dist/client-mT8TUaag.js b/dist/client-CSmQk-d9.js
+diff --git a/dist/client-mT8TUaag.js b/dist/client-3JQoeO-k.js
 similarity index 96%
 rename from dist/client-mT8TUaag.js
-rename to dist/client-CSmQk-d9.js
-index cf6be312eb5c7abc25790ab944799cab66705ddb..2d6f344e0b67552ffce56662a016c4feab82d576 100644
+rename to dist/client-3JQoeO-k.js
+index cf6be312eb5c7abc25790ab944799cab66705ddb..c3f77f5a50cc3ff8142504144f7a73aeb0f62454 100644
 --- a/dist/client-mT8TUaag.js
-+++ b/dist/client-CSmQk-d9.js
++++ b/dist/client-3JQoeO-k.js
 @@ -1,10 +1,10 @@
 -import { _ as resolveWaitUntil, a as getQueueRuntimeEvent, d as runWithQueueRuntimeEvent, i as getQueueRuntimeConfig, l as loadQueueDefinition, n as getOrCreateQueueClient, r as getQueueRuntimeClientFactory, y as getCloudflareEnv } from "./state-C-t99I4Q.js";
 -import { n as normalizeQueueOptions } from "./config-ByKUipob.js";
 -import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, r as formatQueueOptionNames, t as readQueueTimes } from "./duration-BZKArIBP.js";
 -import { t as resolveVercelQueueRegion } from "./vercel-region-Bp3hwRBr.js";
-+import { _ as resolveWaitUntil, a as getQueueRuntimeEvent, d as runWithQueueRuntimeEvent, i as getQueueRuntimeConfig, l as loadQueueDefinition, n as getOrCreateQueueClient, r as getQueueRuntimeClientFactory, y as getCloudflareEnv } from "./state-D5nsdK7l.js";
-+import { n as normalizeQueueOptions } from "./config-R5VkIT1u.js";
-+import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, r as formatQueueOptionNames, t as readQueueTimes } from "./duration-8jKImC9i.js";
-+import { t as resolveVercelQueueRegion } from "./vercel-region-CBHIEn_u.js";
++import { _ as resolveWaitUntil, a as getQueueRuntimeEvent, d as runWithQueueRuntimeEvent, i as getQueueRuntimeConfig, l as loadQueueDefinition, n as getOrCreateQueueClient, r as getQueueRuntimeClientFactory, y as getCloudflareEnv } from "./state-DsZMaJYW.js";
++import { n as normalizeQueueOptions } from "./config-DQePcPV6.js";
++import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, r as formatQueueOptionNames, t as readQueueTimes } from "./duration-RxCh0X0R.js";
++import { t as resolveVercelQueueRegion } from "./vercel-region-CLjGJmOP.js";
  import { t as getCloudflareQueueBindingName } from "./cloudflare-BMc35cBD.js";
  import { t as getVercelQueueTopicName } from "./vercel-sUJOxFBB.js";
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
  import { getViteHubTestMode } from "@vite-hub/runtime/internal/test-mode";
  // src/runtime/test-client.ts
  /** The sent jobs of the current test. `vite-hub/test` reads the same list. */
-diff --git a/dist/cloudflare-client-DBgvWY0z.js b/dist/cloudflare-client-b30W8WUS.js
-similarity index 98%
+diff --git a/dist/cloudflare-client-C6P-vKRe.js b/dist/cloudflare-client-C6P-vKRe.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..c47c9dc721aa51bb34308c8fd93e3ad8c8cacca5
+--- /dev/null
++++ b/dist/cloudflare-client-C6P-vKRe.js
+@@ -0,0 +1,129 @@
++import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, l as queueProviderResult, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, t as readQueueTimes, u as queueRemovedOptionsError } from "./duration-RxCh0X0R.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
++import { n as getCloudflareQueueDefinitionName } from "./cloudflare-BMc35cBD.js";
++import { a as reportQueueDeliveryError, i as isNonRetryableQueueError, n as checkQueueHandlerResponse, t as QueueRetryLater } from "./retry-later-DCH7mI7k.js";
++import { r as queueRetryPolicy } from "./retries-C1ulvIyf.js";
++import { parseDuration } from "@vite-hub/runtime";
++// src/providers/cloudflare.ts
++const cloudflareBindingName = /^[A-Z_]\w{0,127}$/i;
++function toSendOptions(options = {}) {
++	const error = queueUnsupportedOptionsError(options, "cloudflare");
++	if (error) return [error, void 0];
++	const [timeError, times] = readQueueTimes(options, "ceil");
++	if (timeError) return [timeError, void 0];
++	return [void 0, {
++		contentType: options.contentType,
++		delaySeconds: times.delaySeconds
++	}];
++}
++function retryWithDelay(message, retries) {
++	message.retry({ delaySeconds: retries.delaySeconds(typeof message.attempts === "number" ? Math.max(1, message.attempts) : 1) });
++}
++function resolveAction(action, message, fallback, retries) {
++	if (action && typeof action === "object" && !Array.isArray(action) && Object.hasOwn(action, "retry")) {
++		const removed = queueRemovedOptionsError("cloudflare", action.retry);
++		if (removed) throw removed;
++		const delay = action.retry?.delay;
++		message.retry(delay === void 0 ? void 0 : { delaySeconds: Math.ceil(parseDuration(delay, "delay", void 0, "s") / 1e3) });
++		return;
++	}
++	if ((action === "ack" || action === "retry" ? action : fallback) === "ack") message.ack();
++	else retryWithDelay(message, retries);
++}
++function createCloudflareQueueBatchHandler(options) {
++	const requested = Number(options.concurrency ?? 1);
++	const concurrency = Number.isFinite(requested) ? Math.max(1, Math.floor(requested)) : 1;
++	const retries = queueRetryPolicy(options.retries);
++	return async (batch) => {
++		const messages = Array.isArray(batch?.messages) ? batch.messages : [];
++		if (!messages.length) return;
++		let index = 0;
++		const worker = async () => {
++			while (index < messages.length) {
++				const message = messages[index++];
++				try {
++					const result = await options.onMessage(message, batch);
++					if (result instanceof QueueRetryLater) {
++						message.retry({ delaySeconds: result.delaySeconds });
++						continue;
++					}
++					checkQueueHandlerResponse(result);
++					message.ack();
++				} catch (error) {
++					const reportContext = {
++						attempts: message.attempts,
++						id: message.id,
++						provider: "cloudflare",
++						queue: normalizePublicQueueIdentifier(options.queue) ?? normalizePublicQueueIdentifier(getCloudflareQueueDefinitionName(batch.queue)) ?? batch.queue
++					};
++					reportQueueDeliveryError(error, reportContext);
++					let action = void 0;
++					if (options.onError) try {
++						action = await options.onError(error, message, batch);
++					} catch (hookError) {
++						reportQueueDeliveryError(hookError, reportContext);
++					}
++					try {
++						if (action === void 0 && isQueueError(error, ["QUEUE_RETRY_EXHAUSTED"])) message.retry();
++						else resolveAction(action, message, isNonRetryableQueueError(error) ? "ack" : "retry", retries);
++					} catch (actionError) {
++						reportQueueDeliveryError(actionError, reportContext);
++						retryWithDelay(message, retries);
++					}
++				}
++			}
++		};
++		await Promise.all(Array.from({ length: Math.min(concurrency, messages.length) }, () => worker()));
++	};
++}
++function createCloudflareQueueClient(provider) {
++	if (typeof provider.binding === "undefined" || typeof provider.binding === "string") {
++		const binding = typeof provider.binding === "string" && cloudflareBindingName.test(provider.binding) ? provider.binding : void 0;
++		throw queueErrorDiagnostics.QUEUE_BINDING_NOT_FOUND({ binding });
++	}
++	const binding = provider.binding;
++	if (typeof binding?.send !== "function" || typeof binding.sendBatch !== "function") throw queueErrorDiagnostics.QUEUE_INVALID_BINDING();
++	return {
++		provider: "cloudflare",
++		native: binding,
++		binding,
++		async send(payload, options) {
++			const normalized = normalizeQueueEnqueueInput(payload, options);
++			const [optionsError, sendOptions] = toSendOptions(normalized.options);
++			if (optionsError) return [optionsError, void 0];
++			const [error] = await queueProviderResult("cloudflare", "send", () => binding.send(normalized.payload, sendOptions));
++			if (error) return [error, void 0];
++			return [void 0, { status: "queued" }];
++		},
++		async sendBatch(items, options) {
++			const removed = queueBatchOptionsError("cloudflare", options, items);
++			if (removed) return [removed, void 0];
++			const messages = [];
++			for (const item of items) {
++				const [optionsError, sendOptions] = toSendOptions({
++					...options,
++					contentType: item.contentType || options?.contentType,
++					delay: item.delay ?? options?.delay
++				});
++				if (optionsError) return [optionsError, void 0];
++				messages.push({
++					body: item.body,
++					...sendOptions
++				});
++			}
++			const [error] = await queueProviderResult("cloudflare", "send-batch", () => binding.sendBatch(messages));
++			if (error) return [error, void 0];
++			return [void 0, messages.map(() => ({ status: "queued" }))];
++		},
++		createBatchHandler: createCloudflareQueueBatchHandler
++	};
++}
++// src/internal/runtime/cloudflare-client.ts
++async function createCloudflareQueueRuntimeClient(options) {
++	if (options.driver !== "cloudflare") throw queueErrorDiagnostics.QUEUE_DRIVER_MISMATCH({
++		driver: options.driver,
++		expected: "cloudflare"
++	});
++	return createCloudflareQueueClient(options);
++}
++export { createCloudflareQueueBatchHandler as n, createCloudflareQueueRuntimeClient as t };
+diff --git a/dist/cloudflare-client-DBgvWY0z.js b/dist/cloudflare-client-DKovG2Pc.js
+similarity index 90%
 rename from dist/cloudflare-client-DBgvWY0z.js
-rename to dist/cloudflare-client-b30W8WUS.js
-index 1a3e319f667207c06bef4f81a2f53ddc3890b1b4..51c3ecd6a949ae061c5f29cb89c27fd06e517d8d 100644
+rename to dist/cloudflare-client-DKovG2Pc.js
+index 1a3e319f667207c06bef4f81a2f53ddc3890b1b4..1c5a1a299245c398cefaefd3ba2ca2d9f0252a23 100644
 --- a/dist/cloudflare-client-DBgvWY0z.js
-+++ b/dist/cloudflare-client-b30W8WUS.js
-@@ -1,7 +1,7 @@
++++ b/dist/cloudflare-client-DKovG2Pc.js
+@@ -1,8 +1,8 @@
 -import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, l as queueProviderResult, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, t as readQueueTimes, u as queueRemovedOptionsError } from "./duration-BZKArIBP.js";
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
-+import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, l as queueProviderResult, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, t as readQueueTimes, u as queueRemovedOptionsError } from "./duration-8jKImC9i.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
++import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, l as queueProviderResult, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, t as readQueueTimes, u as queueRemovedOptionsError } from "./duration-RxCh0X0R.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
  import { n as getCloudflareQueueDefinitionName } from "./cloudflare-BMc35cBD.js";
 -import { i as reportQueueDeliveryError, r as isNonRetryableQueueError, t as checkQueueHandlerResponse } from "./handler-response-DKhsmxDV.js";
-+import { i as reportQueueDeliveryError, r as isNonRetryableQueueError, t as checkQueueHandlerResponse } from "./handler-response-C317-4In.js";
- import { n as queueRetryPolicy } from "./retries-BSAZru9n.js";
+-import { n as queueRetryPolicy } from "./retries-BSAZru9n.js";
++import { a as reportQueueDeliveryError, i as isNonRetryableQueueError, n as checkQueueHandlerResponse, t as QueueRetryLater } from "./retry-later-Dtgf94CM.js";
++import { r as queueRetryPolicy } from "./retries-sswSxjvk.js";
  import { parseDuration } from "@vite-hub/runtime";
  // src/providers/cloudflare.ts
-diff --git a/dist/cloudflare-resource-name-Coz5CPmn.js b/dist/cloudflare-resource-name-CDaXQw1d.js
+ const cloudflareBindingName = /^[A-Z_]\w{0,127}$/i;
+@@ -42,7 +42,12 @@ function createCloudflareQueueBatchHandler(options) {
+ 			while (index < messages.length) {
+ 				const message = messages[index++];
+ 				try {
+-					checkQueueHandlerResponse(await options.onMessage(message, batch));
++					const result = await options.onMessage(message, batch);
++					if (result instanceof QueueRetryLater) {
++						message.retry({ delaySeconds: result.delaySeconds });
++						continue;
++					}
++					checkQueueHandlerResponse(result);
+ 					message.ack();
+ 				} catch (error) {
+ 					const reportContext = {
+diff --git a/dist/cloudflare-resource-name-Coz5CPmn.js b/dist/cloudflare-resource-name-DOSrPHJN.js
 similarity index 99%
 rename from dist/cloudflare-resource-name-Coz5CPmn.js
-rename to dist/cloudflare-resource-name-CDaXQw1d.js
-index 651a91ded278afcac63c65f4c03dc68f0eebbad1..3591ea5b2b5c056f853f1ccda206e753aaeba2fd 100644
+rename to dist/cloudflare-resource-name-DOSrPHJN.js
+index 651a91ded278afcac63c65f4c03dc68f0eebbad1..b562271b66864954f247dcd20ce87734cf616123 100644
 --- a/dist/cloudflare-resource-name-Coz5CPmn.js
-+++ b/dist/cloudflare-resource-name-CDaXQw1d.js
++++ b/dist/cloudflare-resource-name-DOSrPHJN.js
 @@ -1,5 +1,5 @@
  import { r as encodeNameHex } from "./cloudflare-BMc35cBD.js";
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
  // src/internal/cloudflare-resource-name.ts
  const cloudflareQueueNamePrefix = "queue--";
  const cloudflareQueueNamePattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
-diff --git a/dist/config-ByKUipob.js b/dist/config-R5VkIT1u.js
+diff --git a/dist/config-ByKUipob.js b/dist/config-DQePcPV6.js
 similarity index 99%
 rename from dist/config-ByKUipob.js
-rename to dist/config-R5VkIT1u.js
-index b600f1fd29ad3ca6aa81831d6d032b07839bfe9b..c5c4f84038400a26d5da9dc300a60f31b2172072 100644
+rename to dist/config-DQePcPV6.js
+index b600f1fd29ad3ca6aa81831d6d032b07839bfe9b..59e1035c5b9ce0f636be61143aeafde2edb2ba00 100644
 --- a/dist/config-ByKUipob.js
-+++ b/dist/config-R5VkIT1u.js
++++ b/dist/config-DQePcPV6.js
 @@ -1,5 +1,5 @@
  import { n as isRecord } from "./object-DRSmpe04.js";
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
  import { defu } from "defu";
  /** Maps a host name or a Nitro preset name, such as `cloudflare-module` or `node-server`, to its ViteHub host. */
  function hostFromNitroPreset(value) {
-diff --git a/dist/definition-Dorliu47.js b/dist/definition-B70K-OCa.js
-similarity index 99%
+diff --git a/dist/definition-Dorliu47.js b/dist/definition-BevEQBfy.js
+similarity index 80%
 rename from dist/definition-Dorliu47.js
-rename to dist/definition-B70K-OCa.js
-index 4416f16dc72b3038199425181e0f15da4576be1b..32ecbf023d747c1c8666d2a6b4e28fc67a7745ba 100644
+rename to dist/definition-BevEQBfy.js
+index 4416f16dc72b3038199425181e0f15da4576be1b..e901f100c97819665b1c1d3f4a1d3d429d90f305 100644
 --- a/dist/definition-Dorliu47.js
-+++ b/dist/definition-B70K-OCa.js
-@@ -1,5 +1,5 @@
++++ b/dist/definition-BevEQBfy.js
+@@ -1,12 +1,16 @@
  import { n as isRecord } from "./object-DRSmpe04.js";
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
- import { t as invalidQueueRetries } from "./retries-BSAZru9n.js";
+-import { t as invalidQueueRetries } from "./retries-BSAZru9n.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
++import { n as invalidQueueRetries } from "./retries-sswSxjvk.js";
  import { parseDuration } from "@vite-hub/runtime";
  // src/definition.ts
-diff --git a/dist/duration-BZKArIBP.js b/dist/duration-8jKImC9i.js
+ /** Cloudflare accepts a `max_batch_size` from 1 to 100. */
+ function isQueueMaxBatchSize(value) {
+ 	return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100;
+ }
++/** `concurrency` is a whole number of 1 or more. */
++function isQueueConcurrency(value) {
++	return typeof value === "number" && Number.isInteger(value) && value >= 1;
++}
+ const queueDefinitionKeys = /* @__PURE__ */ new Set([
+ 	"cache",
+ 	"callbackOptions",
+@@ -24,10 +28,11 @@ function defineQueue(definition, ...removed) {
+ 	const unknownKey = Object.keys(definition).find((key) => !queueDefinitionKeys.has(key));
+ 	if (unknownKey) throw queueErrorDiagnostics.QUEUE_INVALID_DEFINITION({ reason: `\`defineQueue()\` does not support the "${unknownKey}" option.` });
+ 	if (!Object.hasOwn(definition, "handler") || typeof definition.handler !== "function") throw queueErrorDiagnostics.QUEUE_INVALID_DEFINITION({ reason: "`defineQueue()` needs a `handler` function." });
++	if (definition.concurrency !== void 0 && !isQueueConcurrency(definition.concurrency)) throw queueErrorDiagnostics.QUEUE_CONCURRENCY_INVALID({ where: "defineQueue()" });
+ 	if (definition.maxBatchSize !== void 0 && !isQueueMaxBatchSize(definition.maxBatchSize)) throw queueErrorDiagnostics.QUEUE_MAX_BATCH_SIZE_INVALID({ where: "defineQueue()" });
+ 	const retriesReason = definition.retries === void 0 ? void 0 : invalidQueueRetries(definition.retries);
+ 	if (retriesReason) throw queueErrorDiagnostics.QUEUE_INVALID_DEFINITION({ reason: retriesReason });
+ 	if (definition.timeout !== void 0 && !(parseDuration(definition.timeout, "timeout") > 0)) throw queueErrorDiagnostics.QUEUE_INVALID_DEFINITION({ reason: "`timeout` must be longer than 0, such as `\"5 minutes\"`." });
+ 	return definition;
+ }
+-export { isQueueMaxBatchSize as n, defineQueue as t };
++export { isQueueConcurrency as n, isQueueMaxBatchSize as r, defineQueue as t };
+diff --git a/dist/definition-xstrbvNB.js b/dist/definition-xstrbvNB.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..3835734bd6b0a359c0d7113c1a558460c4772f04
+--- /dev/null
++++ b/dist/definition-xstrbvNB.js
+@@ -0,0 +1,38 @@
++import { n as isRecord } from "./object-DRSmpe04.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
++import { n as invalidQueueRetries } from "./retries-C1ulvIyf.js";
++import { parseDuration } from "@vite-hub/runtime";
++// src/definition.ts
++/** Cloudflare accepts a `max_batch_size` from 1 to 100. */
++function isQueueMaxBatchSize(value) {
++	return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100;
++}
++/** `concurrency` is a whole number of 1 or more. */
++function isQueueConcurrency(value) {
++	return typeof value === "number" && Number.isInteger(value) && value >= 1;
++}
++const queueDefinitionKeys = /* @__PURE__ */ new Set([
++	"cache",
++	"callbackOptions",
++	"concurrency",
++	"handler",
++	"maxBatchSize",
++	"onDispatchError",
++	"onError",
++	"retries",
++	"timeout"
++]);
++function defineQueue(definition, ...removed) {
++	if (typeof definition === "function" || removed.length) throw queueErrorDiagnostics.QUEUE_INVALID_DEFINITION({ reason: "`defineQueue(handler, options)` was removed." });
++	if (!isRecord(definition)) throw queueErrorDiagnostics.QUEUE_INVALID_DEFINITION({ reason: "`defineQueue()` expects one object with `handler`." });
++	const unknownKey = Object.keys(definition).find((key) => !queueDefinitionKeys.has(key));
++	if (unknownKey) throw queueErrorDiagnostics.QUEUE_INVALID_DEFINITION({ reason: `\`defineQueue()\` does not support the "${unknownKey}" option.` });
++	if (!Object.hasOwn(definition, "handler") || typeof definition.handler !== "function") throw queueErrorDiagnostics.QUEUE_INVALID_DEFINITION({ reason: "`defineQueue()` needs a `handler` function." });
++	if (definition.concurrency !== void 0 && !isQueueConcurrency(definition.concurrency)) throw queueErrorDiagnostics.QUEUE_CONCURRENCY_INVALID({ where: "defineQueue()" });
++	if (definition.maxBatchSize !== void 0 && !isQueueMaxBatchSize(definition.maxBatchSize)) throw queueErrorDiagnostics.QUEUE_MAX_BATCH_SIZE_INVALID({ where: "defineQueue()" });
++	const retriesReason = definition.retries === void 0 ? void 0 : invalidQueueRetries(definition.retries);
++	if (retriesReason) throw queueErrorDiagnostics.QUEUE_INVALID_DEFINITION({ reason: retriesReason });
++	if (definition.timeout !== void 0 && !(parseDuration(definition.timeout, "timeout") > 0)) throw queueErrorDiagnostics.QUEUE_INVALID_DEFINITION({ reason: "`timeout` must be longer than 0, such as `\"5 minutes\"`." });
++	return definition;
++}
++export { isQueueConcurrency as n, isQueueMaxBatchSize as r, defineQueue as t };
+diff --git a/dist/duration-BZKArIBP.js b/dist/duration-RxCh0X0R.js
 similarity index 99%
 rename from dist/duration-BZKArIBP.js
-rename to dist/duration-8jKImC9i.js
-index a5c913b7d895b67ce9f358d515917518845944ce..83427dffa1fc7b5cc62a93a63bc5202674361df3 100644
+rename to dist/duration-RxCh0X0R.js
+index a5c913b7d895b67ce9f358d515917518845944ce..b03dec62da96837aac35be9892ffc712ecf65d0d 100644
 --- a/dist/duration-BZKArIBP.js
-+++ b/dist/duration-8jKImC9i.js
++++ b/dist/duration-RxCh0X0R.js
 @@ -1,4 +1,4 @@
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
  import { parseDuration, toResultError } from "@vite-hub/runtime";
  import { runtimeErrorDiagnostics } from "@vite-hub/runtime/internal/error-diagnostics";
  // src/enqueue.ts
-diff --git a/dist/error-diagnostics-Yj8XCiya.js b/dist/error-diagnostics-C1KBrmBs.js
-similarity index 91%
+diff --git a/dist/error-diagnostics-Yj8XCiya.js b/dist/error-diagnostics-DLTvChfU.js
+similarity index 79%
 rename from dist/error-diagnostics-Yj8XCiya.js
-rename to dist/error-diagnostics-C1KBrmBs.js
-index 62126036821cdd6560bbc0c5300af66b6dbe19f7..2402c9d9588b8dd0cf3cdcc5252529206b054869 100644
+rename to dist/error-diagnostics-DLTvChfU.js
+index 62126036821cdd6560bbc0c5300af66b6dbe19f7..9d352988b6994f8ffb869664fdfcb8eca751b809 100644
 --- a/dist/error-diagnostics-Yj8XCiya.js
-+++ b/dist/error-diagnostics-C1KBrmBs.js
++++ b/dist/error-diagnostics-DLTvChfU.js
 @@ -3,6 +3,10 @@ import { defineErrors } from "@vite-hub/runtime";
  const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
  	docs: "https://vitehub.dev/docs/queue/diagnostics",
@@ -112,7 +332,22 @@ index 62126036821cdd6560bbc0c5300af66b6dbe19f7..2402c9d9588b8dd0cf3cdcc525252920
  		QUEUE_JOB_TIMEOUT: {
  			why: ({ queue, timeout }) => `A "${queue}" job ran longer than its timeout of ${timeout}. ViteHub aborted the job's signal and failed this attempt.`,
  			fix: "Make the handler finish sooner, or set a longer `timeout` in `defineQueue()`. Pass `job.signal` to `fetch()` and other calls, so they stop when the attempt times out. A handler that ignores the signal keeps running and can overlap the retry."
-@@ -25,7 +29,7 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+@@ -15,6 +19,14 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+ 			why: "The Vercel queue provider accepted the job, but returned an invalid `messageId`.",
+ 			fix: "Do not send the job again without an `idempotencyKey`, because the provider can have it. Check the installed `@vercel/queue` version."
+ 		},
++		QUEUE_RETRY_DELAY_TOO_LONG: {
++			why: ({ delay, queue }) => `A "${queue}" job called \`job.retry()\` with a delay of ${delay}. The longest delay is 1 hour, the Vercel limit, so a job waits the same time on every host.`,
++			fix: "Pass a delay of 1 hour (`\"1h\"`) or less. To wait longer, call `job.retry()` again in the next attempt."
++		},
++		QUEUE_RETRY_EXHAUSTED: {
++			why: ({ attempts, queue }) => `A "${queue}" job called \`job.retry()\` in attempt ${attempts}, its last attempt. ViteHub failed the job.`,
++			fix: "Set a higher `retries.limit` in `defineQueue()`, or read `job.attempts` and handle the last attempt before you call `job.retry()`."
++		},
+ 		QUEUE_TRANSACTION_DATABASE_MISMATCH: {
+ 			why: ({ reason }) => ({
+ 				database: "The transaction runs on another database or cannot reach the Queue jobs table. ViteHub sent nothing.",
+@@ -25,7 +37,7 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
  		},
  		QUEUE_UNSUPPORTED_OPTION: {
  			why: ({ options, provider }) => `The ${provider} queue provider does not support the enqueue option ${options}.`,
@@ -121,7 +356,7 @@ index 62126036821cdd6560bbc0c5300af66b6dbe19f7..2402c9d9588b8dd0cf3cdcc525252920
  		},
  		QUEUE_LOCAL_LIMIT_EXCEEDED: {
  			why: ({ limit, max, min, provider, value }) => ({
-@@ -51,6 +55,10 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+@@ -51,6 +63,10 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
  			why: "The queue name is not a valid Queue Definition name.",
  			fix: "Pass the name of a Queue Definition. `vitehub queue list` shows them."
  		},
@@ -132,7 +367,22 @@ index 62126036821cdd6560bbc0c5300af66b6dbe19f7..2402c9d9588b8dd0cf3cdcc525252920
  		QUEUE_JOBS_UNAVAILABLE: {
  			why: ({ driver }) => `The ${driver} queue driver does not let the app read its jobs. Only the local and postgres drivers store jobs that ViteHub can list.`,
  			fix: "Run the app with its dev server (`nuxt dev` or `vite dev`), which runs every job in the dev server, or on a Node server with the local or postgres driver. Read hosted jobs in the Cloudflare or Vercel dashboard."
-@@ -165,7 +173,7 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+@@ -143,6 +159,14 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+ 			why: "A custom `queue.binding` works with one Queue Definition only, and this app has more.",
+ 			fix: "Remove `queue.binding`, so that each Queue Definition gets its own generated binding."
+ 		},
++		QUEUE_BUILD_OPTIONS_UNREADABLE: {
++			why: ({ where }) => `${where}: The build cannot read the Queue options. It reads \`concurrency\`, \`maxBatchSize\`, and \`retries.limit\` from the object of \`export default defineQueue({ ... })\` to configure the Cloudflare consumer and the Vercel trigger, so that object cannot be a variable or use a spread or a computed key.`,
++			fix: "Write the options directly in the object of `export default defineQueue({ ... })`, such as `export default defineQueue({ concurrency: 2, retries: { limit: 5 }, handler })`, without a variable, a spread, or a computed key."
++		},
++		QUEUE_CONCURRENCY_INVALID: {
++			why: ({ where }) => `${where}: \`concurrency\` must be a whole number of 1 or more, written as a number in \`export default defineQueue({ ... })\`. The build reads it from the file to limit the queue on Cloudflare and Vercel.`,
++			fix: "Write `concurrency` as a whole number of 1 or more, such as `concurrency: 2`, directly in the object of `export default defineQueue({ ... })`, without a variable."
++		},
+ 		QUEUE_CONTRIBUTION_INVALID: {
+ 			why: ({ message }) => message,
+ 			fix: "Correct the `vitehub.queues` entry of the plugin that the message names. Give it a `name` and `definition: { module }`, where `module` is the absolute path or `file:` URL of a file with `export default defineQueue(...)`."
+@@ -165,7 +189,7 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
  		},
  		QUEUE_INVALID_DEFINITION: {
  			why: ({ reason }) => reason,
@@ -141,7 +391,18 @@ index 62126036821cdd6560bbc0c5300af66b6dbe19f7..2402c9d9588b8dd0cf3cdcc525252920
  		},
  		QUEUE_INVALID_DRIVER: {
  			why: ({ driver }) => `\`queue.driver\` "${driver}" is not a Queue driver.`,
-@@ -197,7 +205,7 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+@@ -176,8 +200,8 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+ 			fix: "Change `queue.namePrefix` so that it contains only letters, numbers, and dashes."
+ 		},
+ 		QUEUE_MAX_BATCH_SIZE_INVALID: {
+-			why: ({ where }) => `${where}: \`maxBatchSize\` must be a whole number from 1 to 100, written as a number in \`export default defineQueue({ ... })\`. The build reads the options from the file to configure the Cloudflare consumer, so they cannot use a spread or a computed key.`,
+-			fix: "Write each option, such as `maxBatchSize: 5` (a whole number from 1 to 100), directly in the object of `export default defineQueue({ ... })`, without a variable, a spread, or a computed key."
++			why: ({ where }) => `${where}: \`maxBatchSize\` must be a whole number from 1 to 100, written as a number in \`export default defineQueue({ ... })\`. The build reads it from the file to configure the Cloudflare consumer.`,
++			fix: "Write `maxBatchSize` as a whole number from 1 to 100, such as `maxBatchSize: 5`, directly in the object of `export default defineQueue({ ... })`, without a variable."
+ 		},
+ 		QUEUE_MISSING_DRIVER: {
+ 			why: ({ hosting }) => `ViteHub cannot select a Queue driver for ${hosting} hosting.`,
+@@ -197,10 +221,10 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
  		},
  		QUEUE_RENAMED_PROVIDER_KEY: {
  			why: ({ value }) => `\`queue.provider\` is ${value}. ViteHub renamed this key to \`driver\`, and it does not read \`provider\`, so Queue would not use the driver you chose.`,
@@ -149,37 +410,31 @@ index 62126036821cdd6560bbc0c5300af66b6dbe19f7..2402c9d9588b8dd0cf3cdcc525252920
 +			fix: ({ value }) => `Set \`queue: { driver: ${value} }\`.`
  		},
  		QUEUE_RETRIES_LIMIT_INVALID: {
- 			why: ({ where }) => `${where}: The Cloudflare build must read the Queue Definition from a default-exported object literal or a direct call to \`defineQueue\`. Set \`retries.limit\` to a whole number from 0 to 100 in that object. The build cannot read variables, spreads, or computed keys in \`retries\`.`,
-diff --git a/dist/handler-response-DKhsmxDV.js b/dist/handler-response-C317-4In.js
-similarity index 97%
-rename from dist/handler-response-DKhsmxDV.js
-rename to dist/handler-response-C317-4In.js
-index c139fc257ef23a3b9be33998d32d4e2740b9b64b..364fc2d2d982a2899d6489a124aa5a269da11246 100644
---- a/dist/handler-response-DKhsmxDV.js
-+++ b/dist/handler-response-C317-4In.js
-@@ -1,8 +1,9 @@
--import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-BZKArIBP.js";
-+import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-8jKImC9i.js";
- import { getViteHubErrorShape } from "@vite-hub/runtime";
- import { toResponse } from "@vite-hub/runtime/internal/response";
- // src/internal/delivery-error.ts
- const retryableQueueCodes = /* @__PURE__ */ new Set([
-+	"QUEUE_CLAIM_LOST",
- 	"QUEUE_JOB_TIMEOUT",
- 	"QUEUE_PROVIDER_FAILED",
- 	"QUEUE_PROVIDER_INVALID_RESPONSE"
+-			why: ({ where }) => `${where}: The Cloudflare build must read the Queue Definition from a default-exported object literal or a direct call to \`defineQueue\`. Set \`retries.limit\` to a whole number from 0 to 100 in that object. The build cannot read variables, spreads, or computed keys in \`retries\`.`,
++			why: ({ where }) => `${where}: \`retries.limit\` must be a whole number from 0 to 100, written as a number in \`export default defineQueue({ retries: { ... } })\`. The build reads it from the file to set the attempt limit of the Cloudflare consumer and the Vercel trigger. It cannot read a variable, a spread, or a computed key in \`retries\`.`,
+ 			fix: "Write `retries` as an object directly in `export default defineQueue({ ... })`, with `limit` as a whole number from 0 to 100, such as `retries: { limit: 5 }`."
+ 		}
+ 	}
 diff --git a/dist/index.d.ts b/dist/index.d.ts
-index 4924d9762761a48a68bcd71174aff83b5ef1a19b..be4db8bf61cdb29c6b3000774012d474f2e14147 100644
+index 4924d9762761a48a68bcd71174aff83b5ef1a19b..bdce02b8d8c0c319883bb5b2d577219f996cb8ab 100644
 --- a/dist/index.d.ts
 +++ b/dist/index.d.ts
 @@ -1,4 +1,4 @@
 -import { A as QueueJob, B as QueueSendResult, C as QueueDefinitionOptions, D as QueueEnqueueOptions, E as QueueDriverOptions, F as QueuePayload, G as VercelQueueCallbackOptions, H as ResolvedLocalQueueOptions, I as QueueRegistry, J as VercelQueueRetryDirective, K as VercelQueueClient, L as QueueRetries, M as QueueModuleDriverOptions, N as QueueName, O as QueueErrorCode, P as QueueOptions, Q as VercelQueueSendResult, R as QueueRetryBackoff, S as QueueDefinition, T as QueueDriver, U as ResolvedQueueOptions, V as QueueTransaction, W as VercelQueueBatchSendResult, X as VercelQueueSendBatchMessage, Y as VercelQueueRetryHandler, Z as VercelQueueSendBatchOptions, _ as NodeQueueDriver, a as CloudflareQueueMessageBatch, b as PostgresQueueErrorCode, c as LocalQueueClient, g as NamedQueueClient, i as CloudflareQueueMessage, j as QueueJobStore, k as QueueHandler, l as LocalQueueDriverOptions, m as LocalQueueSendBatchMessage, n as CloudflareQueueClient, o as CloudflareQueueSendBatchItem, p as LocalQueueRules, q as VercelQueueErrorCode, r as CloudflareQueueErrorCode, s as DiscoveredQueueDefinition, t as CloudflareQueueBatchHandlerOptions, u as LocalQueueErrorCode, v as PostgresQueueClient, w as QueueDefinitionRegistry, x as QueueClient, y as PostgresQueueDriverOptions, z as QueueRetryDeadResult } from "./types-rZHAtkK0.js";
-+import { A as QueueJob, B as QueueSendResult, C as QueueDefinitionOptions, D as QueueEnqueueOptions, E as QueueDriverOptions, F as QueuePayload, G as VercelQueueCallbackOptions, H as ResolvedLocalQueueOptions, I as QueueRegistry, J as VercelQueueRetryDirective, K as VercelQueueClient, L as QueueRetries, M as QueueModuleDriverOptions, N as QueueName, O as QueueErrorCode, P as QueueOptions, Q as VercelQueueSendResult, R as QueueRetryBackoff, S as QueueDefinition, T as QueueDriver, U as ResolvedQueueOptions, V as QueueTransaction, W as VercelQueueBatchSendResult, X as VercelQueueSendBatchMessage, Y as VercelQueueRetryHandler, Z as VercelQueueSendBatchOptions, _ as NodeQueueDriver, a as CloudflareQueueMessageBatch, b as PostgresQueueErrorCode, c as LocalQueueClient, g as NamedQueueClient, i as CloudflareQueueMessage, j as QueueJobStore, k as QueueHandler, l as LocalQueueDriverOptions, m as LocalQueueSendBatchMessage, n as CloudflareQueueClient, o as CloudflareQueueSendBatchItem, p as LocalQueueRules, q as VercelQueueErrorCode, r as CloudflareQueueErrorCode, s as DiscoveredQueueDefinition, t as CloudflareQueueBatchHandlerOptions, u as LocalQueueErrorCode, v as PostgresQueueClient, w as QueueDefinitionRegistry, x as QueueClient, y as PostgresQueueDriverOptions, z as QueueRetryDeadResult } from "./types-DRve9hVn.js";
++import { $ as VercelQueueSendResult, A as QueueJob, B as QueueRetryDeadResult, C as QueueDefinitionOptions, D as QueueEnqueueOptions, E as QueueDriverOptions, F as QueueOptions, G as VercelQueueBatchSendResult, H as QueueTransaction, I as QueuePayload, J as VercelQueueErrorCode, K as VercelQueueCallbackOptions, L as QueueRegistry, M as QueueJobStore, N as QueueModuleDriverOptions, O as QueueErrorCode, P as QueueName, Q as VercelQueueSendBatchOptions, R as QueueRetries, S as QueueDefinition, T as QueueDriver, U as ResolvedLocalQueueOptions, V as QueueSendResult, W as ResolvedQueueOptions, X as VercelQueueRetryHandler, Y as VercelQueueRetryDirective, Z as VercelQueueSendBatchMessage, _ as NodeQueueDriver, a as CloudflareQueueMessageBatch, b as PostgresQueueErrorCode, c as LocalQueueClient, g as NamedQueueClient, i as CloudflareQueueMessage, j as QueueJobRetryOptions, k as QueueHandler, l as LocalQueueDriverOptions, m as LocalQueueSendBatchMessage, n as CloudflareQueueClient, o as CloudflareQueueSendBatchItem, p as LocalQueueRules, q as VercelQueueClient, r as CloudflareQueueErrorCode, s as DiscoveredQueueDefinition, t as CloudflareQueueBatchHandlerOptions, u as LocalQueueErrorCode, v as PostgresQueueClient, w as QueueDefinitionRegistry, x as QueueClient, y as PostgresQueueDriverOptions, z as QueueRetryBackoff } from "./types-BtfD39id.js";
  import { Result } from "@vite-hub/runtime";
  /**
   * Defines a Queue from one object: `defineQueue({ handler, concurrency })`. The handler receives one object,
+@@ -35,4 +35,4 @@ export declare function sendQueue<TName extends QueueName>(name: TName, payload:
+  */
+ export declare function deferQueue<TName extends QueueName>(name: TName, payload: NoInfer<QueuePayload<TName>>, options?: QueueDeferOptions): void;
+ export declare function createQueueClient(options: QueueDriverOptions): Promise<QueueClient>;
+-export type { CloudflareQueueBatchHandlerOptions, CloudflareQueueClient, CloudflareQueueErrorCode, CloudflareQueueMessage, CloudflareQueueMessageBatch, CloudflareQueueSendBatchItem, DiscoveredQueueDefinition, LocalQueueClient, LocalQueueDriverOptions, LocalQueueErrorCode, LocalQueueRules, LocalQueueSendBatchMessage, NamedQueueClient, NodeQueueDriver, PostgresQueueClient, PostgresQueueDriverOptions, PostgresQueueErrorCode, QueueClient, QueueDeferOptions, QueueDefinition, QueueDefinitionOptions, QueueDefinitionRegistry, QueueDriver, QueueDriverOptions, QueueEnqueueOptions, QueueErrorCode, QueueHandler, QueueJob, QueueJobStore, QueueModuleDriverOptions, QueueName, QueueOptions, QueuePayload, QueueRegistry, QueueRetries, QueueRetryBackoff, QueueRetryDeadResult, QueueSendResult, QueueTransaction, ResolvedLocalQueueOptions, ResolvedQueueOptions, VercelQueueBatchSendResult, VercelQueueCallbackOptions, VercelQueueClient, VercelQueueErrorCode, VercelQueueRetryDirective, VercelQueueRetryHandler, VercelQueueSendBatchMessage, VercelQueueSendBatchOptions, VercelQueueSendResult };
+\ No newline at end of file
++export type { CloudflareQueueBatchHandlerOptions, CloudflareQueueClient, CloudflareQueueErrorCode, CloudflareQueueMessage, CloudflareQueueMessageBatch, CloudflareQueueSendBatchItem, DiscoveredQueueDefinition, LocalQueueClient, LocalQueueDriverOptions, LocalQueueErrorCode, LocalQueueRules, LocalQueueSendBatchMessage, NamedQueueClient, NodeQueueDriver, PostgresQueueClient, PostgresQueueDriverOptions, PostgresQueueErrorCode, QueueClient, QueueDeferOptions, QueueDefinition, QueueDefinitionOptions, QueueDefinitionRegistry, QueueDriver, QueueDriverOptions, QueueEnqueueOptions, QueueErrorCode, QueueHandler, QueueJob, QueueJobRetryOptions, QueueJobStore, QueueModuleDriverOptions, QueueName, QueueOptions, QueuePayload, QueueRegistry, QueueRetries, QueueRetryBackoff, QueueRetryDeadResult, QueueSendResult, QueueTransaction, ResolvedLocalQueueOptions, ResolvedQueueOptions, VercelQueueBatchSendResult, VercelQueueCallbackOptions, VercelQueueClient, VercelQueueErrorCode, VercelQueueRetryDirective, VercelQueueRetryHandler, VercelQueueSendBatchMessage, VercelQueueSendBatchOptions, VercelQueueSendResult };
+\ No newline at end of file
 diff --git a/dist/index.js b/dist/index.js
-index 22ca0c13d31476938ee715cda96df23331f7bb07..16c43034e9de88f87a4725c03a5edd663795dfe9 100644
+index 22ca0c13d31476938ee715cda96df23331f7bb07..e200b956938b565f2490d833635b9f2a5b7da591 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -1,7 +1,7 @@
@@ -187,77 +442,90 @@ index 22ca0c13d31476938ee715cda96df23331f7bb07..16c43034e9de88f87a4725c03a5edd66
 -import { p as createQueueMessageId } from "./duration-BZKArIBP.js";
 -import { a as useQueue, i as sendQueue, n as dynamicQueue, t as deferQueue } from "./client-mT8TUaag.js";
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
-+import { t as defineQueue } from "./definition-B70K-OCa.js";
-+import { p as createQueueMessageId } from "./duration-8jKImC9i.js";
-+import { a as useQueue, i as sendQueue, n as dynamicQueue, t as deferQueue } from "./client-CSmQk-d9.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
++import { t as defineQueue } from "./definition-xstrbvNB.js";
++import { p as createQueueMessageId } from "./duration-RxCh0X0R.js";
++import { a as useQueue, i as sendQueue, n as dynamicQueue, t as deferQueue } from "./client-3JQoeO-k.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
  // src/runtime/create-client.ts
  async function createQueueClient(options) {
  	if (options.driver === void 0 && Object.hasOwn(options, "provider")) {
 diff --git a/dist/internal/runtime/cloudflare-client.d.ts b/dist/internal/runtime/cloudflare-client.d.ts
-index 954aa72b5317813a39fef371b0304db50585ead5..3b429889557775f5c630b751bc211f536f43b672 100644
+index 954aa72b5317813a39fef371b0304db50585ead5..7762af479da6dde160bb1b6c06928e0421b2c78d 100644
 --- a/dist/internal/runtime/cloudflare-client.d.ts
 +++ b/dist/internal/runtime/cloudflare-client.d.ts
 @@ -1,2 +1,2 @@
 -import { E as QueueDriverOptions, x as QueueClient } from "../../types-rZHAtkK0.js";
-+import { E as QueueDriverOptions, x as QueueClient } from "../../types-DRve9hVn.js";
++import { E as QueueDriverOptions, x as QueueClient } from "../../types-BtfD39id.js";
  export declare function createCloudflareQueueRuntimeClient(options: QueueDriverOptions): Promise<QueueClient>;
 \ No newline at end of file
 diff --git a/dist/internal/runtime/cloudflare-client.js b/dist/internal/runtime/cloudflare-client.js
-index b798d91df1d80807011f451070dff1d84fc72763..68d89810c117c7824d54e3309b5e1b88d0994b68 100644
+index b798d91df1d80807011f451070dff1d84fc72763..3ef150a0341e68d1f2d10d20b80bda133ef6f767 100644
 --- a/dist/internal/runtime/cloudflare-client.js
 +++ b/dist/internal/runtime/cloudflare-client.js
 @@ -1 +1 @@
 -export { t as createCloudflareQueueRuntimeClient } from "../../cloudflare-client-DBgvWY0z.js";
-+export { t as createCloudflareQueueRuntimeClient } from "../../cloudflare-client-b30W8WUS.js";
++export { t as createCloudflareQueueRuntimeClient } from "../../cloudflare-client-C6P-vKRe.js";
 diff --git a/dist/internal/runtime/cloudflare-vite.d.ts b/dist/internal/runtime/cloudflare-vite.d.ts
-index 75826d1be25480b90af426322607f3ea420b2951..10e11b09d626e3c9dc4a82501b1bb4e656b07d09 100644
+index 75826d1be25480b90af426322607f3ea420b2951..f871ce6ba39f462b346088d0e10a582e254521ef 100644
 --- a/dist/internal/runtime/cloudflare-vite.d.ts
 +++ b/dist/internal/runtime/cloudflare-vite.d.ts
 @@ -1,4 +1,4 @@
 -import { U as ResolvedQueueOptions, a as CloudflareQueueMessageBatch, w as QueueDefinitionRegistry } from "../../types-rZHAtkK0.js";
-+import { U as ResolvedQueueOptions, a as CloudflareQueueMessageBatch, w as QueueDefinitionRegistry } from "../../types-DRve9hVn.js";
++import { W as ResolvedQueueOptions, a as CloudflareQueueMessageBatch, w as QueueDefinitionRegistry } from "../../types-BtfD39id.js";
  type CloudflareWorkerEnv = Record<string, unknown>;
  interface CloudflareWorkerExecutionContext {
    waitUntil?: (promise: Promise<unknown>) => void;
 diff --git a/dist/internal/runtime/cloudflare-vite.js b/dist/internal/runtime/cloudflare-vite.js
-index ced2e7e3fbb1b189a54fc5faa5355960ddb26776..3459bad2114f4919d998e6da2ded1ea003744a7b 100644
+index ced2e7e3fbb1b189a54fc5faa5355960ddb26776..1ceb92232de491891b017802354ceea9f0b42831 100644
 --- a/dist/internal/runtime/cloudflare-vite.js
 +++ b/dist/internal/runtime/cloudflare-vite.js
 @@ -1,11 +1,11 @@
  import { t as internalErrorDiagnostics } from "../../error-diagnostics-CsiNo_oI.js";
 -import { n as normalizeQueueOptions } from "../../config-ByKUipob.js";
-+import { n as normalizeQueueOptions } from "../../config-R5VkIT1u.js";
++import { n as normalizeQueueOptions } from "../../config-DQePcPV6.js";
  import { n as getCloudflareQueueDefinitionName } from "../../cloudflare-BMc35cBD.js";
 -import { t as getCloudflareQueueName } from "../../cloudflare-resource-name-Coz5CPmn.js";
 -import { n as createCloudflareQueueBatchHandler, t as createCloudflareQueueRuntimeClient } from "../../cloudflare-client-DBgvWY0z.js";
 -import { t as runQueueHandler } from "../../run-handler-COXFYL5z.js";
 -import { d as runWithQueueRuntimeEvent, f as setQueueRuntimeConfig, g as createCloudflareRuntimeEvent, h as setQueueRuntimeRegistry, l as loadQueueDefinition, v as runWithActiveCloudflareEnv } from "../../state-C-t99I4Q.js";
 -import { t as queueErrorDiagnostics } from "../../error-diagnostics-Yj8XCiya.js";
-+import { t as getCloudflareQueueName } from "../../cloudflare-resource-name-CDaXQw1d.js";
-+import { n as createCloudflareQueueBatchHandler, t as createCloudflareQueueRuntimeClient } from "../../cloudflare-client-b30W8WUS.js";
-+import { t as runQueueHandler } from "../../run-handler-DW_pyYXM.js";
-+import { d as runWithQueueRuntimeEvent, f as setQueueRuntimeConfig, g as createCloudflareRuntimeEvent, h as setQueueRuntimeRegistry, l as loadQueueDefinition, v as runWithActiveCloudflareEnv } from "../../state-D5nsdK7l.js";
-+import { t as queueErrorDiagnostics } from "../../error-diagnostics-C1KBrmBs.js";
++import { t as getCloudflareQueueName } from "../../cloudflare-resource-name-DOSrPHJN.js";
++import { n as createCloudflareQueueBatchHandler, t as createCloudflareQueueRuntimeClient } from "../../cloudflare-client-C6P-vKRe.js";
++import { t as runQueueJob } from "../../run-handler-CYqjDM6r.js";
++import { d as runWithQueueRuntimeEvent, f as setQueueRuntimeConfig, g as createCloudflareRuntimeEvent, h as setQueueRuntimeRegistry, l as loadQueueDefinition, v as runWithActiveCloudflareEnv } from "../../state-DsZMaJYW.js";
++import { t as queueErrorDiagnostics } from "../../error-diagnostics-DLTvChfU.js";
  // ../internal/src/runtime/app.ts
  function resolveAppFetch(label, app) {
  	if (!app) return;
+@@ -96,11 +96,7 @@ function createQueueCloudflareWorker(options = {}) {
+ 					concurrency: definition.concurrency,
+ 					onError: definition.onError,
+ 					retries: definition.retries,
+-					onMessage: async (message, currentBatch) => {
+-						await runWithQueueRuntimeEvent(runtimeEvent, async () => {
+-							await runQueueHandler(definition, createQueueJob(message, currentBatch), definitionName);
+-						});
+-					},
++					onMessage: (message, currentBatch) => runWithQueueRuntimeEvent(runtimeEvent, () => runQueueJob(definition, createQueueJob(message, currentBatch), definitionName)),
+ 					queue: definitionName
+ 				})(batch);
+ 			});
 diff --git a/dist/internal/runtime/local-client.d.ts b/dist/internal/runtime/local-client.d.ts
-index 8074e98f258d0913e14df2b13ee79106d3ca936e..319878de90ff4748938a078c66194b876b566257 100644
+index 8074e98f258d0913e14df2b13ee79106d3ca936e..4f116c373253f1ccde0a32168b960aeb7946a67f 100644
 --- a/dist/internal/runtime/local-client.d.ts
 +++ b/dist/internal/runtime/local-client.d.ts
 @@ -1,6 +1,6 @@
 -import { t as LocalQueueEngine } from "../../local-DUh8sGn-.js";
 -import { h as LocalQueueStatus, x as QueueClient } from "../../types-rZHAtkK0.js";
 -import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-BPs6OsRv.js";
-+import { t as LocalQueueEngine } from "../../local-DhTg_ayH.js";
-+import { h as LocalQueueStatus, x as QueueClient } from "../../types-DRve9hVn.js";
-+import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-DWxhLmZF.js";
++import { t as LocalQueueEngine } from "../../local-FX-YdStW.js";
++import { h as LocalQueueStatus, x as QueueClient } from "../../types-BtfD39id.js";
++import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-DqUuCDzp.js";
  export declare function createLocalQueueRuntimeClient(options: QueueRuntimeDriverOptions): Promise<QueueClient>;
  /**
   * Starts delivery of the stored jobs when the server starts, so jobs from before a restart run without a new send.
 diff --git a/dist/internal/runtime/local-client.js b/dist/internal/runtime/local-client.js
-index 4580a16cfea20d5ba0138b92708edd75b5e7d98c..c96d780a37961aa83af60ac0b32bcf49d81b0647 100644
+index 4580a16cfea20d5ba0138b92708edd75b5e7d98c..15d4fb099a2912d1ec5c64850461ceb8eb1cd4d6 100644
 --- a/dist/internal/runtime/local-client.js
 +++ b/dist/internal/runtime/local-client.js
 @@ -1,7 +1,7 @@
@@ -265,49 +533,50 @@ index 4580a16cfea20d5ba0138b92708edd75b5e7d98c..c96d780a37961aa83af60ac0b32bcf49
 -import { i as localQueueDeliveryRules, n as createLocalQueueEngine, t as createLocalQueueClient } from "../../local-5pcvR1RC.js";
 -import { l as loadQueueDefinition, u as missingQueueDefinitionError } from "../../state-C-t99I4Q.js";
 -import { t as queueErrorDiagnostics } from "../../error-diagnostics-Yj8XCiya.js";
-+import { t as defaultLocalQueueBase } from "../../config-R5VkIT1u.js";
-+import { i as localQueueDeliveryRules, n as createLocalQueueEngine, t as createLocalQueueClient } from "../../local-D_Zr_y-q.js";
-+import { l as loadQueueDefinition, u as missingQueueDefinitionError } from "../../state-D5nsdK7l.js";
-+import { t as queueErrorDiagnostics } from "../../error-diagnostics-C1KBrmBs.js";
++import { t as defaultLocalQueueBase } from "../../config-DQePcPV6.js";
++import { i as localQueueDeliveryRules, n as createLocalQueueEngine, t as createLocalQueueClient } from "../../local-CSyWunmD.js";
++import { l as loadQueueDefinition, u as missingQueueDefinitionError } from "../../state-DsZMaJYW.js";
++import { t as queueErrorDiagnostics } from "../../error-diagnostics-DLTvChfU.js";
  import { resolve } from "pathe";
  // src/internal/runtime/local-client.ts
  const engines = /* @__PURE__ */ new Map();
 diff --git a/dist/internal/runtime/postgres-client.d.ts b/dist/internal/runtime/postgres-client.d.ts
-index 88613f71344dfbdeb56d744339212312ca394bb1..7fd33de1f0c94b2b5a3382827c934965678e1197 100644
+index 88613f71344dfbdeb56d744339212312ca394bb1..f5440a66a716ad9a71167731b6bb7d0f53c6a742 100644
 --- a/dist/internal/runtime/postgres-client.d.ts
 +++ b/dist/internal/runtime/postgres-client.d.ts
 @@ -1,6 +1,6 @@
 -import { x as QueueClient } from "../../types-rZHAtkK0.js";
 -import "../../local-DUh8sGn-.js";
 -import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-BPs6OsRv.js";
-+import { x as QueueClient } from "../../types-DRve9hVn.js";
-+import "../../local-DhTg_ayH.js";
-+import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-DWxhLmZF.js";
++import { x as QueueClient } from "../../types-BtfD39id.js";
++import "../../local-FX-YdStW.js";
++import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-DqUuCDzp.js";
  import postgres from "postgres";
  /** A postgres.js client. */
  type PostgresQueueSql = postgres.Sql;
 diff --git a/dist/internal/runtime/postgres-client.js b/dist/internal/runtime/postgres-client.js
-index 8d760d6e2c0cae519f089c62438cc56e906f968d..7ae64e907da1c80cad2ad90420c57edda0f9559b 100644
+index 8d760d6e2c0cae519f089c62438cc56e906f968d..1c6fe0cf70777cfedc2c5dda40eee305f3f9c1db 100644
 --- a/dist/internal/runtime/postgres-client.js
 +++ b/dist/internal/runtime/postgres-client.js
 @@ -1,13 +1,13 @@
 -import { i as queueWorkersVariable, r as postgresQueueUrlVariable } from "../../config-ByKUipob.js";
-+import { i as queueWorkersVariable, r as postgresQueueUrlVariable } from "../../config-R5VkIT1u.js";
++import { i as queueWorkersVariable, r as postgresQueueUrlVariable } from "../../config-DQePcPV6.js";
  import { t as invariant } from "../../invariant-CmdvZ3vp.js";
 -import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, l as queueProviderResult, m as normalizeQueueEnqueueInput, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "../../duration-BZKArIBP.js";
 -import { t as queueErrorDiagnostics } from "../../error-diagnostics-Yj8XCiya.js";
 -import { i as reportQueueDeliveryError, n as createQueueDeliveryErrorReport, r as isNonRetryableQueueError } from "../../handler-response-DKhsmxDV.js";
-+import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, l as queueProviderResult, m as normalizeQueueEnqueueInput, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "../../duration-8jKImC9i.js";
-+import { t as queueErrorDiagnostics } from "../../error-diagnostics-C1KBrmBs.js";
-+import { i as reportQueueDeliveryError, n as createQueueDeliveryErrorReport, r as isNonRetryableQueueError } from "../../handler-response-C317-4In.js";
-+import { a as decodeQueueJobsCursor, i as localQueueDeliveryRules, o as encodeQueueJobsCursor, r as delayMs, s as queueJobsLimit } from "../../local-D_Zr_y-q.js";
++import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, l as queueProviderResult, m as normalizeQueueEnqueueInput, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "../../duration-RxCh0X0R.js";
++import { t as queueErrorDiagnostics } from "../../error-diagnostics-DLTvChfU.js";
++import { a as reportQueueDeliveryError, i as isNonRetryableQueueError, r as createQueueDeliveryErrorReport } from "../../retry-later-DCH7mI7k.js";
++import { a as decodeQueueJobsCursor, i as localQueueDeliveryRules, o as encodeQueueJobsCursor, r as delayMs, s as queueJobsLimit } from "../../local-CSyWunmD.js";
  import { n as isRecord, r as isRecordOrFunction } from "../../object-DRSmpe04.js";
- import { n as queueRetryPolicy } from "../../retries-BSAZru9n.js";
+-import { n as queueRetryPolicy } from "../../retries-BSAZru9n.js";
 -import { n as runQueueJob } from "../../run-handler-COXFYL5z.js";
 -import { i as localQueueDeliveryRules, r as delayMs } from "../../local-5pcvR1RC.js";
 -import { c as listQueueDefinitionNames, l as loadQueueDefinition, m as setQueueRuntimeJobStore, u as missingQueueDefinitionError } from "../../state-C-t99I4Q.js";
-+import { n as runQueueJob } from "../../run-handler-DW_pyYXM.js";
-+import { c as listQueueDefinitionNames, l as loadQueueDefinition, m as setQueueRuntimeJobStore, u as missingQueueDefinitionError } from "../../state-D5nsdK7l.js";
++import { r as queueRetryPolicy } from "../../retries-C1ulvIyf.js";
++import { t as runQueueJob } from "../../run-handler-CYqjDM6r.js";
++import { c as listQueueDefinitionNames, l as loadQueueDefinition, m as setQueueRuntimeJobStore, u as missingQueueDefinitionError } from "../../state-DsZMaJYW.js";
  import { hostname } from "node:os";
  import { randomUUID } from "node:crypto";
  import postgres from "postgres";
@@ -328,7 +597,15 @@ index 8d760d6e2c0cae519f089c62438cc56e906f968d..7ae64e907da1c80cad2ad90420c57edd
  /** Returns `true` for a postgres.js client, such as the `$client` of a Postgres Database. */
  function isPostgresQueueSql(value) {
  	return typeof value === "function" && [
-@@ -217,16 +224,10 @@ function createPostgresQueueEngine(options) {
+@@ -131,6 +138,7 @@ function createPostgresQueueEngine(options) {
+ 				await tx`create unique index if not exists ${sql(`${table}_idempotency`)} on ${t} (queue, idempotency_key) where idempotency_key is not null and status <> 'dead'`;
+ 				await tx`create index if not exists ${sql(`${table}_due`)} on ${t} (queue, run_at) where status <> 'dead'`;
+ 				await tx`create index if not exists ${sql(`${table}_message`)} on ${t} (message_id)`;
++				await tx`create index if not exists ${sql(`${table}_listing`)} on ${t} (created_at desc, id desc)`;
+ 			});
+ 		})().catch((error) => {
+ 			ready = void 0;
+@@ -217,16 +225,10 @@ function createPostgresQueueEngine(options) {
  		});
  		running.set(row.id, delivery);
  	}
@@ -345,7 +622,7 @@ index 8d760d6e2c0cae519f089c62438cc56e906f968d..7ae64e907da1c80cad2ad90420c57edd
  	}
  	function retryPolicy(definition) {
  		const policy = queueRetryPolicy(definition?.retries);
-@@ -245,13 +246,14 @@ function createPostgresQueueEngine(options) {
+@@ -245,13 +247,14 @@ function createPostgresQueueEngine(options) {
  			return;
  		}
  		let handling = true;
@@ -361,7 +638,16 @@ index 8d760d6e2c0cae519f089c62438cc56e906f968d..7ae64e907da1c80cad2ad90420c57edd
  				}
  			}).catch((error) => {
  				console.error(`[vitehub:queue] The postgres provider cannot renew the claim of a "${row.queue}" job.`, error);
-@@ -267,7 +269,7 @@ function createPostgresQueueEngine(options) {
+@@ -260,14 +263,15 @@ function createPostgresQueueEngine(options) {
+ 		renewals.add(renew);
+ 		renew.unref?.();
+ 		let failure;
++		let retryLater;
+ 		try {
+ 			const definition = await options.load(row.queue);
+ 			if (!definition) throw options.missing(row.queue);
+-			await runQueueJob(definition, {
++			retryLater = await runQueueJob(definition, {
  				attempts: row.attempts,
  				id: row.message_id,
  				payload: row.no_payload ? void 0 : row.payload
@@ -370,7 +656,19 @@ index 8d760d6e2c0cae519f089c62438cc56e906f968d..7ae64e907da1c80cad2ad90420c57edd
  		} catch (error) {
  			failure = { error };
  		} finally {
-@@ -417,12 +419,27 @@ function createPostgresQueueEngine(options) {
+@@ -276,6 +280,11 @@ function createPostgresQueueEngine(options) {
+ 			renewals.delete(renew);
+ 		}
+ 		try {
++			if (retryLater) {
++				await sql`update ${t} set status = 'pending', run_at = now() + make_interval(secs => ${retryLater.delaySeconds}), locked_by = null,
++          locked_until = null, updated_at = now() where id = ${row.id} and locked_by = ${workerId} and attempts = ${row.attempts}`;
++				return;
++			}
+ 			if (!failure) {
+ 				await sql`delete from ${t} where id = ${row.id} and locked_by = ${workerId} and attempts = ${row.attempts}`;
+ 				return;
+@@ -417,12 +426,27 @@ function createPostgresQueueEngine(options) {
  				...row.no_payload ? {} : { payload: row.payload }
  			};
  		},
@@ -402,7 +700,7 @@ index 8d760d6e2c0cae519f089c62438cc56e906f968d..7ae64e907da1c80cad2ad90420c57edd
  		},
  		provider: "postgres",
  		async retry(id) {
-@@ -500,7 +517,6 @@ function createPostgresQueueEngine(options) {
+@@ -500,7 +524,6 @@ function createPostgresQueueEngine(options) {
  			for (const { queue, ...counts } of rows) queues[queue] = counts;
  			return {
  				base,
@@ -411,35 +709,35 @@ index 8d760d6e2c0cae519f089c62438cc56e906f968d..7ae64e907da1c80cad2ad90420c57edd
  				queues
  			};
 diff --git a/dist/internal/runtime/state.d.ts b/dist/internal/runtime/state.d.ts
-index de78c08d6713c2c1c87a9f0fec9dc6f2fdd2d968..280d7c4c788c9a811639f5609486f9309c980939 100644
+index de78c08d6713c2c1c87a9f0fec9dc6f2fdd2d968..82fdc1659464d66916e558e599c5c4ff3220d094 100644
 --- a/dist/internal/runtime/state.d.ts
 +++ b/dist/internal/runtime/state.d.ts
 @@ -1,5 +1,5 @@
 -import { S as QueueDefinition, j as QueueJobStore, w as QueueDefinitionRegistry, x as QueueClient } from "../../types-rZHAtkK0.js";
 -import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-BPs6OsRv.js";
-+import { S as QueueDefinition, j as QueueJobStore, w as QueueDefinitionRegistry, x as QueueClient } from "../../types-DRve9hVn.js";
-+import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-DWxhLmZF.js";
++import { M as QueueJobStore, S as QueueDefinition, w as QueueDefinitionRegistry, x as QueueClient } from "../../types-BtfD39id.js";
++import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-DqUuCDzp.js";
  export type QueueRuntimeClientFactory = (options: QueueRuntimeDriverOptions) => QueueClient | Promise<QueueClient>;
  export declare function missingQueueDefinitionError(queue: string): Error;
  export declare function setQueueRuntimeConfig(config: false | QueueRuntimeOptions | undefined, createClient?: QueueRuntimeClientFactory): void;
 diff --git a/dist/internal/runtime/state.js b/dist/internal/runtime/state.js
-index fc3add09e0d963762130c0fd1ba1b2488e920bd9..0572b91b21f06673e30a6c3892e8fefb6c79f290 100644
+index fc3add09e0d963762130c0fd1ba1b2488e920bd9..08e87956075d7a747c4841d545759542431a0175 100644
 --- a/dist/internal/runtime/state.js
 +++ b/dist/internal/runtime/state.js
 @@ -1 +1 @@
 -export { t as enterQueueRuntimeEvent, n as getOrCreateQueueClient, r as getQueueRuntimeClientFactory, i as getQueueRuntimeConfig, a as getQueueRuntimeEvent, o as getQueueRuntimeJobStore, s as getQueueRuntimeJobWorkers, c as listQueueDefinitionNames, l as loadQueueDefinition, u as missingQueueDefinitionError, d as runWithQueueRuntimeEvent, f as setQueueRuntimeConfig, p as setQueueRuntimeEventDefaults, m as setQueueRuntimeJobStore, h as setQueueRuntimeRegistry } from "../../state-C-t99I4Q.js";
-+export { t as enterQueueRuntimeEvent, n as getOrCreateQueueClient, r as getQueueRuntimeClientFactory, i as getQueueRuntimeConfig, a as getQueueRuntimeEvent, o as getQueueRuntimeJobStore, s as getQueueRuntimeJobWorkers, c as listQueueDefinitionNames, l as loadQueueDefinition, u as missingQueueDefinitionError, d as runWithQueueRuntimeEvent, f as setQueueRuntimeConfig, p as setQueueRuntimeEventDefaults, m as setQueueRuntimeJobStore, h as setQueueRuntimeRegistry } from "../../state-D5nsdK7l.js";
++export { t as enterQueueRuntimeEvent, n as getOrCreateQueueClient, r as getQueueRuntimeClientFactory, i as getQueueRuntimeConfig, a as getQueueRuntimeEvent, o as getQueueRuntimeJobStore, s as getQueueRuntimeJobWorkers, c as listQueueDefinitionNames, l as loadQueueDefinition, u as missingQueueDefinitionError, d as runWithQueueRuntimeEvent, f as setQueueRuntimeConfig, p as setQueueRuntimeEventDefaults, m as setQueueRuntimeJobStore, h as setQueueRuntimeRegistry } from "../../state-DsZMaJYW.js";
 diff --git a/dist/internal/runtime/vercel-client.d.ts b/dist/internal/runtime/vercel-client.d.ts
-index 1904807009f4d486c8a9f7478073a114f389e383..048f41f1d1ab1c93194ec757222f32a2412c7569 100644
+index 1904807009f4d486c8a9f7478073a114f389e383..cc6bba5e5c102694506741ced6f5fbab39392711 100644
 --- a/dist/internal/runtime/vercel-client.d.ts
 +++ b/dist/internal/runtime/vercel-client.d.ts
 @@ -1,2 +1,2 @@
 -import { E as QueueDriverOptions, x as QueueClient } from "../../types-rZHAtkK0.js";
-+import { E as QueueDriverOptions, x as QueueClient } from "../../types-DRve9hVn.js";
++import { E as QueueDriverOptions, x as QueueClient } from "../../types-BtfD39id.js";
  export declare function createVercelQueueRuntimeClient(options: QueueDriverOptions): Promise<QueueClient>;
 \ No newline at end of file
 diff --git a/dist/internal/runtime/vercel-client.js b/dist/internal/runtime/vercel-client.js
-index c9b0ff1477242da39ab347fd1cbf528f34d1dc93..89ea4bd70e8c3f88b1b7c5f1ff9ecf550a6d6218 100644
+index c9b0ff1477242da39ab347fd1cbf528f34d1dc93..36f97a5877163e5575b311f406c2f6e0e9bc700d 100644
 --- a/dist/internal/runtime/vercel-client.js
 +++ b/dist/internal/runtime/vercel-client.js
 @@ -1,7 +1,7 @@
@@ -447,31 +745,31 @@ index c9b0ff1477242da39ab347fd1cbf528f34d1dc93..89ea4bd70e8c3f88b1b7c5f1ff9ecf55
 -import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, l as queueProviderResult, m as normalizeQueueEnqueueInput, p as createQueueMessageId, t as readQueueTimes } from "../../duration-BZKArIBP.js";
 -import { t as queueErrorDiagnostics } from "../../error-diagnostics-Yj8XCiya.js";
 -import { t as resolveVercelQueueRegion } from "../../vercel-region-Bp3hwRBr.js";
-+import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, l as queueProviderResult, m as normalizeQueueEnqueueInput, p as createQueueMessageId, t as readQueueTimes } from "../../duration-8jKImC9i.js";
-+import { t as queueErrorDiagnostics } from "../../error-diagnostics-C1KBrmBs.js";
-+import { t as resolveVercelQueueRegion } from "../../vercel-region-CBHIEn_u.js";
++import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, l as queueProviderResult, m as normalizeQueueEnqueueInput, p as createQueueMessageId, t as readQueueTimes } from "../../duration-RxCh0X0R.js";
++import { t as queueErrorDiagnostics } from "../../error-diagnostics-DLTvChfU.js";
++import { t as resolveVercelQueueRegion } from "../../vercel-region-CLjGJmOP.js";
  // src/providers/vercel.ts
  function invalidVercelSendResponse(cause) {
  	return [queueErrorDiagnostics.QUEUE_PROVIDER_INVALID_RESPONSE({ cause }), void 0];
 diff --git a/dist/internal/runtime/worker-client.d.ts b/dist/internal/runtime/worker-client.d.ts
-index 8cd9ba3d32dc7c0afafee9ea8facc0d122bd419d..f81ab645f4d8926ed6e450867d0e32a06a6e5ed3 100644
+index 8cd9ba3d32dc7c0afafee9ea8facc0d122bd419d..f69ad72b486db682b0e1510a4218731161c3a756 100644
 --- a/dist/internal/runtime/worker-client.d.ts
 +++ b/dist/internal/runtime/worker-client.d.ts
 @@ -1,4 +1,4 @@
 -import { x as QueueClient } from "../../types-rZHAtkK0.js";
 -import { t as QueueRuntimeDriverOptions } from "../../types-BPs6OsRv.js";
-+import { x as QueueClient } from "../../types-DRve9hVn.js";
-+import { t as QueueRuntimeDriverOptions } from "../../types-DWxhLmZF.js";
++import { x as QueueClient } from "../../types-BtfD39id.js";
++import { t as QueueRuntimeDriverOptions } from "../../types-DqUuCDzp.js";
  /** Worker package conditions keep the Node driver and its optional peer outside the build graph. */
  export declare function createPostgresQueueRuntimeClient(options: QueueRuntimeDriverOptions): Promise<QueueClient>;
 \ No newline at end of file
 diff --git a/dist/internal/runtime/worker-client.js b/dist/internal/runtime/worker-client.js
-index 1e15aaaae72dced200624050b2f1ccba59008fa0..510115bff224501d6730dc203fb259b43bbc446a 100644
+index 1e15aaaae72dced200624050b2f1ccba59008fa0..6c1e83d50c2caf3f3f8516c2b861fef758666f43 100644
 --- a/dist/internal/runtime/worker-client.js
 +++ b/dist/internal/runtime/worker-client.js
 @@ -1,4 +1,4 @@
 -import { t as queueErrorDiagnostics } from "../../error-diagnostics-Yj8XCiya.js";
-+import { t as queueErrorDiagnostics } from "../../error-diagnostics-C1KBrmBs.js";
++import { t as queueErrorDiagnostics } from "../../error-diagnostics-DLTvChfU.js";
  // src/internal/runtime/worker-client.ts
  /** Worker package conditions keep the Node driver and its optional peer outside the build graph. */
  async function createPostgresQueueRuntimeClient(options) {
@@ -981,24 +1279,25 @@ index 0000000000000000000000000000000000000000..364afb0bd326aa232bc1d0856b77b332
 +/** The largest page of `jobs()` and `vitehub queue jobs list`. */
 +const queueJobsMaxLimit = 1e3;
 +export { unknown as _, literal as a, minLength as c, optional as d, parse as f, string as g, strictObject as h, integer as i, minValue as l, pipe as m, check as n, maxLength as o, picklist as p, description as r, maxValue as s, queueJobsMaxLimit as t, number as u };
-diff --git a/dist/local-5pcvR1RC.js b/dist/local-D_Zr_y-q.js
-similarity index 89%
+diff --git a/dist/local-5pcvR1RC.js b/dist/local-CSyWunmD.js
+similarity index 77%
 rename from dist/local-5pcvR1RC.js
-rename to dist/local-D_Zr_y-q.js
-index cd1fbc0405c8a7076c6c557f83a7e4f59bc2c222..ff9cde46e719b79d702cc12659296d0a560f4c4f 100644
+rename to dist/local-CSyWunmD.js
+index cd1fbc0405c8a7076c6c557f83a7e4f59bc2c222..de73203b4551c4f54d1195dd26847c96b8d19c48 100644
 --- a/dist/local-5pcvR1RC.js
-+++ b/dist/local-D_Zr_y-q.js
++++ b/dist/local-CSyWunmD.js
 @@ -1,11 +1,31 @@
 -import { a as localUnsupportedEnqueueOptions, c as queueBatchOptionsError, d as queueUnsupportedOptionsError, f as vercelUnsupportedEnqueueOptions, l as queueProviderResult, m as normalizeQueueEnqueueInput, n as cloudflareUnsupportedEnqueueOptions, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "./duration-BZKArIBP.js";
 -import { i as reportQueueDeliveryError, n as createQueueDeliveryErrorReport, r as isNonRetryableQueueError } from "./handler-response-DKhsmxDV.js";
-+import { a as localUnsupportedEnqueueOptions, c as queueBatchOptionsError, d as queueUnsupportedOptionsError, f as vercelUnsupportedEnqueueOptions, l as queueProviderResult, m as normalizeQueueEnqueueInput, n as cloudflareUnsupportedEnqueueOptions, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "./duration-8jKImC9i.js";
-+import { i as reportQueueDeliveryError, n as createQueueDeliveryErrorReport, r as isNonRetryableQueueError } from "./handler-response-C317-4In.js";
-+import { c as minLength, f as parse, g as string, h as strictObject, m as pipe, o as maxLength, t as queueJobsMaxLimit } from "./jobs-limit-CxtXbzrK.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
- import { n as queueRetryPolicy } from "./retries-BSAZru9n.js";
+-import { n as queueRetryPolicy } from "./retries-BSAZru9n.js";
 -import { n as runQueueJob } from "./run-handler-COXFYL5z.js";
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
-+import { n as runQueueJob } from "./run-handler-DW_pyYXM.js";
++import { a as localUnsupportedEnqueueOptions, c as queueBatchOptionsError, d as queueUnsupportedOptionsError, f as vercelUnsupportedEnqueueOptions, l as queueProviderResult, m as normalizeQueueEnqueueInput, n as cloudflareUnsupportedEnqueueOptions, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "./duration-RxCh0X0R.js";
++import { a as reportQueueDeliveryError, i as isNonRetryableQueueError, r as createQueueDeliveryErrorReport } from "./retry-later-DCH7mI7k.js";
++import { c as minLength, f as parse, g as string, h as strictObject, m as pipe, o as maxLength, t as queueJobsMaxLimit } from "./jobs-limit-CxtXbzrK.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
++import { r as queueRetryPolicy } from "./retries-C1ulvIyf.js";
++import { t as runQueueJob } from "./run-handler-CYqjDM6r.js";
  import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
  import { join, resolve } from "pathe";
  import { randomUUID } from "node:crypto";
@@ -1024,7 +1323,189 @@ index cd1fbc0405c8a7076c6c557f83a7e4f59bc2c222..ff9cde46e719b79d702cc12659296d0a
  const maxTimerDelay = 2 ** 31 - 1;
  const storeRetryMaxMs = 3e4;
  function storeRetryDelayMs(failures) {
-@@ -456,9 +476,29 @@ function createLocalQueueEngine(options) {
+@@ -124,6 +144,47 @@ function checkBatch(entries, bytes, rules) {
+ 		value: bytes
+ 	});
+ }
++function idempotencyIndexKey(queue, idempotencyKey) {
++	return `${queue}\u0000${idempotencyKey}`;
++}
++var JobMap = class extends Map {
++	byId = /* @__PURE__ */ new Map();
++	byIdempotency = /* @__PURE__ */ new Map();
++	index(job) {
++		this.addTo(this.byId, job.id, job);
++		if (job.idempotencyKey !== void 0) this.addTo(this.byIdempotency, idempotencyIndexKey(job.queue, job.idempotencyKey), job);
++	}
++	unindex(job) {
++		this.removeFrom(this.byId, job.id, job);
++		if (job.idempotencyKey !== void 0) this.removeFrom(this.byIdempotency, idempotencyIndexKey(job.queue, job.idempotencyKey), job);
++	}
++	addTo(index, key, job) {
++		const set = index.get(key);
++		if (set) set.add(job);
++		else index.set(key, /* @__PURE__ */ new Set([job]));
++	}
++	removeFrom(index, key, job) {
++		const set = index.get(key);
++		set?.delete(job);
++		if (set?.size === 0) index.delete(key);
++	}
++	set(key, job) {
++		const previous = super.get(key);
++		if (previous) this.unindex(previous);
++		this.index(job);
++		return super.set(key, job);
++	}
++	delete(key) {
++		const previous = super.get(key);
++		if (previous) this.unindex(previous);
++		return super.delete(key);
++	}
++	clear() {
++		this.byId.clear();
++		this.byIdempotency.clear();
++		super.clear();
++	}
++};
+ const isoTime = (time) => new Date(time).toISOString();
+ function toJobSummary(job, running) {
+ 	return {
+@@ -141,7 +202,7 @@ function toJobSummary(job, running) {
+ function createLocalQueueEngine(options) {
+ 	const base = resolve(options.base);
+ 	const rules = options.rules ?? localQueueDeliveryRules.local;
+-	const jobs = /* @__PURE__ */ new Map();
++	const jobs = new JobMap();
+ 	const running = /* @__PURE__ */ new Map();
+ 	const runningKeys = /* @__PURE__ */ new Set();
+ 	const writingKeys = /* @__PURE__ */ new Set();
+@@ -151,10 +212,11 @@ function createLocalQueueEngine(options) {
+ 	let mutationTail = Promise.resolve();
+ 	let started;
+ 	let timer;
++	let armedAt = Number.POSITIVE_INFINITY;
+ 	let closed = false;
+ 	const file = (job) => join(base, `${job.key}.json`);
+ 	const attemptInFlight = (job) => runningKeys.has(job.key) || expiringKeys.has(job.key);
+-	const keyHeld = (job) => job.idempotencyKey !== void 0 && [...jobs.values()].some((other) => other.key !== job.key && other.queue === job.queue && other.idempotencyKey === job.idempotencyKey && (other.state === "pending" || attemptInFlight(other)));
++	const keyHeld = (job) => job.idempotencyKey !== void 0 && [...jobs.byIdempotency.get(idempotencyIndexKey(job.queue, job.idempotencyKey)) ?? []].some((other) => other.key !== job.key && (other.state === "pending" || attemptInFlight(other)));
+ 	function mutate(run) {
+ 		const result = mutationTail.then(run);
+ 		mutationTail = result.then(() => void 0, () => void 0);
+@@ -175,28 +237,37 @@ function createLocalQueueEngine(options) {
+ 	function arm(at) {
+ 		if (timer) clearTimeout(timer);
+ 		timer = void 0;
++		armedAt = Number.POSITIVE_INFINITY;
+ 		if (closed || at === Number.POSITIVE_INFINITY) return;
++		armedAt = at;
+ 		timer = setTimeout(schedule, Math.min(Math.max(0, at - Date.now()), maxTimerDelay));
+ 		timer.unref?.();
+ 	}
++	function consider(job, now) {
++		if (job.state !== "pending" || runningKeys.has(job.key) || writingKeys.has(job.key) || expiringKeys.has(job.key)) return Number.POSITIVE_INFINITY;
++		if (job.expiresAt !== void 0 && job.expiresAt <= now) {
++			expire(job);
++			return Number.POSITIVE_INFINITY;
++		}
++		if (job.availableAt > now) return Math.min(job.availableAt, job.expiresAt ?? Number.POSITIVE_INFINITY);
++		if ((running.get(job.queue) ?? 0) >= (concurrency.get(job.queue) ?? 1)) return job.expiresAt ?? Number.POSITIVE_INFINITY;
++		deliver(job);
++		return Number.POSITIVE_INFINITY;
++	}
+ 	function schedule() {
+ 		if (closed) return;
+ 		const now = Date.now();
+ 		let next = Number.POSITIVE_INFINITY;
+-		for (const job of jobs.values()) {
+-			if (job.state !== "pending" || runningKeys.has(job.key) || writingKeys.has(job.key) || expiringKeys.has(job.key)) continue;
+-			if (job.expiresAt !== void 0 && job.expiresAt <= now) {
+-				expire(job);
+-				continue;
+-			}
+-			if (job.availableAt > now) {
+-				next = Math.min(next, job.availableAt, job.expiresAt ?? Number.POSITIVE_INFINITY);
+-				continue;
+-			}
+-			if ((running.get(job.queue) ?? 0) < (concurrency.get(job.queue) ?? 1)) deliver(job);
+-		}
++		for (const job of jobs.values()) next = Math.min(next, consider(job, now));
+ 		arm(next);
+ 	}
++	function scheduleNew(created) {
++		if (closed) return;
++		const now = Date.now();
++		let next = Number.POSITIVE_INFINITY;
++		for (const job of created) next = Math.min(next, consider(job, now));
++		if (next < armedAt) arm(next);
++	}
+ 	async function pruneDead(queue) {
+ 		const dead = [...jobs.values()].filter((job) => job.queue === queue && job.state === "dead" && !writingKeys.has(job.key)).sort((a, b) => (a.failedAt ?? 0) - (b.failedAt ?? 0));
+ 		for (const job of dead.slice(0, Math.max(0, dead.length - 100))) {
+@@ -268,18 +339,19 @@ function createLocalQueueEngine(options) {
+ 			storeFailures.delete(job);
+ 			job.attempts = attempts;
+ 			let handled = false;
++			let retryLater;
+ 			try {
+ 				const definition = await options.load(job.queue);
+ 				if (!definition) throw options.missing(job.queue);
+ 				const limit = Number(definition.concurrency ?? 1);
+ 				concurrency.set(job.queue, Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 1);
+ 				schedule();
+-				await runQueueJob(definition, {
++				retryLater = await runQueueJob(definition, {
+ 					attempts: job.attempts,
+ 					id: job.id,
+ 					payload: payload.payload
+ 				}, job.queue);
+-				handled = true;
++				handled = !retryLater;
+ 			} catch (error) {
+ 				const context = {
+ 					attempts: job.attempts,
+@@ -296,6 +368,10 @@ function createLocalQueueEngine(options) {
+ 					await persist(job, payload);
+ 				}
+ 			}
++			if (retryLater) {
++				job.availableAt = Date.now() + retryLater.delaySeconds * 1e3;
++				await persist(job, payload);
++			}
+ 			if (handled) await complete(job, payload);
+ 		} catch (storeError) {
+ 			if (job.state === "pending") {
+@@ -344,8 +420,8 @@ function createLocalQueueEngine(options) {
+ 	}
+ 	function findJob(id) {
+ 		let found;
+-		for (const job of jobs.values()) {
+-			if (job.id !== id || job.state === "done" || writingKeys.has(job.key)) continue;
++		for (const job of jobs.byId.get(id) ?? []) {
++			if (job.state === "done" || writingKeys.has(job.key)) continue;
+ 			if (!found || job.enqueuedAt >= found.enqueuedAt) found = job;
+ 		}
+ 		return found;
+@@ -412,7 +488,7 @@ function createLocalQueueEngine(options) {
+ 				});
+ 				checkBatch(entries, prepared.reduce((total, item) => total + item.bytes, 0), rules);
+ 				for (const { availableAt, entry, expiresAt, stored } of prepared) {
+-					const duplicate = entry.idempotencyKey === void 0 ? void 0 : [...jobs.values(), ...created].find((job) => job.queue === queue && job.idempotencyKey === entry.idempotencyKey && (job.state === "pending" || job.state === "dead" && attemptInFlight(job)));
++					const duplicate = entry.idempotencyKey === void 0 ? void 0 : [...jobs.byIdempotency.get(idempotencyIndexKey(queue, entry.idempotencyKey)) ?? [], ...created].find((job) => job.queue === queue && job.idempotencyKey === entry.idempotencyKey && (job.state === "pending" || job.state === "dead" && attemptInFlight(job)));
+ 					if (duplicate) {
+ 						ids.push(duplicate.id);
+ 						continue;
+@@ -441,7 +517,7 @@ function createLocalQueueEngine(options) {
+ 					delete job.payload;
+ 					jobs.set(job.key, job);
+ 				}
+-				schedule();
++				scheduleNew(created);
+ 				return ids;
+ 			});
+ 		},
+@@ -456,9 +532,29 @@ function createLocalQueueEngine(options) {
  				...await readPayload(job)
  			};
  		},
@@ -1056,46 +1537,796 @@ index cd1fbc0405c8a7076c6c557f83a7e4f59bc2c222..ff9cde46e719b79d702cc12659296d0a
  		},
  		async retry(id) {
  			await this.start();
-@@ -606,4 +646,4 @@ function createLocalQueueClient(engine, queue) {
+@@ -606,4 +702,4 @@ function createLocalQueueClient(engine, queue) {
  		}
  	};
  }
 -export { localQueueDeliveryRules as i, createLocalQueueEngine as n, delayMs as r, createLocalQueueClient as t };
 +export { decodeQueueJobsCursor as a, localQueueDeliveryRules as i, createLocalQueueEngine as n, encodeQueueJobsCursor as o, delayMs as r, queueJobsLimit as s, createLocalQueueClient as t };
-diff --git a/dist/local-DUh8sGn-.d.ts b/dist/local-DhTg_ayH.d.ts
+diff --git a/dist/local-DUh8sGn-.d.ts b/dist/local-DYEa5UFX.d.ts
 similarity index 93%
 rename from dist/local-DUh8sGn-.d.ts
-rename to dist/local-DhTg_ayH.d.ts
-index 0c845d8d024d7b5ecbdf4c84e53cafe7d11b4529..383f94c9a706631872146de23b2055269ac72c74 100644
+rename to dist/local-DYEa5UFX.d.ts
+index 0c845d8d024d7b5ecbdf4c84e53cafe7d11b4529..3b0aac5c6387ea01d884413e2a40272abfdf66af 100644
 --- a/dist/local-DUh8sGn-.d.ts
-+++ b/dist/local-DhTg_ayH.d.ts
++++ b/dist/local-DYEa5UFX.d.ts
 @@ -1,4 +1,4 @@
 -import { j as QueueJobStore } from "./types-rZHAtkK0.js";
-+import { j as QueueJobStore } from "./types-DRve9hVn.js";
++import { M as QueueJobStore } from "./types-CUJtQQ0L.js";
  /** One job for the engine. `vite dev` and the clients read `delay` and `retention` into seconds first. */
  interface LocalQueueEntry {
    delaySeconds?: number;
-diff --git a/dist/operations-BSouq47k.js b/dist/operations-CRgLxN5l.js
-similarity index 92%
+diff --git a/dist/local-FX-YdStW.d.ts b/dist/local-FX-YdStW.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..069eca3ac8976714a92af06fcda55b7ccefdd974
+--- /dev/null
++++ b/dist/local-FX-YdStW.d.ts
+@@ -0,0 +1,21 @@
++import { M as QueueJobStore } from "./types-BtfD39id.js";
++/** One job for the engine. `vite dev` and the clients read `delay` and `retention` into seconds first. */
++interface LocalQueueEntry {
++  delaySeconds?: number;
++  id: string;
++  idempotencyKey?: string;
++  payload: unknown;
++  retentionSeconds?: number;
++}
++interface LocalQueueEngine extends QueueJobStore {
++  readonly provider: "local";
++  close: () => void;
++  /**
++   * Stores the jobs and returns their message IDs. A pending or running job with the same `idempotencyKey` returns
++   * its ID instead. When one file of the batch cannot be written, no job of the batch is stored.
++   */
++  enqueue: (queue: string, entries: readonly LocalQueueEntry[]) => Promise<string[]>;
++  /** Reads the stored jobs and starts their delivery. Later calls return the same promise. */
++  start: () => Promise<void>;
++}
++export { LocalQueueEngine as t };
+\ No newline at end of file
+diff --git a/dist/local-SqIR4Z2D.js b/dist/local-SqIR4Z2D.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..c671550c8a6ebcd3cb7cd4b9698551146e3f2ece
+--- /dev/null
++++ b/dist/local-SqIR4Z2D.js
+@@ -0,0 +1,705 @@
++import { a as localUnsupportedEnqueueOptions, c as queueBatchOptionsError, d as queueUnsupportedOptionsError, f as vercelUnsupportedEnqueueOptions, l as queueProviderResult, m as normalizeQueueEnqueueInput, n as cloudflareUnsupportedEnqueueOptions, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "./duration-RxCh0X0R.js";
++import { a as reportQueueDeliveryError, i as isNonRetryableQueueError, r as createQueueDeliveryErrorReport } from "./retry-later-Dtgf94CM.js";
++import { c as minLength, f as parse, g as string, h as strictObject, m as pipe, o as maxLength, t as queueJobsMaxLimit } from "./jobs-limit-CxtXbzrK.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
++import { r as queueRetryPolicy } from "./retries-sswSxjvk.js";
++import { t as runQueueJob } from "./run-handler-b0amJCIi.js";
++import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
++import { join, resolve } from "pathe";
++import { randomUUID } from "node:crypto";
++// src/internal/jobs-cursor.ts
++const cursorSchema = strictObject({
++	at: pipe(string(), minLength(1), maxLength(64)),
++	id: pipe(string(), minLength(1), maxLength(512))
++});
++function encodeQueueJobsCursor(position) {
++	return Buffer.from(JSON.stringify(position)).toString("base64url");
++}
++function decodeQueueJobsCursor(cursor) {
++	try {
++		return parse(cursorSchema, JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")));
++	} catch {
++		throw queueErrorDiagnostics.QUEUE_JOBS_CURSOR_INVALID();
++	}
++}
++/** Reads `limit`: at most `queueJobsMaxLimit`, and `queueJobsMaxLimit` when it is not set. */
++function queueJobsLimit(limit) {
++	return Math.min(Math.max(Math.trunc(limit ?? 1e3), 1), queueJobsMaxLimit);
++}
++const maxTimerDelay = 2 ** 31 - 1;
++const storeRetryMaxMs = 3e4;
++function storeRetryDelayMs(failures) {
++	return Math.min(10 * 2 ** (failures - 1), storeRetryMaxMs);
++}
++const day = 86400;
++/**
++* Delivery rules per provider. `vite dev` runs the jobs of a Cloudflare or Vercel app with the local engine and the
++* limits of that provider, so a send fails in dev as it does on the host. Retries follow `retries` of the Queue
++* Definition on every provider.
++*/
++const localQueueDeliveryRules = {
++	cloudflare: {
++		maxBatchBytes: 262144,
++		maxBatchJobs: 100,
++		maxDelaySeconds: day,
++		maxPayloadBytes: 130972,
++		rules: "cloudflare",
++		unsupportedOptions: cloudflareUnsupportedEnqueueOptions
++	},
++	local: {
++		rules: "local",
++		unsupportedOptions: localUnsupportedEnqueueOptions
++	},
++	postgres: {
++		rules: "postgres",
++		unsupportedOptions: [...postgresUnsupportedEnqueueOptions, "transaction"]
++	},
++	vercel: {
++		maxBatchJobs: 100,
++		maxDelaySeconds: 7 * day,
++		maxPayloadBytes: 104857600,
++		retention: {
++			defaultSeconds: day,
++			maxSeconds: 7 * day,
++			minSeconds: 60
++		},
++		rules: "vercel",
++		unsupportedOptions: vercelUnsupportedEnqueueOptions
++	}
++};
++function isStoredJob(value) {
++	if (!value || typeof value !== "object") return false;
++	const job = value;
++	return typeof job.key === "string" && typeof job.id === "string" && typeof job.queue === "string" && typeof job.attempts === "number" && typeof job.availableAt === "number" && typeof job.enqueuedAt === "number" && (job.state === "pending" || job.state === "dead" || job.state === "done");
++}
++const providerNames = {
++	cloudflare: "Cloudflare",
++	local: "The local provider",
++	postgres: "The postgres provider",
++	vercel: "Vercel"
++};
++function toStoredPayload(payload) {
++	const text = JSON.stringify(payload);
++	return text === void 0 ? {
++		bytes: 0,
++		stored: {}
++	} : {
++		bytes: Buffer.byteLength(text),
++		stored: { payload: JSON.parse(text) }
++	};
++}
++function delayMs(delaySeconds, rules) {
++	if (delaySeconds === void 0) return 0;
++	if (!Number.isFinite(delaySeconds) || delaySeconds < 0) throw queueErrorDiagnostics.QUEUE_LOCAL_LIMIT_EXCEEDED({
++		limit: "delay",
++		provider: providerNames[rules.rules],
++		value: String(delaySeconds)
++	});
++	if (rules.maxDelaySeconds !== void 0 && delaySeconds > rules.maxDelaySeconds) throw queueErrorDiagnostics.QUEUE_LOCAL_LIMIT_EXCEEDED({
++		limit: "delay-max",
++		max: rules.maxDelaySeconds,
++		provider: providerNames[rules.rules],
++		value: delaySeconds
++	});
++	return delaySeconds * 1e3;
++}
++function retentionMs(retentionSeconds, rules) {
++	const retention = rules.retention;
++	if (!retention) return void 0;
++	const seconds = retentionSeconds ?? retention.defaultSeconds;
++	if (!Number.isFinite(seconds) || seconds < retention.minSeconds || seconds > retention.maxSeconds) throw queueErrorDiagnostics.QUEUE_LOCAL_LIMIT_EXCEEDED({
++		limit: "retention",
++		max: retention.maxSeconds,
++		min: retention.minSeconds,
++		provider: providerNames[rules.rules],
++		value: String(seconds)
++	});
++	return seconds * 1e3;
++}
++function checkPayloadSize(bytes, rules) {
++	if (rules.maxPayloadBytes !== void 0 && bytes > rules.maxPayloadBytes) throw queueErrorDiagnostics.QUEUE_LOCAL_LIMIT_EXCEEDED({
++		limit: "payload",
++		max: rules.maxPayloadBytes,
++		provider: providerNames[rules.rules],
++		value: bytes
++	});
++}
++function checkBatch(entries, bytes, rules) {
++	if (rules.rules === "vercel" && entries.length === 0) throw queueErrorDiagnostics.QUEUE_LOCAL_LIMIT_EXCEEDED({
++		limit: "batch-empty",
++		provider: providerNames[rules.rules],
++		value: 0
++	});
++	if (entries.length < 2) return;
++	if (rules.maxBatchJobs !== void 0 && entries.length > rules.maxBatchJobs) throw queueErrorDiagnostics.QUEUE_LOCAL_LIMIT_EXCEEDED({
++		limit: "batch-jobs",
++		max: rules.maxBatchJobs,
++		provider: providerNames[rules.rules],
++		value: entries.length
++	});
++	if (rules.maxBatchBytes !== void 0 && bytes > rules.maxBatchBytes) throw queueErrorDiagnostics.QUEUE_LOCAL_LIMIT_EXCEEDED({
++		limit: "batch-bytes",
++		max: rules.maxBatchBytes,
++		provider: providerNames[rules.rules],
++		value: bytes
++	});
++}
++function idempotencyIndexKey(queue, idempotencyKey) {
++	return `${queue}\u0000${idempotencyKey}`;
++}
++var JobMap = class extends Map {
++	byId = /* @__PURE__ */ new Map();
++	byIdempotency = /* @__PURE__ */ new Map();
++	index(job) {
++		this.addTo(this.byId, job.id, job);
++		if (job.idempotencyKey !== void 0) this.addTo(this.byIdempotency, idempotencyIndexKey(job.queue, job.idempotencyKey), job);
++	}
++	unindex(job) {
++		this.removeFrom(this.byId, job.id, job);
++		if (job.idempotencyKey !== void 0) this.removeFrom(this.byIdempotency, idempotencyIndexKey(job.queue, job.idempotencyKey), job);
++	}
++	addTo(index, key, job) {
++		const set = index.get(key);
++		if (set) set.add(job);
++		else index.set(key, /* @__PURE__ */ new Set([job]));
++	}
++	removeFrom(index, key, job) {
++		const set = index.get(key);
++		set?.delete(job);
++		if (set?.size === 0) index.delete(key);
++	}
++	set(key, job) {
++		const previous = super.get(key);
++		if (previous) this.unindex(previous);
++		this.index(job);
++		return super.set(key, job);
++	}
++	delete(key) {
++		const previous = super.get(key);
++		if (previous) this.unindex(previous);
++		return super.delete(key);
++	}
++	clear() {
++		this.byId.clear();
++		this.byIdempotency.clear();
++		super.clear();
++	}
++};
++const isoTime = (time) => new Date(time).toISOString();
++function toJobSummary(job, running) {
++	return {
++		attempts: job.attempts,
++		availableAt: isoTime(job.availableAt),
++		enqueuedAt: isoTime(job.enqueuedAt),
++		...job.error ? { error: job.error } : {},
++		...job.expiresAt === void 0 ? {} : { expiresAt: isoTime(job.expiresAt) },
++		...job.failedAt === void 0 ? {} : { failedAt: isoTime(job.failedAt) },
++		id: job.id,
++		queue: job.queue,
++		state: running ? "running" : job.state === "dead" ? "dead" : "pending"
++	};
++}
++function createLocalQueueEngine(options) {
++	const base = resolve(options.base);
++	const rules = options.rules ?? localQueueDeliveryRules.local;
++	const jobs = new JobMap();
++	const running = /* @__PURE__ */ new Map();
++	const runningKeys = /* @__PURE__ */ new Set();
++	const writingKeys = /* @__PURE__ */ new Set();
++	const expiringKeys = /* @__PURE__ */ new Set();
++	const concurrency = /* @__PURE__ */ new Map();
++	const storeFailures = /* @__PURE__ */ new WeakMap();
++	let mutationTail = Promise.resolve();
++	let started;
++	let timer;
++	let armedAt = Number.POSITIVE_INFINITY;
++	let closed = false;
++	const file = (job) => join(base, `${job.key}.json`);
++	const attemptInFlight = (job) => runningKeys.has(job.key) || expiringKeys.has(job.key);
++	const keyHeld = (job) => job.idempotencyKey !== void 0 && [...jobs.byIdempotency.get(idempotencyIndexKey(job.queue, job.idempotencyKey)) ?? []].some((other) => other.key !== job.key && (other.state === "pending" || attemptInFlight(other)));
++	function mutate(run) {
++		const result = mutationTail.then(run);
++		mutationTail = result.then(() => void 0, () => void 0);
++		return result;
++	}
++	async function persist(job, payload) {
++		const target = file(job);
++		await writeFile(`${target}.tmp`, JSON.stringify({
++			...job,
++			...payload
++		}), "utf8");
++		await rename(`${target}.tmp`, target);
++	}
++	async function unlink(job) {
++		await rm(`${file(job)}.tmp`, { force: true });
++		await rm(file(job), { force: true });
++	}
++	function arm(at) {
++		if (timer) clearTimeout(timer);
++		timer = void 0;
++		armedAt = Number.POSITIVE_INFINITY;
++		if (closed || at === Number.POSITIVE_INFINITY) return;
++		armedAt = at;
++		timer = setTimeout(schedule, Math.min(Math.max(0, at - Date.now()), maxTimerDelay));
++		timer.unref?.();
++	}
++	function consider(job, now) {
++		if (job.state !== "pending" || runningKeys.has(job.key) || writingKeys.has(job.key) || expiringKeys.has(job.key)) return Number.POSITIVE_INFINITY;
++		if (job.expiresAt !== void 0 && job.expiresAt <= now) {
++			expire(job);
++			return Number.POSITIVE_INFINITY;
++		}
++		if (job.availableAt > now) return Math.min(job.availableAt, job.expiresAt ?? Number.POSITIVE_INFINITY);
++		if ((running.get(job.queue) ?? 0) >= (concurrency.get(job.queue) ?? 1)) return job.expiresAt ?? Number.POSITIVE_INFINITY;
++		deliver(job);
++		return Number.POSITIVE_INFINITY;
++	}
++	function schedule() {
++		if (closed) return;
++		const now = Date.now();
++		let next = Number.POSITIVE_INFINITY;
++		for (const job of jobs.values()) next = Math.min(next, consider(job, now));
++		arm(next);
++	}
++	function scheduleNew(created) {
++		if (closed) return;
++		const now = Date.now();
++		let next = Number.POSITIVE_INFINITY;
++		for (const job of created) next = Math.min(next, consider(job, now));
++		if (next < armedAt) arm(next);
++	}
++	async function pruneDead(queue) {
++		const dead = [...jobs.values()].filter((job) => job.queue === queue && job.state === "dead" && !writingKeys.has(job.key)).sort((a, b) => (a.failedAt ?? 0) - (b.failedAt ?? 0));
++		for (const job of dead.slice(0, Math.max(0, dead.length - 100))) {
++			if (writingKeys.has(job.key) || jobs.get(job.key) !== job) continue;
++			jobs.delete(job.key);
++			await unlink(job).catch((error) => {
++				console.error(`[vitehub:queue] The local provider cannot delete the dead job file ${file(job)}.`, error);
++			});
++		}
++	}
++	async function markDead(job, payload, error, reason = `after ${job.attempts} attempts`) {
++		storeFailures.delete(job);
++		job.state = "dead";
++		job.error = error;
++		job.failedAt = Date.now();
++		console.error(`[vitehub:queue] The local provider stopped delivery of a "${job.queue}" job ${reason}. The job stays in ${file(job)}.`);
++		await persist(job, payload);
++		await pruneDead(job.queue);
++	}
++	async function expire(job) {
++		expiringKeys.add(job.key);
++		try {
++			await mutate(async () => markDead(job, await readPayload(job), {
++				message: "[vitehub] The job expired at the end of its retention period.",
++				name: "Error"
++			}, "because its retention period ended"));
++		} catch (error) {
++			console.error(`[vitehub:queue] The local provider cannot update the job file in ${base}.`, error);
++		} finally {
++			expiringKeys.delete(job.key);
++		}
++	}
++	async function complete(job, payload) {
++		job.state = "done";
++		try {
++			await unlink(job);
++			jobs.delete(job.key);
++		} catch (error) {
++			console.error(`[vitehub:queue] The local provider ran a job, but cannot delete ${file(job)}.`, error);
++			await persist(job, payload).catch((persistError) => console.error(`[vitehub:queue] The local provider cannot mark ${file(job)} done either. The job runs again after a restart.`, persistError));
++		}
++	}
++	function retryPolicy(definition) {
++		const policy = queueRetryPolicy(definition?.retries);
++		return options.retryDelayMs ? {
++			...policy,
++			delayMs: options.retryDelayMs
++		} : policy;
++	}
++	async function deliver(job) {
++		runningKeys.add(job.key);
++		running.set(job.queue, (running.get(job.queue) ?? 0) + 1);
++		let retries = retryPolicy(void 0);
++		try {
++			const payload = await readPayload(job);
++			retries = await options.load(job.queue).then(retryPolicy).catch(() => retries);
++			if (job.attempts > retries.limit) {
++				await markDead(job, payload, {
++					message: "[vitehub] The process stopped during the last attempt of this job.",
++					name: "Error"
++				});
++				return;
++			}
++			const attempts = job.attempts + 1;
++			await persist({
++				...job,
++				attempts
++			}, payload);
++			storeFailures.delete(job);
++			job.attempts = attempts;
++			let handled = false;
++			let retryLater;
++			try {
++				const definition = await options.load(job.queue);
++				if (!definition) throw options.missing(job.queue);
++				const limit = Number(definition.concurrency ?? 1);
++				concurrency.set(job.queue, Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 1);
++				schedule();
++				retryLater = await runQueueJob(definition, {
++					attempts: job.attempts,
++					id: job.id,
++					payload: payload.payload
++				}, job.queue);
++				handled = !retryLater;
++			} catch (error) {
++				const context = {
++					attempts: job.attempts,
++					development: options.development,
++					id: job.id,
++					provider: "local",
++					queue: job.queue
++				};
++				reportQueueDeliveryError(error, context);
++				if (isNonRetryableQueueError(error) || job.attempts > retries.limit) await markDead(job, payload, createQueueDeliveryErrorReport(error, context).error);
++				else {
++					job.availableAt = Date.now() + retries.delayMs(job.attempts);
++					job.error = createQueueDeliveryErrorReport(error, context).error;
++					await persist(job, payload);
++				}
++			}
++			if (retryLater) {
++				job.availableAt = Date.now() + retryLater.delaySeconds * 1e3;
++				await persist(job, payload);
++			}
++			if (handled) await complete(job, payload);
++		} catch (storeError) {
++			if (job.state === "pending") {
++				const failures = (storeFailures.get(job) ?? 0) + 1;
++				storeFailures.set(job, failures);
++				job.availableAt = Math.max(job.availableAt, Date.now() + storeRetryDelayMs(failures));
++			}
++			console.error(`[vitehub:queue] The local provider cannot update the job file in ${base}.`, storeError);
++		} finally {
++			runningKeys.delete(job.key);
++			running.set(job.queue, (running.get(job.queue) ?? 1) - 1);
++			schedule();
++		}
++	}
++	async function recover() {
++		await mkdir(base, { recursive: true });
++		const recovered = [];
++		for (const name of await readdir(base)) {
++			if (!name.endsWith(".json")) continue;
++			try {
++				const job = JSON.parse(await readFile(join(base, name), "utf8"));
++				if (!isStoredJob(job) || `${job.key}.json` !== name) {
++					console.error(`[vitehub:queue] The local provider skips ${join(base, name)}: it is not a stored job.`);
++					continue;
++				}
++				if (job.state === "done") {
++					await unlink(job).catch(() => {});
++					continue;
++				}
++				if (options.development !== true && job.error && !job.error.code) {
++					job.error = {
++						message: "[vitehub] Queue Delivery failed.",
++						name: "Error"
++					};
++					await persist(job, {});
++				}
++				delete job.payload;
++				recovered.push(job);
++			} catch (error) {
++				console.error(`[vitehub:queue] The local provider skips ${join(base, name)}: it cannot read it.`, error);
++			}
++		}
++		for (const job of recovered.sort((a, b) => a.enqueuedAt - b.enqueuedAt)) jobs.set(job.key, job);
++		for (const queue of new Set(recovered.map((job) => job.queue))) await pruneDead(queue);
++		schedule();
++	}
++	function findJob(id) {
++		let found;
++		for (const job of jobs.byId.get(id) ?? []) {
++			if (job.state === "done" || writingKeys.has(job.key)) continue;
++			if (!found || job.enqueuedAt >= found.enqueuedAt) found = job;
++		}
++		return found;
++	}
++	async function revive(job, now) {
++		const retry = {
++			...job,
++			attempts: 0,
++			state: "pending"
++		};
++		delete retry.error;
++		delete retry.failedAt;
++		if (job.expiresAt !== void 0) {
++			retry.retentionMs = job.retentionMs ?? job.expiresAt - job.enqueuedAt;
++			retry.expiresAt = now + retry.retentionMs;
++		}
++		retry.availableAt = now;
++		await persist(retry, await readPayload(job));
++		jobs.set(job.key, retry);
++		return retry;
++	}
++	async function readPayload(job) {
++		const stored = JSON.parse(await readFile(file(job), "utf8"));
++		return isStoredJob(stored) && Object.hasOwn(stored, "payload") ? { payload: stored.payload } : {};
++	}
++	return {
++		base,
++		async clear(filter = {}) {
++			await this.start();
++			return await mutate(async () => {
++				let cleared = 0;
++				for (const job of jobs.values()) {
++					if (job.state === "done" || attemptInFlight(job)) continue;
++					if (filter.queue !== void 0 && job.queue !== filter.queue) continue;
++					if (filter.state !== void 0 && job.state !== filter.state) continue;
++					jobs.delete(job.key);
++					await unlink(job);
++					cleared++;
++				}
++				return cleared;
++			});
++		},
++		close() {
++			closed = true;
++			arm(Number.POSITIVE_INFINITY);
++		},
++		async enqueue(queue, entries) {
++			await this.start();
++			return await mutate(async () => {
++				const now = Date.now();
++				const created = [];
++				const ids = [];
++				const prepared = entries.map((entry) => {
++					const { bytes, stored } = toStoredPayload(entry.payload);
++					checkPayloadSize(bytes, rules);
++					const retention = retentionMs(entry.retentionSeconds, rules);
++					return {
++						availableAt: now + delayMs(entry.delaySeconds, rules),
++						bytes,
++						entry,
++						...retention === void 0 ? {} : { expiresAt: now + retention },
++						stored
++					};
++				});
++				checkBatch(entries, prepared.reduce((total, item) => total + item.bytes, 0), rules);
++				for (const { availableAt, entry, expiresAt, stored } of prepared) {
++					const duplicate = entry.idempotencyKey === void 0 ? void 0 : [...jobs.byIdempotency.get(idempotencyIndexKey(queue, entry.idempotencyKey)) ?? [], ...created].find((job) => job.queue === queue && job.idempotencyKey === entry.idempotencyKey && (job.state === "pending" || job.state === "dead" && attemptInFlight(job)));
++					if (duplicate) {
++						ids.push(duplicate.id);
++						continue;
++					}
++					const job = {
++						attempts: 0,
++						availableAt,
++						enqueuedAt: now,
++						...expiresAt === void 0 ? {} : { expiresAt },
++						id: entry.id,
++						...entry.idempotencyKey === void 0 ? {} : { idempotencyKey: entry.idempotencyKey },
++						key: randomUUID(),
++						...stored,
++						queue,
++						state: "pending"
++					};
++					created.push(job);
++					ids.push(job.id);
++				}
++				const failed = (await Promise.allSettled(created.map((job) => persist(job, {})))).find((result) => result.status === "rejected");
++				if (failed) {
++					await Promise.allSettled(created.map(unlink));
++					throw failed.reason;
++				}
++				for (const job of created) {
++					delete job.payload;
++					jobs.set(job.key, job);
++				}
++				scheduleNew(created);
++				return ids;
++			});
++		},
++		async job(id) {
++			await this.start();
++			const job = findJob(id);
++			if (!job) return void 0;
++			return {
++				...toJobSummary(job, attemptInFlight(job)),
++				file: file(job),
++				...job.idempotencyKey === void 0 ? {} : { idempotencyKey: job.idempotencyKey },
++				...await readPayload(job)
++			};
++		},
++		async jobs(filter) {
++			return (await this.jobsPage(filter)).jobs;
++		},
++		async jobsPage(filter = {}) {
++			const after = filter.cursor === void 0 ? void 0 : decodeQueueJobsCursor(filter.cursor);
++			const afterTime = after === void 0 ? 0 : Number(after.at);
++			if (after && (!Number.isFinite(afterTime) || String(afterTime) !== after.at)) throw queueErrorDiagnostics.QUEUE_JOBS_CURSOR_INVALID();
++			await this.start();
++			const limit = queueJobsLimit(filter.limit);
++			const isAfterCursor = (job) => after === void 0 || job.enqueuedAt < afterTime || job.enqueuedAt === afterTime && job.key < after.id;
++			const matches = [...jobs.values()].filter((job) => job.state !== "done" && !writingKeys.has(job.key) && isAfterCursor(job) && (filter.queue === void 0 || job.queue === filter.queue)).sort((a, b) => b.enqueuedAt - a.enqueuedAt || (a.key < b.key ? 1 : -1)).map((job) => ({
++				job,
++				summary: toJobSummary(job, attemptInFlight(job))
++			})).filter(({ summary }) => filter.state === void 0 || summary.state === filter.state);
++			const page = matches.slice(0, limit);
++			const last = page.at(-1);
++			return {
++				...matches.length > limit && last ? { cursor: encodeQueueJobsCursor({
++					at: String(last.job.enqueuedAt),
++					id: last.job.key
++				}) } : {},
++				jobs: page.map(({ summary }) => summary)
++			};
++		},
++		async retry(id) {
++			await this.start();
++			return await mutate(async () => {
++				const job = findJob(id);
++				if (!job) return "missing";
++				if (attemptInFlight(job)) return "running";
++				if (job.state === "dead" && keyHeld(job)) return "duplicate";
++				writingKeys.add(job.key);
++				let retry;
++				try {
++					if (job.state === "dead") retry = await revive(job, Date.now());
++					else {
++						retry = {
++							...job,
++							availableAt: Date.now()
++						};
++						await persist(retry, await readPayload(job));
++						jobs.set(job.key, retry);
++					}
++				} finally {
++					writingKeys.delete(job.key);
++					schedule();
++				}
++				return toJobSummary(retry, attemptInFlight(retry));
++			});
++		},
++		async retryDead(queue) {
++			await this.start();
++			return await mutate(async () => {
++				const now = Date.now();
++				const held = /* @__PURE__ */ new Set();
++				for (const job of jobs.values()) if (job.queue === queue && job.idempotencyKey !== void 0 && (job.state === "pending" || attemptInFlight(job))) held.add(job.idempotencyKey);
++				const dead = [...jobs.values()].filter((job) => job.queue === queue && job.state === "dead" && !attemptInFlight(job)).sort((a, b) => (b.failedAt ?? 0) - (a.failedAt ?? 0) || b.enqueuedAt - a.enqueuedAt);
++				const result = {
++					retried: 0,
++					skipped: []
++				};
++				const selected = [];
++				for (const job of dead) {
++					if (job.idempotencyKey !== void 0 && held.has(job.idempotencyKey)) {
++						result.skipped.push(job.id);
++						continue;
++					}
++					if (job.idempotencyKey !== void 0) held.add(job.idempotencyKey);
++					selected.push(job);
++					writingKeys.add(job.key);
++				}
++				try {
++					for (let start = 0; start < selected.length; start += 500) {
++						for (const job of selected.slice(start, start + 500)) {
++							await revive(job, now);
++							writingKeys.delete(job.key);
++							result.retried++;
++						}
++						schedule();
++					}
++				} finally {
++					for (const job of selected) writingKeys.delete(job.key);
++					if (result.retried) schedule();
++				}
++				return result;
++			});
++		},
++		provider: "local",
++		rules,
++		start() {
++			started ??= recover();
++			return started;
++		},
++		async status() {
++			await this.start();
++			const queues = {};
++			for (const job of jobs.values()) {
++				if (job.state === "done") continue;
++				const entry = queues[job.queue] ??= {
++					dead: 0,
++					pending: 0,
++					running: 0
++				};
++				if (attemptInFlight(job)) entry.running++;
++				else if (job.state === "dead") entry.dead++;
++				else entry.pending++;
++			}
++			return {
++				base,
++				deadLimit: 100,
++				durability: "single-host",
++				queues
++			};
++		}
++	};
++}
++function unsupportedOptions(options, rules) {
++	return queueUnsupportedOptionsError(options, rules.rules, rules.unsupportedOptions);
++}
++function createLocalQueueClient(engine, queue) {
++	const round = engine.rules.rules === "vercel" || engine.rules.rules === "cloudflare" ? "ceil" : void 0;
++	return {
++		provider: "local",
++		native: engine,
++		queue,
++		async send(payload, options) {
++			const normalized = normalizeQueueEnqueueInput(payload, options);
++			const optionsError = unsupportedOptions(normalized.options, engine.rules);
++			if (optionsError) return [optionsError, void 0];
++			const [timeError, times] = readQueueTimes(normalized.options, round);
++			if (timeError) return [timeError, void 0];
++			const [error, ids] = await queueProviderResult("local", "send", () => engine.enqueue(queue, [{
++				...times,
++				id: normalized.id,
++				idempotencyKey: normalized.options.idempotencyKey,
++				payload: normalized.payload
++			}]));
++			if (error) return [error, void 0];
++			return [void 0, {
++				messageId: ids[0],
++				status: "queued"
++			}];
++		},
++		async sendBatch(items, options) {
++			const removed = queueBatchOptionsError(engine.rules.rules, options, items);
++			if (removed) return [removed, void 0];
++			const entries = [];
++			for (const item of items) {
++				const retention = ("retention" in item ? item.retention : void 0) ?? (options && "retention" in options ? options.retention : void 0);
++				const [timeError, times] = readQueueTimes({
++					delay: item.delay ?? options?.delay,
++					retention
++				}, round);
++				if (timeError) return [timeError, void 0];
++				entries.push({
++					...times,
++					id: createQueueMessageId(),
++					idempotencyKey: item.idempotencyKey,
++					payload: item.body
++				});
++			}
++			const [error, ids] = await queueProviderResult("local", "send-batch", () => engine.enqueue(queue, entries));
++			if (error) return [error, void 0];
++			return [void 0, ids.map((messageId) => ({
++				messageId,
++				status: "queued"
++			}))];
++		}
++	};
++}
++export { decodeQueueJobsCursor as a, localQueueDeliveryRules as i, createLocalQueueEngine as n, encodeQueueJobsCursor as o, delayMs as r, queueJobsLimit as s, createLocalQueueClient as t };
+diff --git a/dist/operations-BSouq47k.js b/dist/operations-5KUifIbs.js
+similarity index 81%
 rename from dist/operations-BSouq47k.js
-rename to dist/operations-CRgLxN5l.js
-index 2ace4027e24a6953cd275d54150a4a1306989790..e5d2dc7f69476a04dab6d1f472f9ebb2eba26225 100644
+rename to dist/operations-5KUifIbs.js
+index 2ace4027e24a6953cd275d54150a4a1306989790..98fdcdc248f36e290d3bf8259d14361ae938e13c 100644
 --- a/dist/operations-BSouq47k.js
-+++ b/dist/operations-CRgLxN5l.js
-@@ -1,8 +1,8 @@
++++ b/dist/operations-5KUifIbs.js
+@@ -1,15 +1,27 @@
  import { t as redactInspectionText } from "./inspect-CwdWUhPj.js";
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
 -import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-BZKArIBP.js";
 -import { c as listQueueDefinitionNames, i as getQueueRuntimeConfig, o as getQueueRuntimeJobStore, s as getQueueRuntimeJobWorkers } from "./state-C-t99I4Q.js";
 -import { n as dynamicQueue } from "./client-mT8TUaag.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
-+import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-8jKImC9i.js";
-+import { c as listQueueDefinitionNames, i as getQueueRuntimeConfig, o as getQueueRuntimeJobStore, s as getQueueRuntimeJobWorkers } from "./state-D5nsdK7l.js";
-+import { n as dynamicQueue } from "./client-CSmQk-d9.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
++import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-RxCh0X0R.js";
++import { c as listQueueDefinitionNames, i as getQueueRuntimeConfig, l as loadQueueDefinition, o as getQueueRuntimeJobStore, s as getQueueRuntimeJobWorkers } from "./state-DsZMaJYW.js";
++import { n as dynamicQueue } from "./client-3JQoeO-k.js";
  import { runtimeErrorDiagnostics } from "@vite-hub/runtime/internal/error-diagnostics";
  // src/runtime/operations.ts
++async function queueConcurrency(name, driver) {
++	const limit = (await loadQueueDefinition(name))?.concurrency;
++	if (driver === "local" || driver === "postgres") return {
++		limit: limit ?? 1,
++		scope: "process"
++	};
++	return {
++		...limit === void 0 ? {} : { limit },
++		scope: "deployment"
++	};
++}
  const statuses = {
-@@ -10,6 +10,7 @@ const statuses = {
+ 	QUEUE_DEFINITION_NAME_INVALID: 400,
  	QUEUE_DEFINITION_NOT_FOUND: 404,
  	QUEUE_DISABLED: 409,
  	QUEUE_JOB_DUPLICATE: 409,
@@ -1103,7 +2334,24 @@ index 2ace4027e24a6953cd275d54150a4a1306989790..e5d2dc7f69476a04dab6d1f472f9ebb2
  	QUEUE_JOBS_UNAVAILABLE: 409,
  	QUEUE_JOB_NOT_FOUND: 404,
  	QUEUE_JOB_RUNNING: 409,
-@@ -51,7 +52,7 @@ async function listQueues() {
+@@ -32,6 +44,7 @@ async function listQueues() {
+ 	const config = getQueueRuntimeConfig();
+ 	if (config === false) throw failure(queueErrorDiagnostics.QUEUE_DISABLED());
+ 	const names = listQueueDefinitionNames();
++	const concurrency = await Promise.all(names.map((name) => queueConcurrency(name, config?.driver)));
+ 	if (config?.driver === "local" || config?.driver === "postgres") {
+ 		const status = config.driver === "postgres" ? await (await getQueueRuntimeJobStore())?.status() : await (await import("./internal/runtime/local-client.js")).getLocalQueueStatus(config);
+ 		if (status) {
+@@ -44,14 +57,15 @@ async function listQueues() {
+ 			return {
+ 				provider: config.driver,
+ 				...config.driver === "local" && config.rules && config.rules !== "local" ? { rules: config.rules } : {},
+-				queues: names.map((name) => ({
++				queues: names.map((name, index) => ({
++					concurrency: concurrency[index],
+ 					name,
+ 					...empty,
+ 					...status.queues[name]
  				})),
  				storage: {
  					base: status.base,
@@ -1112,7 +2360,19 @@ index 2ace4027e24a6953cd275d54150a4a1306989790..e5d2dc7f69476a04dab6d1f472f9ebb2
  					durability: status.durability
  				},
  				...workers === void 0 ? {} : { workers }
-@@ -98,10 +99,12 @@ function jobNotFound() {
+@@ -60,7 +74,10 @@ async function listQueues() {
+ 	}
+ 	return {
+ 		...config ? { provider: config.driver } : {},
+-		queues: names.map((name) => ({ name }))
++		queues: names.map((name, index) => ({
++			concurrency: concurrency[index],
++			name
++		}))
+ 	};
+ }
+ async function sendToQueue(input) {
+@@ -98,10 +115,12 @@ function jobNotFound() {
  }
  async function listQueueJobs(input) {
  	const engine = await localJobs();
@@ -1128,19 +2388,19 @@ index 2ace4027e24a6953cd275d54150a4a1306989790..e5d2dc7f69476a04dab6d1f472f9ebb2
  		rules: engine.rules.rules
  	};
 diff --git a/dist/operations.d.ts b/dist/operations.d.ts
-index fcf2eef0619e6ba48a78661946e58eafad7ab05f..d230fbb23b432f8b712b13b45e9a6c0f598e84ac 100644
+index fcf2eef0619e6ba48a78661946e58eafad7ab05f..b59c6cb3ca6b71128b5f0376eaa6622098186b09 100644
 --- a/dist/operations.d.ts
 +++ b/dist/operations.d.ts
 @@ -1,6 +1,6 @@
  import { t as AnyOperation } from "./operations-DSslh_vK.js";
 -import "./local-DUh8sGn-.js";
 -import { T as QueueDriver, d as LocalQueueJob, f as LocalQueueJobDetail, h as LocalQueueStatus, j as QueueJobStore, p as LocalQueueRules, z as QueueRetryDeadResult } from "./types-rZHAtkK0.js";
-+import "./local-DhTg_ayH.js";
-+import { T as QueueDriver, d as LocalQueueJob, f as LocalQueueJobDetail, h as LocalQueueStatus, j as QueueJobStore, p as LocalQueueRules, z as QueueRetryDeadResult } from "./types-DRve9hVn.js";
++import "./local-FX-YdStW.js";
++import { B as QueueRetryDeadResult, M as QueueJobStore, T as QueueDriver, d as LocalQueueJob, f as LocalQueueJobDetail, h as LocalQueueStatus, p as LocalQueueRules } from "./types-BtfD39id.js";
  interface QueueListResult {
    /** `undefined` when the runtime has not installed a Queue configuration. */
    provider?: QueueDriver;
-@@ -13,7 +13,7 @@ interface QueueListResult {
+@@ -13,11 +13,16 @@ interface QueueListResult {
     */
    storage?: {
      base: string;
@@ -1148,10 +2408,27 @@ index fcf2eef0619e6ba48a78661946e58eafad7ab05f..d230fbb23b432f8b712b13b45e9a6c0f
 +    deadLimit?: number;
      durability: LocalQueueStatus["durability"];
    };
-   /** `dead`, `pending`, and `running` are job counts of the local and postgres providers. Hosted providers do not report a backlog. */
-@@ -27,16 +27,19 @@ interface QueueListResult {
+-  /** `dead`, `pending`, and `running` are job counts of the local and postgres providers. Hosted providers do not report a backlog. */
++  /**
++   * `concurrency` is the most jobs of the queue that run at once and where that limit holds: `deployment` on Cloudflare
++   * and Vercel, `process` on local and postgres. `limit` is missing when the host default applies. `dead`, `pending`, and
++   * `running` are job counts of the local and postgres providers. Hosted providers do not report a backlog.
++   */
+   queues: Array<{
++    concurrency: QueueConcurrency;
+     dead?: number;
+     name: string;
+     pending?: number;
+@@ -26,17 +31,26 @@ interface QueueListResult {
+   /** The postgres provider only: whether this server process runs jobs. `QUEUE_WORKERS=false` sets it to `false`. */
    workers?: boolean;
  }
++/** How many jobs of one queue run at once, and where the limit holds. */
++interface QueueConcurrency {
++  /** Missing on Cloudflare and Vercel when the Definition does not set `concurrency`: the host decides. */
++  limit?: number;
++  scope: "deployment" | "process";
++}
  interface QueueJobsListInput {
 +  /** The `cursor` of the previous page. Without it, the list starts with the newest job. */
 +  cursor?: string;
@@ -1174,7 +2451,7 @@ index fcf2eef0619e6ba48a78661946e58eafad7ab05f..d230fbb23b432f8b712b13b45e9a6c0f
    provider: QueueJobStore["provider"];
    /** The provider whose delivery rules the jobs follow. */
 diff --git a/dist/operations.js b/dist/operations.js
-index 3c443669f18d3e90e0619dbc7c7a6e325347f2f1..2ad47cfabf2a5f97de9d5a7bcd3e5bf701a4018c 100644
+index 3c443669f18d3e90e0619dbc7c7a6e325347f2f1..dcd9ac379a64b44a198ac5e3421828c5977895b6 100644
 --- a/dist/operations.js
 +++ b/dist/operations.js
 @@ -1,3 +1,4 @@
@@ -1575,15 +2852,17 @@ index 3c443669f18d3e90e0619dbc7c7a6e325347f2f1..2ad47cfabf2a5f97de9d5a7bcd3e5bf7
 -}
  // src/operations.ts
 -const runtime = () => import("./operations-BSouq47k.js");
-+const runtime = () => import("./operations-CRgLxN5l.js");
++const runtime = () => import("./operations-5KUifIbs.js");
  function defineQueueOperation(definition) {
  	return defineOperation({
  		...definition,
-@@ -536,7 +150,7 @@ function defineQueueOperation(definition) {
+@@ -535,8 +149,8 @@ function defineQueueOperation(definition) {
+ }
  const list = defineQueueOperation({
  	cli: { namespace: "queue" },
- 	description: "List the Queue Definitions of the app and the provider that sends their jobs. The local and postgres providers also report where they store jobs and the job counts.",
+-	description: "List the Queue Definitions of the app and the provider that sends their jobs. The local and postgres providers also report where they store jobs and the job counts.",
 -	input: /* @__PURE__ */ strictObject({}),
++	description: "List the Queue Definitions of the app, the provider that sends their jobs, and each queue's concurrency limit with its scope: `deployment` on Cloudflare and Vercel, `process` on local and postgres. The local and postgres providers also report where they store jobs and the job counts.",
 +	input: strictObject({}),
  	kind: "read",
  	name: "queue.list",
@@ -1680,100 +2959,483 @@ index 3c443669f18d3e90e0619dbc7c7a6e325347f2f1..2ad47cfabf2a5f97de9d5a7bcd3e5bf7
  		}),
  		kind: "destructive",
  		name: "queue.jobs-clear",
-diff --git a/dist/run-handler-COXFYL5z.js b/dist/run-handler-DW_pyYXM.js
-similarity index 75%
-rename from dist/run-handler-COXFYL5z.js
-rename to dist/run-handler-DW_pyYXM.js
-index fff98b9e34c2d8a3767749e039e9c5dd8488c0cf..680a6398b68e4b3d8ddee48d2616d20eba663268 100644
---- a/dist/run-handler-COXFYL5z.js
-+++ b/dist/run-handler-DW_pyYXM.js
-@@ -1,5 +1,5 @@
--import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
--import { t as checkQueueHandlerResponse } from "./handler-response-DKhsmxDV.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
-+import { t as checkQueueHandlerResponse } from "./handler-response-C317-4In.js";
- import { parseDuration } from "@vite-hub/runtime";
- import { runInRunScopes } from "@vite-hub/runtime/internal/run-scope";
- // src/internal/run-handler.ts
-@@ -9,18 +9,20 @@ const maxTimerDelay = 2147483647;
- * Runs one attempt of a Queue handler inside the run scopes and checks its HTTP response there, so a failed status or a
- * timeout drops the writes that the attempt staged, such as Workspace writes. When the Definition's `timeout` passes,
- * `job.signal` aborts and the attempt fails with `QUEUE_JOB_TIMEOUT`, so the provider frees the slot and retries the
--* job. A handler that ignores the signal keeps running in the background.
+diff --git a/dist/retries-C1ulvIyf.js b/dist/retries-C1ulvIyf.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..f7d7d67fca006e406c96e13df2d86690a84d729d
+--- /dev/null
++++ b/dist/retries-C1ulvIyf.js
+@@ -0,0 +1,32 @@
++import { parseDuration } from "@vite-hub/runtime";
++// src/internal/retries.ts
++const defaultQueueRetries = {
++	backoff: "exponential",
++	delay: "10 seconds",
++	limit: 3
++};
++const cloudflareMaxRetryDelayMs = 432e5;
++function queueRetryPolicy(retries) {
++	const backoff = retries?.backoff ?? defaultQueueRetries.backoff;
++	const first = parseDuration(retries?.delay ?? defaultQueueRetries.delay, "retries.delay");
++	const max = Math.min(retries?.maxDelay === void 0 ? cloudflareMaxRetryDelayMs : parseDuration(retries.maxDelay, "retries.maxDelay"), cloudflareMaxRetryDelayMs);
++	const maxSeconds = Math.floor(max / 1e3);
++	const delayMs = (attempts) => Math.min(backoff === "exponential" ? first * 2 ** Math.max(0, attempts - 1) : first, max);
++	return {
++		delayMs,
++		delaySeconds: (attempts) => Math.min(Math.ceil(delayMs(attempts) / 1e3), maxSeconds),
++		limit: retries?.limit ?? defaultQueueRetries.limit
++	};
++}
++/** Returns why `retries` is invalid, or `undefined`. */
++function invalidQueueRetries(retries) {
++	if (typeof retries !== "object" || retries === null || Array.isArray(retries)) return "`retries` must be an object such as `{ limit: 5, delay: \"30s\" }`.";
++	const unknownKey = Object.keys(retries).find((key) => key !== "backoff" && key !== "delay" && key !== "limit" && key !== "maxDelay");
++	if (unknownKey) return `\`retries\` does not support the "${unknownKey}" option.`;
++	const { backoff, delay, limit, maxDelay } = retries;
++	if (limit !== void 0 && !(Number.isInteger(limit) && limit >= 0 && limit <= 100)) return "`retries.limit` must be a whole number from 0 to 100.";
++	if (backoff !== void 0 && backoff !== "constant" && backoff !== "exponential") return "`retries.backoff` must be \"constant\" or \"exponential\".";
++	if (delay !== void 0) parseDuration(delay, "retries.delay");
++	if (maxDelay !== void 0) parseDuration(maxDelay, "retries.maxDelay");
++}
++export { invalidQueueRetries as n, queueRetryPolicy as r, defaultQueueRetries as t };
+diff --git a/dist/retries-BSAZru9n.js b/dist/retries-sswSxjvk.js
+similarity index 72%
+rename from dist/retries-BSAZru9n.js
+rename to dist/retries-sswSxjvk.js
+index 22599369a101991e6f26b133dc7da519112713e6..3a2798a04236ea4f2f328d01be51b3163b10069d 100644
+--- a/dist/retries-BSAZru9n.js
++++ b/dist/retries-sswSxjvk.js
+@@ -9,19 +9,21 @@ const cloudflareMaxRetryDelayMs = 432e5;
+ function queueRetryPolicy(retries) {
+ 	const backoff = retries?.backoff ?? defaultQueueRetries.backoff;
+ 	const first = parseDuration(retries?.delay ?? defaultQueueRetries.delay, "retries.delay");
++	const max = Math.min(retries?.maxDelay === void 0 ? cloudflareMaxRetryDelayMs : parseDuration(retries.maxDelay, "retries.maxDelay"), cloudflareMaxRetryDelayMs);
+ 	return {
+-		delayMs: (attempts) => Math.min(backoff === "exponential" ? first * 2 ** Math.max(0, attempts - 1) : first, cloudflareMaxRetryDelayMs),
++		delayMs: (attempts) => Math.min(backoff === "exponential" ? first * 2 ** Math.max(0, attempts - 1) : first, max),
+ 		limit: retries?.limit ?? defaultQueueRetries.limit
+ 	};
+ }
+ /** Returns why `retries` is invalid, or `undefined`. */
+ function invalidQueueRetries(retries) {
+ 	if (typeof retries !== "object" || retries === null || Array.isArray(retries)) return "`retries` must be an object such as `{ limit: 5, delay: \"30s\" }`.";
+-	const unknownKey = Object.keys(retries).find((key) => key !== "backoff" && key !== "delay" && key !== "limit");
++	const unknownKey = Object.keys(retries).find((key) => key !== "backoff" && key !== "delay" && key !== "limit" && key !== "maxDelay");
+ 	if (unknownKey) return `\`retries\` does not support the "${unknownKey}" option.`;
+-	const { backoff, delay, limit } = retries;
++	const { backoff, delay, limit, maxDelay } = retries;
+ 	if (limit !== void 0 && !(Number.isInteger(limit) && limit >= 0 && limit <= 100)) return "`retries.limit` must be a whole number from 0 to 100.";
+ 	if (backoff !== void 0 && backoff !== "constant" && backoff !== "exponential") return "`retries.backoff` must be \"constant\" or \"exponential\".";
+ 	if (delay !== void 0) parseDuration(delay, "retries.delay");
++	if (maxDelay !== void 0) parseDuration(maxDelay, "retries.maxDelay");
+ }
+-export { queueRetryPolicy as n, invalidQueueRetries as t };
++export { invalidQueueRetries as n, queueRetryPolicy as r, defaultQueueRetries as t };
+diff --git a/dist/retry-later-DCH7mI7k.js b/dist/retry-later-DCH7mI7k.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c1488e329403a116ddc05f81a9ff618c1e1b3a7
+--- /dev/null
++++ b/dist/retry-later-DCH7mI7k.js
+@@ -0,0 +1,79 @@
++import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-RxCh0X0R.js";
++import { getViteHubErrorShape } from "@vite-hub/runtime";
++import { isResponse, toResponse } from "@vite-hub/runtime/internal/response";
++import { isNativeError } from "@vite-hub/runtime/internal/runtime-type";
++// src/internal/delivery-error.ts
++const retryableQueueCodes = /* @__PURE__ */ new Set([
++	"QUEUE_CLAIM_LOST",
++	"QUEUE_JOB_TIMEOUT",
++	"QUEUE_PROVIDER_FAILED",
++	"QUEUE_PROVIDER_INVALID_RESPONSE"
++]);
++function isNonRetryableQueueError(error) {
++	return isQueueError(error) && !retryableQueueCodes.has(error.code);
++}
++function toReportError(error, development) {
++	if (isQueueError(error)) return {
++		code: error.code,
++		docs: error.docs,
++		fix: error.fix,
++		message: error.why,
++		name: error.name
++	};
++	const shape = getViteHubErrorShape(error);
++	if (shape) return {
++		code: shape.code,
++		details: shape.details,
++		message: shape.message,
++		name: "ViteHubError"
++	};
++	if (development && error instanceof Error) return {
++		message: error.message,
++		name: error.name,
++		...error.stack ? { stack: error.stack } : {}
++	};
++	return {
++		message: "[vitehub] Queue Delivery failed.",
++		name: "Error"
++	};
++}
++function createQueueDeliveryErrorReport(error, context) {
++	const id = normalizePublicQueueIdentifier(context.id);
++	const queue = normalizePublicQueueIdentifier(context.queue);
++	return {
++		attempts: context.attempts,
++		provider: context.provider,
++		...id ? { id } : {},
++		...queue ? { queue } : {},
++		error: toReportError(error, context.development === true),
++		retryable: !isNonRetryableQueueError(error)
++	};
++}
++function reportQueueDeliveryError(error, context) {
++	console.error("[vitehub:queue] Queue Delivery failed.", createQueueDeliveryErrorReport(error, context));
++}
++// src/internal/handler-response.ts
++/** Queue deliveries use the handler's status and discard its response body. */
++function checkQueueHandlerResponse(value) {
++	if (!isResponse(value) && !isNativeError(value)) return;
++	const response = toResponse(value);
++	discardUnreadBody(response.body);
++	if (!response.ok) {
++		const error = /* @__PURE__ */ new Error(`Queue handler returned HTTP ${response.status}`);
++		Object.assign(error, { status: response.status });
++		throw error;
++	}
++}
++function discardUnreadBody(body) {
++	if (!body || body.locked) return;
++	body.cancel().catch(() => console.debug("[vitehub:queue] The Queue handler response body could not be cancelled."));
++}
++// src/internal/retry-later.ts
++/** What `job.retry()` asks for: run the job again after `delaySeconds`, with no error. Providers check it with `instanceof`. */
++var QueueRetryLater = class {
++	delaySeconds;
++	constructor(delaySeconds) {
++		this.delaySeconds = delaySeconds;
++	}
++};
++export { reportQueueDeliveryError as a, isNonRetryableQueueError as i, checkQueueHandlerResponse as n, createQueueDeliveryErrorReport as r, QueueRetryLater as t };
+diff --git a/dist/handler-response-DKhsmxDV.js b/dist/retry-later-Dtgf94CM.js
+similarity index 81%
+rename from dist/handler-response-DKhsmxDV.js
+rename to dist/retry-later-Dtgf94CM.js
+index c139fc257ef23a3b9be33998d32d4e2740b9b64b..601bd85a6257e9cf9d218f28dcdd68256bab43e7 100644
+--- a/dist/handler-response-DKhsmxDV.js
++++ b/dist/retry-later-Dtgf94CM.js
+@@ -1,8 +1,9 @@
+-import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-BZKArIBP.js";
++import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-RxCh0X0R.js";
+ import { getViteHubErrorShape } from "@vite-hub/runtime";
+ import { toResponse } from "@vite-hub/runtime/internal/response";
+ // src/internal/delivery-error.ts
+ const retryableQueueCodes = /* @__PURE__ */ new Set([
++	"QUEUE_CLAIM_LOST",
+ 	"QUEUE_JOB_TIMEOUT",
+ 	"QUEUE_PROVIDER_FAILED",
+ 	"QUEUE_PROVIDER_INVALID_RESPONSE"
+@@ -65,4 +66,12 @@ function discardUnreadBody(body) {
+ 	if (!body || body.locked) return;
+ 	body.cancel().catch(() => console.debug("[vitehub:queue] The Queue handler response body could not be cancelled."));
+ }
+-export { reportQueueDeliveryError as i, createQueueDeliveryErrorReport as n, isNonRetryableQueueError as r, checkQueueHandlerResponse as t };
++// src/internal/retry-later.ts
++/** What `job.retry()` asks for: run the job again after `delaySeconds`, with no error. Providers check it with `instanceof`. */
++var QueueRetryLater = class {
++	delaySeconds;
++	constructor(delaySeconds) {
++		this.delaySeconds = delaySeconds;
++	}
++};
++export { reportQueueDeliveryError as a, isNonRetryableQueueError as i, checkQueueHandlerResponse as n, createQueueDeliveryErrorReport as r, QueueRetryLater as t };
+diff --git a/dist/run-handler-COXFYL5z.js b/dist/run-handler-COXFYL5z.js
+deleted file mode 100644
+index fff98b9e34c2d8a3767749e039e9c5dd8488c0cf..0000000000000000000000000000000000000000
+diff --git a/dist/run-handler-CYqjDM6r.js b/dist/run-handler-CYqjDM6r.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..e6c750ec50e05843767cf172e88191f749413ec1
+--- /dev/null
++++ b/dist/run-handler-CYqjDM6r.js
+@@ -0,0 +1,105 @@
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
++import { n as checkQueueHandlerResponse, t as QueueRetryLater } from "./retry-later-DCH7mI7k.js";
++import { r as queueRetryPolicy } from "./retries-C1ulvIyf.js";
++import { parseDuration } from "@vite-hub/runtime";
++import { runtimeErrorDiagnostics } from "@vite-hub/runtime/internal/error-diagnostics";
++import { runInRunScopes } from "@vite-hub/runtime/internal/run-scope";
++// src/internal/run-handler.ts
++const defaultQueueTimeout = "15 minutes";
++const maxTimerDelay = 2147483647;
++const maxRetryDelaySeconds = 3600;
++function readRetryDelaySeconds({ delay }, queue) {
++	const seconds = typeof delay === "number" ? delay : parseDuration(delay, "delay") / 1e3;
++	if (!Number.isFinite(seconds) || seconds < 0) throw runtimeErrorDiagnostics.RUNTIME_DURATION_INVALID({
++		option: "delay",
++		value: String(delay)
++	});
++	if (seconds > maxRetryDelaySeconds) throw queueErrorDiagnostics.QUEUE_RETRY_DELAY_TOO_LONG({
++		delay: String(delay),
++		queue
++	});
++	return Math.ceil(seconds);
++}
++/**
++* Runs one attempt of a Queue handler inside the run scopes and checks its HTTP response there, so a failed status or a
++* timeout drops the writes that the attempt staged, such as Workspace writes. When the Definition's `timeout` passes,
++* `job.signal` aborts and the attempt fails with `QUEUE_JOB_TIMEOUT`, so the provider frees the slot and retries the
 +* job. When `claim` aborts, because the provider lost the job's claim to another worker, `job.signal` aborts with its
 +* reason and the attempt fails the same way. A handler that ignores the signal keeps running in the background.
- */
--async function runQueueJob(definition, job, queue) {
++*
++* When the handler calls `job.retry()` and returns, this returns a `QueueRetryLater` and ignores the handler's result.
++* The provider then runs the job again after its delay, with no error. When the job has no attempts left, the attempt
++* fails with `QUEUE_RETRY_EXHAUSTED` instead.
++*/
 +async function runQueueJob(definition, job, queue, claim) {
- 	await runInRunScopes(async () => {
--		checkQueueHandlerResponse(await runWithTimeout(definition, job, queue));
-+		checkQueueHandlerResponse(await runWithTimeout(definition, job, queue, claim));
- 	});
- }
- /** Runs one attempt of a Queue handler inside the run scopes, with its timeout. Returns what the handler returned. */
- function runQueueHandler(definition, job, queue) {
- 	return runInRunScopes(() => runWithTimeout(definition, job, queue));
- }
--async function runWithTimeout(definition, job, queue) {
++	let retryLater;
++	const retry = (options) => {
++		retryLater = new QueueRetryLater(readRetryDelaySeconds(options, queue));
++	};
++	return await runInRunScopes(async () => {
++		const result = await runWithTimeout(definition, {
++			...job,
++			retry
++		}, queue, claim);
++		if (!retryLater) {
++			checkQueueHandlerResponse(result);
++			return;
++		}
++		const { limit } = queueRetryPolicy(definition.retries);
++		if (job.attempts > limit) throw queueErrorDiagnostics.QUEUE_RETRY_EXHAUSTED({
++			attempts: job.attempts,
++			queue
++		});
++		return retryLater;
++	});
++}
 +async function runWithTimeout(definition, job, queue, claim) {
 +	claim?.throwIfAborted();
- 	const timeout = definition.timeout ?? defaultQueueTimeout;
- 	const deadline = performance.now() + Math.ceil(parseDuration(timeout, "timeout"));
- 	const controller = new AbortController();
-@@ -43,6 +45,12 @@ async function runWithTimeout(definition, job, queue) {
- 		};
- 		arm();
- 	});
++	const timeout = definition.timeout ?? defaultQueueTimeout;
++	const deadline = performance.now() + Math.ceil(parseDuration(timeout, "timeout"));
++	const controller = new AbortController();
++	const abort = () => {
++		const error = queueErrorDiagnostics.QUEUE_JOB_TIMEOUT({
++			queue,
++			timeout: String(timeout)
++		});
++		controller.abort(error);
++		return error;
++	};
++	let timer;
++	const expired = new Promise((_resolve, reject) => {
++		const arm = () => {
++			timer = setTimeout(() => {
++				if (performance.now() < deadline) return arm();
++				reject(abort());
++			}, Math.min(Math.max(Math.ceil(deadline - performance.now()), 1), maxTimerDelay));
++			timer.unref?.();
++		};
++		arm();
++	});
 +	const lost = new Promise((_resolve, reject) => {
 +		claim?.addEventListener("abort", () => {
 +			controller.abort(claim.reason);
 +			reject(claim.reason);
 +		}, { once: true });
 +	});
- 	const run = (async () => {
- 		const result = await definition.handler({
- 			...job,
-@@ -53,7 +61,11 @@ async function runWithTimeout(definition, job, queue) {
- 		return result;
- 	})();
- 	try {
--		return await Promise.race([run, expired]);
++	const run = (async () => {
++		const result = await definition.handler({
++			...job,
++			signal: controller.signal
++		});
++		if (controller.signal.aborted) throw controller.signal.reason;
++		if (performance.now() >= deadline) throw abort();
++		return result;
++	})();
++	try {
 +		return await Promise.race([
 +			run,
 +			expired,
 +			lost
 +		]);
- 	} finally {
- 		clearTimeout(timer);
- 	}
++	} finally {
++		clearTimeout(timer);
++	}
++}
++export { runQueueJob as t };
+diff --git a/dist/run-handler-b0amJCIi.js b/dist/run-handler-b0amJCIi.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..1723f56e8e31f8f713c213a52da3e172c6a0a82e
+--- /dev/null
++++ b/dist/run-handler-b0amJCIi.js
+@@ -0,0 +1,105 @@
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
++import { n as checkQueueHandlerResponse, t as QueueRetryLater } from "./retry-later-Dtgf94CM.js";
++import { r as queueRetryPolicy } from "./retries-sswSxjvk.js";
++import { parseDuration } from "@vite-hub/runtime";
++import { runtimeErrorDiagnostics } from "@vite-hub/runtime/internal/error-diagnostics";
++import { runInRunScopes } from "@vite-hub/runtime/internal/run-scope";
++// src/internal/run-handler.ts
++const defaultQueueTimeout = "15 minutes";
++const maxTimerDelay = 2147483647;
++const maxRetryDelaySeconds = 3600;
++function readRetryDelaySeconds({ delay }, queue) {
++	const seconds = typeof delay === "number" ? delay : parseDuration(delay, "delay") / 1e3;
++	if (!Number.isFinite(seconds) || seconds < 0) throw runtimeErrorDiagnostics.RUNTIME_DURATION_INVALID({
++		option: "delay",
++		value: String(delay)
++	});
++	if (seconds > maxRetryDelaySeconds) throw queueErrorDiagnostics.QUEUE_RETRY_DELAY_TOO_LONG({
++		delay: String(delay),
++		queue
++	});
++	return Math.ceil(seconds);
++}
++/**
++* Runs one attempt of a Queue handler inside the run scopes and checks its HTTP response there, so a failed status or a
++* timeout drops the writes that the attempt staged, such as Workspace writes. When the Definition's `timeout` passes,
++* `job.signal` aborts and the attempt fails with `QUEUE_JOB_TIMEOUT`, so the provider frees the slot and retries the
++* job. When `claim` aborts, because the provider lost the job's claim to another worker, `job.signal` aborts with its
++* reason and the attempt fails the same way. A handler that ignores the signal keeps running in the background.
++*
++* When the handler calls `job.retry()` and returns, this returns a `QueueRetryLater` and ignores the handler's result.
++* The provider then runs the job again after its delay, with no error. When the job has no attempts left, the attempt
++* fails with `QUEUE_RETRY_EXHAUSTED` instead.
++*/
++async function runQueueJob(definition, job, queue, claim) {
++	let retryLater;
++	const retry = (options) => {
++		retryLater = new QueueRetryLater(readRetryDelaySeconds(options, queue));
++	};
++	return await runInRunScopes(async () => {
++		const result = await runWithTimeout(definition, {
++			...job,
++			retry
++		}, queue, claim);
++		if (!retryLater) {
++			checkQueueHandlerResponse(result);
++			return;
++		}
++		const { limit } = queueRetryPolicy(definition.retries);
++		if (job.attempts > limit) throw queueErrorDiagnostics.QUEUE_RETRY_EXHAUSTED({
++			attempts: job.attempts,
++			queue
++		});
++		return retryLater;
++	});
++}
++async function runWithTimeout(definition, job, queue, claim) {
++	claim?.throwIfAborted();
++	const timeout = definition.timeout ?? defaultQueueTimeout;
++	const deadline = performance.now() + Math.ceil(parseDuration(timeout, "timeout"));
++	const controller = new AbortController();
++	const abort = () => {
++		const error = queueErrorDiagnostics.QUEUE_JOB_TIMEOUT({
++			queue,
++			timeout: String(timeout)
++		});
++		controller.abort(error);
++		return error;
++	};
++	let timer;
++	const expired = new Promise((_resolve, reject) => {
++		const arm = () => {
++			timer = setTimeout(() => {
++				if (performance.now() < deadline) return arm();
++				reject(abort());
++			}, Math.min(Math.max(Math.ceil(deadline - performance.now()), 1), maxTimerDelay));
++			timer.unref?.();
++		};
++		arm();
++	});
++	const lost = new Promise((_resolve, reject) => {
++		claim?.addEventListener("abort", () => {
++			controller.abort(claim.reason);
++			reject(claim.reason);
++		}, { once: true });
++	});
++	const run = (async () => {
++		const result = await definition.handler({
++			...job,
++			signal: controller.signal
++		});
++		if (controller.signal.aborted) throw controller.signal.reason;
++		if (performance.now() >= deadline) throw abort();
++		return result;
++	})();
++	try {
++		return await Promise.race([
++			run,
++			expired,
++			lost
++		]);
++	} finally {
++		clearTimeout(timer);
++	}
++}
++export { runQueueJob as t };
 diff --git a/dist/runtime/hosted.d.ts b/dist/runtime/hosted.d.ts
-index c28ae8a0187663f81b79d77dc7779a559b9d99c0..83a54b45b127ad6692a7c7774d1cd093ed39d2c3 100644
+index c28ae8a0187663f81b79d77dc7779a559b9d99c0..55b81eb71493d376f9b914b0ef964b08ab093409 100644
 --- a/dist/runtime/hosted.d.ts
 +++ b/dist/runtime/hosted.d.ts
 @@ -1,4 +1,4 @@
 -import { S as QueueDefinition } from "../types-rZHAtkK0.js";
-+import { S as QueueDefinition } from "../types-DRve9hVn.js";
++import { S as QueueDefinition } from "../types-BtfD39id.js";
  export declare const hostedVercelWaitUntil: (promise: Promise<unknown>) => void | undefined;
  /** Handle one Vercel Queue delivery. The generated consumer route is a Fetchable module that passes its Request here. */
  export declare function handleHostedVercelQueueCallback(request: Request, name: string, definition: QueueDefinition): Promise<Response>;
 \ No newline at end of file
 diff --git a/dist/runtime/hosted.js b/dist/runtime/hosted.js
-index 26d5c0b577ec569aa5d137e9f3d35e2d166530f8..a00b5f24c4a09df0df565cd4c40b706ac21679db 100644
+index 26d5c0b577ec569aa5d137e9f3d35e2d166530f8..1bb33a5315f0706e3903780f699b078be079422a 100644
 --- a/dist/runtime/hosted.js
 +++ b/dist/runtime/hosted.js
 @@ -1,8 +1,8 @@
 -import { t as queueErrorDiagnostics } from "../error-diagnostics-Yj8XCiya.js";
 -import { i as reportQueueDeliveryError, r as isNonRetryableQueueError } from "../handler-response-DKhsmxDV.js";
-+import { t as queueErrorDiagnostics } from "../error-diagnostics-C1KBrmBs.js";
-+import { i as reportQueueDeliveryError, r as isNonRetryableQueueError } from "../handler-response-C317-4In.js";
- import { n as queueRetryPolicy } from "../retries-BSAZru9n.js";
+-import { n as queueRetryPolicy } from "../retries-BSAZru9n.js";
 -import { n as runQueueJob } from "../run-handler-COXFYL5z.js";
 -import { r as loadQueueClient } from "../client-mT8TUaag.js";
-+import { n as runQueueJob } from "../run-handler-DW_pyYXM.js";
-+import { r as loadQueueClient } from "../client-CSmQk-d9.js";
++import { t as queueErrorDiagnostics } from "../error-diagnostics-DLTvChfU.js";
++import { a as reportQueueDeliveryError, i as isNonRetryableQueueError, t as QueueRetryLater } from "../retry-later-DCH7mI7k.js";
++import { r as queueRetryPolicy } from "../retries-C1ulvIyf.js";
++import { t as runQueueJob } from "../run-handler-CYqjDM6r.js";
++import { r as loadQueueClient } from "../client-3JQoeO-k.js";
  import { waitUntil } from "@vercel/functions";
  // src/runtime/hosted.ts
  const hostedVercelWaitUntil = waitUntil;
+@@ -15,12 +15,13 @@ function createVercelJobHandler(name, definition, limit) {
+ 		const meta = vercelDeliveryMetadata(metadata);
+ 		const attempts = meta?.deliveryCount ?? 1;
+ 		if (attempts > limit + 1) return;
+-		await runQueueJob(definition, {
++		const retryLater = await runQueueJob(definition, {
+ 			attempts,
+ 			id: meta?.messageId ?? "vercel-message",
+ 			metadata,
+ 			payload
+ 		}, name);
++		if (retryLater) throw retryLater;
+ 	};
+ }
+ function createVercelCallbackOptions(name, definition, retries) {
+@@ -30,6 +31,8 @@ function createVercelCallbackOptions(name, definition, retries) {
+ 		...options,
+ 		retry(error, metadata) {
+ 			const meta = vercelDeliveryMetadata(metadata);
++			const remainingSeconds = meta?.expiresAt ? Math.floor((meta.expiresAt.getTime() - Date.now()) / 1e3) - 1 : vercelMaxRetryDelaySeconds;
++			if (error instanceof QueueRetryLater) return remainingSeconds < 0 ? { acknowledge: true } : { afterSeconds: Math.min(error.delaySeconds, remainingSeconds) };
+ 			const attempts = Math.max(1, meta?.deliveryCount ?? 1);
+ 			reportQueueDeliveryError(error, {
+ 				attempts,
+@@ -41,9 +44,8 @@ function createVercelCallbackOptions(name, definition, retries) {
+ 			const directive = retry?.(error, metadata);
+ 			if (directive !== void 0) return directive;
+ 			if (isNonRetryableQueueError(error)) return { acknowledge: true };
+-			const remainingSeconds = meta?.expiresAt ? Math.floor((meta.expiresAt.getTime() - Date.now()) / 1e3) - 1 : vercelMaxRetryDelaySeconds;
+ 			if (remainingSeconds < 0) return { acknowledge: true };
+-			return { afterSeconds: Math.min(Math.ceil(retries.delayMs(attempts) / 1e3), vercelMaxRetryDelaySeconds, remainingSeconds) };
++			return { afterSeconds: Math.min(retries.delaySeconds(attempts), vercelMaxRetryDelaySeconds, remainingSeconds) };
+ 		}
+ 	};
+ }
 diff --git a/dist/scan-module-3HfnrGbT.js b/dist/scan-module-Dt-y-O1S.js
 similarity index 97%
 rename from dist/scan-module-3HfnrGbT.js
@@ -1806,17 +3468,17 @@ index 08e89abda1607d735047a14439e4755ae84d2e20..53336c0b31724e28ad2b95e7734614cf
  function literalSpans(module) {
  	const spans = module.comments.map((comment) => ({
  		end: comment.end,
-diff --git a/dist/state-C-t99I4Q.js b/dist/state-D5nsdK7l.js
+diff --git a/dist/state-C-t99I4Q.js b/dist/state-DsZMaJYW.js
 similarity index 96%
 rename from dist/state-C-t99I4Q.js
-rename to dist/state-D5nsdK7l.js
-index 7525867f6ac6ebb328d5df71e76d31512e0381fd..4494b5bee3176e4e016dd3f8c89267e12af03bdc 100644
+rename to dist/state-DsZMaJYW.js
+index 7525867f6ac6ebb328d5df71e76d31512e0381fd..01a7cd23f4bdc24d1d21d79788e5c3179796b1c7 100644
 --- a/dist/state-C-t99I4Q.js
-+++ b/dist/state-D5nsdK7l.js
++++ b/dist/state-DsZMaJYW.js
 @@ -1,5 +1,5 @@
  import { n as isRecord } from "./object-DRSmpe04.js";
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
  import { AsyncLocalStorage } from "node:async_hooks";
  // ../internal/src/runtime/cloudflare-env-lookup.ts
  /** The key of the AsyncLocalStorage store on `globalThis`. Every bundled copy of this module shares the store. */
@@ -1831,18 +3493,580 @@ index 7525867f6ac6ebb328d5df71e76d31512e0381fd..4494b5bee3176e4e016dd3f8c89267e1
  function readsGlobalEnv(env) {
  	const scope = globalThis;
  	const owned = Object.hasOwn(scope, "__env__");
-diff --git a/dist/types-rZHAtkK0.d.ts b/dist/types-DRve9hVn.d.ts
-similarity index 95%
+diff --git a/dist/types-BtfD39id.d.ts b/dist/types-BtfD39id.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d64da516098a51b7498055354c02ac5fbdeb069a
+--- /dev/null
++++ b/dist/types-BtfD39id.d.ts
+@@ -0,0 +1,548 @@
++import { Duration, Result } from "@vite-hub/runtime";
++type QueueDriver = "cloudflare" | "local" | "postgres" | "vercel";
++/** The Queue drivers that run jobs in a Node server process. */
++type NodeQueueDriver = "local" | "postgres";
++type CloudflareQueueContentType = "bytes" | "json" | "text" | "v8";
++interface CloudflareQueueSendOptions {
++  contentType?: CloudflareQueueContentType;
++  delaySeconds?: number;
++}
++interface CloudflareQueueSendBatchOptions {
++  delaySeconds?: number;
++}
++interface CloudflareQueueSendBatchMessage<T = unknown> extends CloudflareQueueSendOptions {
++  body: T;
++}
++/** One job in `sendBatch()` of a Cloudflare QueueClient. */
++interface CloudflareQueueSendBatchItem<T = unknown> {
++  body: T;
++  transaction?: never;
++  contentType?: CloudflareQueueContentType;
++  /** Time before delivery, such as `"1m"`. */
++  delay?: Duration;
++}
++interface CloudflareQueueRetryOptions {
++  delaySeconds?: number;
++}
++interface CloudflareQueueBinding {
++  send: <T = unknown>(body: T, options?: CloudflareQueueSendOptions) => Promise<unknown>;
++  sendBatch: <T = unknown>(messages: Iterable<CloudflareQueueSendBatchMessage<T>>, options?: CloudflareQueueSendBatchOptions) => Promise<unknown>;
++}
++interface CloudflareQueueMessage<T = unknown> {
++  ack: () => void;
++  attempts: number;
++  body: T;
++  id: string;
++  retry: (options?: CloudflareQueueRetryOptions) => void;
++  timestamp?: Date;
++}
++interface CloudflareQueueMessageBatch<T = unknown> {
++  ackAll: () => void;
++  messages: CloudflareQueueMessage<T>[];
++  queue: string;
++  retryAll: (options?: CloudflareQueueRetryOptions) => void;
++}
++/** What `onError` returns: `"ack"`, `"retry"`, or `{ retry: { delay: "30s" } }` to retry after a time. */
++type CloudflareQueueBatchErrorAction = "ack" | "retry" | {
++  retry: {
++    delay?: Duration;
++  };
++};
++interface CloudflareQueueBatchHandlerOptions<T = unknown> {
++  concurrency?: number;
++  onError?: (error: unknown, message: CloudflareQueueMessage<T>, batch: CloudflareQueueMessageBatch<T>) => CloudflareQueueBatchErrorAction | void | Promise<CloudflareQueueBatchErrorAction | void>;
++  onMessage: (message: CloudflareQueueMessage<T>, batch: CloudflareQueueMessageBatch<T>) => unknown | Promise<unknown>;
++  /** The Queue Definition name in delivery error reports. Defaults to the name that `batch.queue` encodes. */
++  queue?: string;
++  /** The wait before a retry. The attempt limit is the consumer's `max_retries`, which the build sets from `retries.limit`. */
++  retries?: QueueRetries;
++}
++type VercelQueueRetryDirective = {
++  acknowledge: true;
++} | {
++  afterSeconds: number;
++};
++type VercelQueueRetryHandler = (error: unknown, metadata: unknown) => VercelQueueRetryDirective | void;
++interface VercelQueueCallbackOptions {
++  retry?: VercelQueueRetryHandler;
++  visibilityTimeoutSeconds?: number;
++}
++interface VercelQueueSendOptions {
++  delaySeconds?: number;
++  headers?: Record<string, string>;
++  idempotencyKey?: string;
++  region?: string;
++  retentionSeconds?: number;
++}
++interface VercelQueueSendResult {
++  messageId?: string | null;
++}
++interface VercelQueueBatchSendMessage extends Omit<VercelQueueSendOptions, "headers" | "region"> {
++  payload: unknown;
++}
++/** Result of one message in a `@vercel/queue` `sendBatch()` request, in input order. */
++type VercelQueueBatchSendResult = {
++  messageId: string;
++  status: "sent";
++} | {
++  messageId: null;
++  status: "deferred";
++} | {
++  error: string;
++  retryable: boolean;
++  status: "failed";
++  statusCode: number;
++};
++/**
++ * One job in `sendBatch()` of a Vercel QueueClient. Omitted `idempotencyKey` values are generated anew on each call.
++ * Supply a stable key from the first attempt to deduplicate retries.
++ */
++interface VercelQueueSendBatchMessage<T = unknown> {
++  body: T;
++  transaction?: never;
++  /** Time before delivery, such as `"1m"`. */
++  delay?: Duration;
++  idempotencyKey?: string;
++  /** How long Vercel keeps the job: a duration such as `"1h"`, or a number of seconds. */
++  retention?: Duration | number;
++}
++/** Options that apply to every job of a Vercel `sendBatch()` unless the job sets its own. */
++interface VercelQueueSendBatchOptions {
++  transaction?: never;
++  delay?: Duration;
++  retention?: Duration | number;
++}
++type VercelQueueMessageHandler<T = unknown> = (payload: T, metadata?: unknown) => unknown | Promise<unknown>;
++type VercelQueueCallbackReturn = (request: Request) => Promise<unknown> | unknown;
++interface VercelQueueSDK {
++  handleCallback: <TPayload = unknown>(handler: VercelQueueMessageHandler<TPayload>, options?: VercelQueueCallbackOptions) => VercelQueueCallbackReturn;
++  send: (topic: string, payload: unknown, options?: VercelQueueSendOptions) => Promise<VercelQueueSendResult>;
++  /** `@vercel/queue` 0.10 and later. A custom client without it makes `sendBatch()` fail with `QUEUE_PROVIDER_FAILED`. */
++  sendBatch?: (topic: string, messages: readonly VercelQueueBatchSendMessage[]) => Promise<readonly VercelQueueBatchSendResult[]>;
++}
++interface QueueSharedOptions {
++  cache?: boolean;
++}
++interface CloudflareQueueDriverOptions extends QueueSharedOptions {
++  binding?: string | CloudflareQueueBinding;
++  driver: "cloudflare";
++}
++interface CloudflareQueueModuleDriverOptions extends QueueSharedOptions {
++  binding?: string;
++  namePrefix?: string;
++  driver: "cloudflare";
++}
++interface VercelQueueDriverOptions extends QueueSharedOptions {
++  client?: VercelQueueSDK;
++  driver: "vercel";
++  region?: string;
++  topic?: string;
++}
++interface VercelQueueModuleDriverOptions extends QueueSharedOptions {
++  driver: "vercel";
++  region?: string;
++}
++/**
++ * The local driver keeps jobs in files under `base` and runs the Queue Definitions in this process.
++ * The jobs survive a restart on the same host. They do not move to another host or container.
++ */
++interface LocalQueueDriverOptions extends QueueSharedOptions {
++  /** Directory of the stored jobs, relative to the working directory. Defaults to `.vitehub/data/queue`. */
++  base?: string;
++  driver: "local";
++  /** Queue Definition that receives the jobs. `useQueue()` sets it. */
++  queue?: string;
++  /** The driver whose delivery rules the jobs follow. Defaults to `local`. `vite dev` sets the driver of the build. */
++  rules?: LocalQueueRules;
++}
++/**
++ * The driver whose documented limits the local driver follows: the largest delay, payload, and batch, and the
++ * enqueue options it accepts. Retries follow `retries` of the Queue Definition on every driver. In `vite dev`, a Cloudflare or Vercel app runs its jobs
++ * with the local driver and the rules of its hosted driver.
++ */
++type LocalQueueRules = QueueDriver;
++interface LocalQueueModuleDriverOptions extends QueueSharedOptions {
++  base?: string;
++  driver: "local";
++}
++/**
++ * The postgres driver keeps jobs in the `vitehub_queue_jobs` table of a Postgres database. Every server process
++ * that runs the app takes jobs from the table, so the jobs survive a restart and spread over all instances.
++ * It uses the connection of the Default Database. `QUEUE_POSTGRES_URL` overrides it at runtime.
++ */
++interface PostgresQueueDriverOptions extends QueueSharedOptions {
++  /** The Database whose Postgres connection Queue uses. The build sets `default` when the Default Database is on Postgres. */
++  database?: string;
++  driver: "postgres";
++  /** Queue Definition that receives the jobs. `getQueue()` sets it. */
++  queue?: string;
++}
++interface PostgresQueueModuleDriverOptions extends QueueSharedOptions {
++  driver: "postgres";
++}
++/** Postgres options after resolution. The build adds `database` when the Default Database is on Postgres. */
++interface ResolvedPostgresQueueOptions extends PostgresQueueModuleDriverOptions {
++  database?: string;
++}
++type QueueDriverOptions = CloudflareQueueDriverOptions | LocalQueueDriverOptions | PostgresQueueDriverOptions | VercelQueueDriverOptions;
++type QueueModuleDriverOptions = CloudflareQueueModuleDriverOptions | LocalQueueModuleDriverOptions | PostgresQueueModuleDriverOptions | VercelQueueModuleDriverOptions;
++type QueueOptions = false | (QueueSharedOptions & {
++  base?: string;
++  namePrefix?: string;
++  driver?: undefined;
++}) | QueueModuleDriverOptions;
++/** Local options after resolution. `vite dev` adds `rules` for a Cloudflare or Vercel app. */
++interface ResolvedLocalQueueOptions extends LocalQueueModuleDriverOptions {
++  rules?: LocalQueueRules;
++}
++type ResolvedQueueOptions = CloudflareQueueModuleDriverOptions | ResolvedLocalQueueOptions | ResolvedPostgresQueueOptions | VercelQueueModuleDriverOptions;
++/** The one object that a Queue handler receives: the `payload` that was sent, and the delivery details. */
++interface QueueJob<TPayload = unknown> {
++  /** Delivery count of this job, from 1. */
++  attempts: number;
++  /** Message ID of this job. */
++  id: string;
++  /** Delivery metadata of the provider, when it gives some. */
++  metadata?: unknown;
++  payload: TPayload;
++  /**
++   * Runs this job again after `delay`, with no error. Return it from the handler: `return job.retry({ delay: "5m" })`.
++   * ViteHub ignores the handler's result. The attempt counts against `retries.limit`, and `onError` does not run. When
++   * the job has no attempts left, it fails with `QUEUE_RETRY_EXHAUSTED`. A delay above 1 hour throws
++   * `QUEUE_RETRY_DELAY_TOO_LONG`, because 1 hour is the longest wait on Vercel.
++   */
++  retry: (options: QueueJobRetryOptions) => void;
++  /**
++   * Aborts when ViteHub enforces the attempt's `timeout` (`QUEUE_JOB_TIMEOUT`), or when the postgres provider finds that
++   * another worker took the job's claim (`QUEUE_CLAIM_LOST`). A host can stop the attempt first. Pass it to `fetch()`
++   * and other calls.
++   */
++  signal: AbortSignal;
++}
++/** Options of `job.retry()`. */
++interface QueueJobRetryOptions {
++  /** How long to wait before the next attempt: a number of seconds, or a duration such as `"5m"`. At most 1 hour. */
++  delay: number | Duration;
++}
++type QueueHandler<TPayload = unknown, TResult = unknown> = (job: QueueJob<TPayload>) => TResult;
++/** How the wait between retries grows: `exponential` doubles it after each retry, `constant` keeps it. */
++type QueueRetryBackoff = "constant" | "exponential";
++/** When a failed job runs again. The defaults are `{ limit: 3, delay: '10 seconds', backoff: 'exponential' }`, with no `maxDelay`. */
++interface QueueRetries {
++  backoff?: QueueRetryBackoff;
++  /** How long to wait before the first retry, such as `"30s"`. A wait is never longer than 12 hours. */
++  delay?: Duration;
++  /**
++   * How many times to run the job again after the first attempt fails, from 0 to 100. `0` runs it once. On Cloudflare,
++   * write it as a number literal, because the build reads it from the file to set the consumer's `max_retries`.
++   */
++  limit?: number;
++  /**
++   * The longest default wait between two attempts, such as `"5m"`. Cloudflare and Vercel round this cap down to whole
++   * seconds. A default wait is never longer than 12 hours, or 1 hour on Vercel.
++   */
++  maxDelay?: Duration;
++}
++/** Options of `defineQueue()`, next to `handler`. */
++interface QueueDefinitionOptions {
++  cache?: boolean;
++  callbackOptions?: VercelQueueCallbackOptions;
++  /**
++   * The most jobs of this queue that run at the same time, a whole number of 1 or more. On Cloudflare and Vercel the
++   * limit holds for the whole deployment. On local and postgres it holds per server process. Unset: the host default
++   * on Cloudflare and Vercel, `1` on local and postgres. Write it as a number literal, because the build reads it from
++   * the file to configure the Cloudflare consumer and the Vercel trigger.
++   */
++  concurrency?: number;
++  /**
++   * Cloudflare: the most messages in one batch, from 1 to 100. Cloudflare's default is 10. Write it as a number literal,
++   * because the build reads it from the file to configure the consumer.
++   */
++  maxBatchSize?: number;
++  onDispatchError?: (error: unknown, context: {
++    name: string;
++  }) => unknown | Promise<unknown>;
++  onError?: CloudflareQueueBatchHandlerOptions["onError"];
++  /** When a failed job runs again. Every provider uses it. See `QueueRetries` for the defaults. */
++  retries?: QueueRetries;
++  /**
++   * ViteHub's time limit for one attempt, such as `"30s"` or `"5 minutes"`. Default `"15 minutes"`. When enforced,
++   * `job.signal` aborts and the attempt fails with `QUEUE_JOB_TIMEOUT`. A host can stop the attempt before either
++   * occurs. A handler that ignores the signal keeps running and can overlap its retry.
++   */
++  timeout?: Duration;
++}
++/** A Queue Definition: `defineQueue({ handler, ...options })`. */
++interface QueueDefinition<TPayload = unknown, TResult = unknown> extends QueueDefinitionOptions {
++  handler: QueueHandler<TPayload, TResult>;
++}
++/**
++ * Options of `sendQueue()` and `send()`. ViteHub generates the message ID. To deduplicate sends, pass `idempotencyKey`
++ * on a provider that supports it.
++ */
++interface QueueEnqueueOptions {
++  contentType?: CloudflareQueueContentType;
++  /** Time before delivery, such as `"30s"`, `"5m"`, or `"1 day"`. A number fails with `RUNTIME_DURATION_INVALID`. */
++  delay?: Duration;
++  idempotencyKey?: string;
++  region?: string;
++  /** How long the provider keeps the job: a duration such as `"1h"`, or a number of seconds. */
++  retention?: Duration | number;
++  /**
++   * The postgres provider only: a Drizzle transaction of a Postgres Database, the `tx` of `db.transaction(async tx => ...)`.
++   * The job is saved in that transaction, so it exists only when the transaction commits, and it runs after the commit.
++   * The jobs table must be in the same database as the transaction, else `send()` returns
++   * `QUEUE_TRANSACTION_DATABASE_MISMATCH`. Other providers return `QUEUE_UNSUPPORTED_OPTION`.
++   */
++  transaction?: QueueTransaction;
++}
++/**
++ * A live Drizzle transaction of a ViteHub Postgres Database, on postgres.js or node-postgres. A Drizzle Database is not a
++ * transaction: it has no `rollback()`.
++ */
++interface QueueTransaction {
++  readonly _: {
++    readonly session: object;
++  };
++  rollback: () => never;
++}
++type QueueSendResult = {
++  messageId?: string;
++  status: "queued";
++};
++/** Codes that Queue operations return in the `[error, data]` tuple. Config errors throw instead. */
++type QueueErrorCode = "QUEUE_PROVIDER_FAILED" | "QUEUE_PROVIDER_INVALID_RESPONSE" | "QUEUE_TRANSACTION_DATABASE_MISMATCH" | "QUEUE_UNSUPPORTED_OPTION" | "RUNTIME_DURATION_INVALID";
++/** Codes that `send()` and `sendBatch()` of a Cloudflare QueueClient return. */
++type CloudflareQueueErrorCode = "QUEUE_PROVIDER_FAILED" | "QUEUE_UNSUPPORTED_OPTION" | "RUNTIME_DURATION_INVALID";
++/** Codes that `send()` and `sendBatch()` of a local QueueClient return. */
++type LocalQueueErrorCode = "QUEUE_PROVIDER_FAILED" | "QUEUE_UNSUPPORTED_OPTION" | "RUNTIME_DURATION_INVALID";
++/** Codes that `send()` and `sendBatch()` of a postgres QueueClient return. */
++type PostgresQueueErrorCode = "QUEUE_PROVIDER_FAILED" | "QUEUE_TRANSACTION_DATABASE_MISMATCH" | "QUEUE_UNSUPPORTED_OPTION" | "RUNTIME_DURATION_INVALID";
++/** One job in `sendBatch()` of a local or postgres QueueClient. */
++interface LocalQueueSendBatchMessage<T = unknown> {
++  body: T;
++  transaction?: never;
++  /** Time before delivery, such as `"1m"`. */
++  delay?: Duration;
++  idempotencyKey?: string;
++}
++/** Codes that `send()` and `sendBatch()` of a Vercel QueueClient return. */
++type VercelQueueErrorCode = Exclude<QueueErrorCode, "QUEUE_TRANSACTION_DATABASE_MISMATCH">;
++interface QueueClientBase<P extends QueueDriver = QueueDriver> {
++  readonly native: unknown;
++  readonly provider: P;
++}
++/**
++ * `send()` and `sendBatch()` return `[error, data]`. `error.code` is one of the codes in the method type.
++ */
++interface CloudflareQueueClient<TPayload = unknown> extends QueueClientBase<"cloudflare"> {
++  readonly binding: CloudflareQueueBinding;
++  createBatchHandler: <TMessage = unknown>(options: CloudflareQueueBatchHandlerOptions<TMessage>) => (batch: CloudflareQueueMessageBatch<TMessage>) => Promise<void>;
++  send: (payload: TPayload, options?: QueueEnqueueOptions) => Promise<Result<QueueSendResult, CloudflareQueueErrorCode>>;
++  sendBatch: (items: CloudflareQueueSendBatchItem<TPayload>[], options?: Omit<QueueEnqueueOptions, "transaction"> & {
++    transaction?: never;
++  }) => Promise<Result<QueueSendResult[], CloudflareQueueErrorCode>>;
++}
++/**
++ * `send()` and `sendBatch()` return `[error, data]`. `error.code` is one of the codes in the method type.
++ */
++interface VercelQueueClient<TPayload = unknown> extends QueueClientBase<"vercel"> {
++  readonly topic: string;
++  send: (payload: TPayload, options?: QueueEnqueueOptions) => Promise<Result<QueueSendResult, VercelQueueErrorCode>>;
++  /**
++   * Sends 1 to 100 jobs in one `@vercel/queue` request. When any job fails, it returns `QUEUE_PROVIDER_FAILED`
++   * with the per-job results in `error.cause.results`. Request-level failures can occur after jobs are accepted.
++   * To retry safely, supply the same caller-provided `idempotencyKey` on every job from the first attempt.
++   * Generated keys change on each call and do not deduplicate retries.
++   */
++  sendBatch: (items: VercelQueueSendBatchMessage<TPayload>[], options?: VercelQueueSendBatchOptions) => Promise<Result<QueueSendResult[], VercelQueueErrorCode>>;
++  callback: <TMessage = unknown>(handler: VercelQueueMessageHandler<TMessage>, options?: VercelQueueCallbackOptions) => VercelQueueCallbackReturn;
++}
++/**
++ * `send()` stores the job under `base` and returns when the file is written. This process then runs the
++ * Queue Definition. `send()` and `sendBatch()` return `[error, data]`.
++ */
++interface LocalQueueClient<TPayload = unknown> extends QueueClientBase<"local"> {
++  readonly queue: string;
++  send: (payload: TPayload, options?: QueueEnqueueOptions) => Promise<Result<QueueSendResult, LocalQueueErrorCode>>;
++  sendBatch: (items: LocalQueueSendBatchMessage<TPayload>[], options?: {
++    delay?: Duration;
++    transaction?: never;
++  }) => Promise<Result<QueueSendResult[], LocalQueueErrorCode>>;
++}
++/**
++ * `send()` inserts the job in the Postgres table and returns when the insert commits. Any server process of the app
++ * then runs the Queue Definition. `send()` and `sendBatch()` return `[error, data]`.
++ */
++interface PostgresQueueClient<TPayload = unknown> extends QueueClientBase<"postgres"> {
++  readonly queue: string;
++  send: (payload: TPayload, options?: QueueEnqueueOptions) => Promise<Result<QueueSendResult, PostgresQueueErrorCode>>;
++  /** Inserts all jobs in one transaction. When one insert fails, no job of the batch is stored. */
++  sendBatch: (items: LocalQueueSendBatchMessage<TPayload>[], options?: {
++    delay?: Duration;
++    transaction?: never;
++  }) => Promise<Result<QueueSendResult[], PostgresQueueErrorCode>>;
++}
++interface QueueClientMap<TPayload> {
++  cloudflare: CloudflareQueueClient<TPayload>;
++  local: LocalQueueClient<TPayload>;
++  postgres: PostgresQueueClient<TPayload>;
++  vercel: VercelQueueClient<TPayload>;
++}
++type QueueClient<P extends QueueDriver = QueueDriver, TPayload = unknown> = QueueClientMap<TPayload>[P];
++/**
++ * The client that `useQueue()` and `dynamicQueue.use()` return. `send()` and `sendBatch()` load the provider on the
++ * first call. `provider` is `local` in `vite dev` and in tests. Use `createQueueClient()` for the provider's `native` object.
++ */
++type NamedQueueClient<P extends QueueDriver = QueueDriver, TPayload = unknown> = P extends QueueDriver ? Pick<QueueClientMap<TPayload>[P], "provider" | "send" | "sendBatch"> : never;
++/** Discovered Queue Definitions. Generated declarations extend this interface. */
++interface QueueRegistry {}
++type QueueName = Extract<keyof QueueRegistry, string>;
++type QueuePayload<TName extends QueueName> = QueueRegistry[TName] extends {
++  handler: (job: infer TJob) => unknown;
++} ? TJob extends QueueJob<infer TPayload> ? TPayload : never : never;
++interface QueueDefinitionRegistry {
++  [name: string]: () => Promise<{
++    default?: QueueDefinition;
++  } | QueueDefinition>;
++}
++interface DiscoveredQueueDefinition {
++  /** Plugin that contributed this Definition through `vitehub.queues`, when it was not found in the app. */
++  contributor?: string;
++  handler: string;
++  name: string;
++  /** Why the contributing plugin adds this Definition. */
++  reason?: string;
++  source?: "server-queues" | "vite-plugin-contribution" | "vite-suffix";
++}
++/** The last delivery error of a stored job, as `vitehub queue jobs` shows it. */
++interface QueueDeliveryErrorDetails {
++  code?: string;
++  details?: Readonly<Record<string, unknown>>;
++  docs?: string;
++  fix?: string;
++  message: string;
++  name: string;
++  stack?: string;
++}
++/** The delivery rules that the local engine applies. */
++interface LocalQueueDeliveryRules {
++  /** Largest `delay`, in seconds, that a send accepts. */
++  maxDelaySeconds?: number;
++  /** Largest number of jobs in one `sendBatch()`. */
++  maxBatchJobs?: number;
++  /** Largest JSON size in bytes of all payloads of one `sendBatch()`. */
++  maxBatchBytes?: number;
++  /** Largest JSON size in bytes of one payload. */
++  maxPayloadBytes?: number;
++  /** Accepted `retention`, in seconds. A job expires at the end of its retention, whether it ran or not. */
++  retention?: {
++    defaultSeconds: number;
++    maxSeconds: number;
++    minSeconds: number;
++  };
++  /** The provider whose documented rules these are. */
++  rules: LocalQueueRules;
++  /** Enqueue options that fail with `QUEUE_UNSUPPORTED_OPTION`. */
++  unsupportedOptions: readonly ("contentType" | "idempotencyKey" | "region" | "retention" | "transaction")[];
++}
++interface LocalQueueStatus {
++  /** Absolute directory of the local provider, or the Postgres table and database, without the password. */
++  base: string;
++  /** The local provider only: dead jobs kept per Queue Definition. Older dead jobs are deleted. The postgres provider keeps them all. */
++  deadLimit?: number;
++  /**
++   * `single-host`: the jobs survive a restart of this host. Another host or a new container does not see them.
++   * `shared`: the postgres provider keeps the jobs in Postgres, and every instance of the app takes jobs from it.
++   */
++  durability: "shared" | "single-host";
++  queues: Record<string, {
++    dead: number;
++    pending: number;
++    running: number;
++  }>;
++}
++/** One stored job, as `vitehub queue jobs list` shows it. Times are ISO strings. */
++interface LocalQueueJob {
++  attempts: number;
++  /** When a pending job runs next. */
++  availableAt: string;
++  enqueuedAt: string;
++  /** The last delivery error. A pending job has one after a failed attempt. */
++  error?: QueueDeliveryErrorDetails;
++  /** When the job expires, for Vercel rules. */
++  expiresAt?: string;
++  /** When the job became dead. */
++  failedAt?: string;
++  /** The message ID that `runQueue()` returned. */
++  id: string;
++  queue: string;
++  state: "dead" | "pending" | "running";
++}
++/** One stored job with its payload, as `vitehub queue jobs get` shows it. */
++interface LocalQueueJobDetail extends LocalQueueJob {
++  /** The local provider only: the file of the job. */
++  file?: string;
++  idempotencyKey?: string;
++  payload?: unknown;
++}
++/** Which jobs `jobs()` lists. */
++interface QueueJobsFilter {
++  /** The `cursor` of the previous page. Without it, the list starts with the newest job. */
++  cursor?: string;
++  /** Jobs in one page, 1 to 1,000. Defaults to 1,000. */
++  limit?: number;
++  queue?: string;
++  state?: LocalQueueJob["state"];
++}
++/** One page of stored jobs, newest first. */
++interface QueueJobsPage {
++  /** Pass it as `cursor` to read the next page. Missing on the last page. */
++  cursor?: string;
++  jobs: LocalQueueJob[];
++}
++/** Which jobs `clear()` removes. Running jobs always stay. */
++interface LocalQueueClearFilter {
++  queue?: string;
++  state?: "dead" | "pending";
++}
++/** What `retryDead()` did: how many dead jobs run again, and the message IDs of the dead jobs that it skipped. */
++interface QueueRetryDeadResult {
++  retried: number;
++  /** Dead jobs whose `idempotencyKey` a live job or a newer dead job holds. They stay dead. */
++  skipped: string[];
++}
++/**
++ * The stored jobs of a provider that ViteHub can read: the local and the postgres provider. The Queue operations,
++ * so `vitehub queue jobs` and the Console, read jobs through it.
++ */
++interface QueueJobStore {
++  /** The directory of the local provider, or the Postgres table and database, without the password. */
++  readonly base: string;
++  /** Removes the stored jobs that match, except running jobs. Returns how many it removed. */
++  clear: (filter?: LocalQueueClearFilter) => Promise<number>;
++  /** The newest stored job with this message ID, with its payload. */
++  job: (id: string) => Promise<LocalQueueJobDetail | undefined>;
++  /** The first page of `jobsPage(filter)`: at most 1,000 stored jobs, newest first. */
++  jobs: (filter?: QueueJobsFilter) => Promise<LocalQueueJob[]>;
++  /**
++   * One page of the stored jobs that match `filter`, newest first. Jobs created at the same time keep one stable order
++   * across pages. `cursor` is missing on the last page.
++   */
++  jobsPage: (filter?: QueueJobsFilter) => Promise<QueueJobsPage>;
++  readonly provider: "local" | "postgres";
++  /**
++   * Runs the newest stored job with this message ID now. A dead job gets a new set of attempts. A pending job keeps
++   * its attempts and does not wait for its delay or retry delay. A running job is not changed. `duplicate`: a newer
++   * live job holds the `idempotencyKey` of the dead job.
++   */
++  retry: (id: string) => Promise<LocalQueueJob | "duplicate" | "missing" | "running">;
++  /**
++   * Gives every dead job of the queue a new set of attempts and runs it now, in batches of 500. A dead job is skipped
++   * when a live job or a newer dead job holds its `idempotencyKey`.
++   */
++  retryDead: (queue: string) => Promise<QueueRetryDeadResult>;
++  readonly rules: LocalQueueDeliveryRules;
++  status: () => Promise<LocalQueueStatus>;
++}
++export { VercelQueueSendResult as $, QueueJob as A, QueueRetryDeadResult as B, QueueDefinitionOptions as C, QueueEnqueueOptions as D, QueueDriverOptions as E, QueueOptions as F, VercelQueueBatchSendResult as G, QueueTransaction as H, QueuePayload as I, VercelQueueErrorCode as J, VercelQueueCallbackOptions as K, QueueRegistry as L, QueueJobStore as M, QueueModuleDriverOptions as N, QueueErrorCode as O, QueueName as P, VercelQueueSendBatchOptions as Q, QueueRetries as R, QueueDefinition as S, QueueDriver as T, ResolvedLocalQueueOptions as U, QueueSendResult as V, ResolvedQueueOptions as W, VercelQueueRetryHandler as X, VercelQueueRetryDirective as Y, VercelQueueSendBatchMessage as Z, NodeQueueDriver as _, CloudflareQueueMessageBatch as a, PostgresQueueErrorCode as b, LocalQueueClient as c, LocalQueueJob as d, LocalQueueJobDetail as f, NamedQueueClient as g, LocalQueueStatus as h, CloudflareQueueMessage as i, QueueJobRetryOptions as j, QueueHandler as k, LocalQueueDriverOptions as l, LocalQueueSendBatchMessage as m, CloudflareQueueClient as n, CloudflareQueueSendBatchItem as o, LocalQueueRules as p, VercelQueueClient as q, CloudflareQueueErrorCode as r, DiscoveredQueueDefinition as s, CloudflareQueueBatchHandlerOptions as t, LocalQueueErrorCode as u, PostgresQueueClient as v, QueueDefinitionRegistry as w, QueueClient as x, PostgresQueueDriverOptions as y, QueueRetryBackoff as z };
+\ No newline at end of file
+diff --git a/dist/types-rZHAtkK0.d.ts b/dist/types-CUJtQQ0L.d.ts
+similarity index 85%
 rename from dist/types-rZHAtkK0.d.ts
-rename to dist/types-DRve9hVn.d.ts
-index 8eadf28d7e0c7b8d4c34ba809906b410f4497805..840c290585a5101c4ca86b71b40c37a3bba000f9 100644
+rename to dist/types-CUJtQQ0L.d.ts
+index 8eadf28d7e0c7b8d4c34ba809906b410f4497805..1e04c01b8a3622b403cddd7b47d4b989d4e64213 100644
 --- a/dist/types-rZHAtkK0.d.ts
-+++ b/dist/types-DRve9hVn.d.ts
-@@ -205,7 +205,11 @@ interface QueueJob<TPayload = unknown> {
++++ b/dist/types-CUJtQQ0L.d.ts
+@@ -205,13 +205,29 @@ interface QueueJob<TPayload = unknown> {
    /** Delivery metadata of the provider, when it gives some. */
    metadata?: unknown;
    payload: TPayload;
 -  /** Aborts when ViteHub enforces the attempt's `timeout`. A host can stop the attempt first. Pass it to `fetch()` and other calls. */
++  /**
++   * Runs this job again after `delay`, with no error. Return it from the handler: `return job.retry({ delay: "5m" })`.
++   * ViteHub ignores the handler's result. The attempt counts against `retries.limit`, and `onError` does not run. When
++   * the job has no attempts left, it fails with `QUEUE_RETRY_EXHAUSTED`. A delay above 1 hour throws
++   * `QUEUE_RETRY_DELAY_TOO_LONG`, because 1 hour is the longest wait on Vercel.
++   */
++  retry: (options: QueueJobRetryOptions) => void;
 +  /**
 +   * Aborts when ViteHub enforces the attempt's `timeout` (`QUEUE_JOB_TIMEOUT`), or when the postgres provider finds that
 +   * another worker took the job's claim (`QUEUE_CLAIM_LOST`). A host can stop the attempt first. Pass it to `fetch()`
@@ -1850,8 +4074,43 @@ index 8eadf28d7e0c7b8d4c34ba809906b410f4497805..840c290585a5101c4ca86b71b40c37a3
 +   */
    signal: AbortSignal;
  }
++/** Options of `job.retry()`. */
++interface QueueJobRetryOptions {
++  /** How long to wait before the next attempt: a number of seconds, or a duration such as `"5m"`. At most 1 hour. */
++  delay: number | Duration;
++}
  type QueueHandler<TPayload = unknown, TResult = unknown> = (job: QueueJob<TPayload>) => TResult;
-@@ -422,8 +426,8 @@ interface LocalQueueDeliveryRules {
+ /** How the wait between retries grows: `exponential` doubles it after each retry, `constant` keeps it. */
+ type QueueRetryBackoff = "constant" | "exponential";
+-/** When a failed job runs again. The defaults are `{ limit: 3, delay: '10 seconds', backoff: 'exponential' }`. */
++/** When a failed job runs again. The defaults are `{ limit: 3, delay: '10 seconds', backoff: 'exponential' }`, with no `maxDelay`. */
+ interface QueueRetries {
+   backoff?: QueueRetryBackoff;
+   /** How long to wait before the first retry, such as `"30s"`. A wait is never longer than 12 hours. */
+@@ -221,11 +237,22 @@ interface QueueRetries {
+    * write it as a number literal, because the build reads it from the file to set the consumer's `max_retries`.
+    */
+   limit?: number;
++  /**
++   * The longest wait between two attempts, such as `"5m"`. The `exponential` backoff stops growing at this wait. A wait
++   * is never longer than 12 hours, or 1 hour on Vercel.
++   */
++  maxDelay?: Duration;
+ }
+ /** Options of `defineQueue()`, next to `handler`. */
+ interface QueueDefinitionOptions {
+   cache?: boolean;
+   callbackOptions?: VercelQueueCallbackOptions;
++  /**
++   * The most jobs of this queue that run at the same time, a whole number of 1 or more. On Cloudflare and Vercel the
++   * limit holds for the whole deployment. On local and postgres it holds per server process. Unset: the host default
++   * on Cloudflare and Vercel, `1` on local and postgres. Write it as a number literal, because the build reads it from
++   * the file to configure the Cloudflare consumer and the Vercel trigger.
++   */
+   concurrency?: number;
+   /**
+    * Cloudflare: the most messages in one batch, from 1 to 100. Cloudflare's default is 10. Write it as a number literal,
+@@ -422,8 +449,8 @@ interface LocalQueueDeliveryRules {
  interface LocalQueueStatus {
    /** Absolute directory of the local provider, or the Postgres table and database, without the password. */
    base: string;
@@ -1862,7 +4121,7 @@ index 8eadf28d7e0c7b8d4c34ba809906b410f4497805..840c290585a5101c4ca86b71b40c37a3
    /**
     * `single-host`: the jobs survive a restart of this host. Another host or a new container does not see them.
     * `shared`: the postgres provider keeps the jobs in Postgres, and every instance of the app takes jobs from it.
-@@ -461,9 +465,19 @@ interface LocalQueueJobDetail extends LocalQueueJob {
+@@ -461,9 +488,19 @@ interface LocalQueueJobDetail extends LocalQueueJob {
  }
  /** Which jobs `jobs()` lists. */
  interface QueueJobsFilter {
@@ -1882,7 +4141,7 @@ index 8eadf28d7e0c7b8d4c34ba809906b410f4497805..840c290585a5101c4ca86b71b40c37a3
  /** Which jobs `clear()` removes. Running jobs always stay. */
  interface LocalQueueClearFilter {
    queue?: string;
-@@ -486,8 +500,13 @@ interface QueueJobStore {
+@@ -486,8 +523,13 @@ interface QueueJobStore {
    clear: (filter?: LocalQueueClearFilter) => Promise<number>;
    /** The newest stored job with this message ID, with its payload. */
    job: (id: string) => Promise<LocalQueueJobDetail | undefined>;
@@ -1897,70 +4156,271 @@ index 8eadf28d7e0c7b8d4c34ba809906b410f4497805..840c290585a5101c4ca86b71b40c37a3
    readonly provider: "local" | "postgres";
    /**
     * Runs the newest stored job with this message ID now. A dead job gets a new set of attempts. A pending job keeps
-diff --git a/dist/types-BPs6OsRv.d.ts b/dist/types-DWxhLmZF.d.ts
-similarity index 93%
+@@ -503,4 +545,4 @@ interface QueueJobStore {
+   readonly rules: LocalQueueDeliveryRules;
+   status: () => Promise<LocalQueueStatus>;
+ }
+-export { QueueJob as A, QueueSendResult as B, QueueDefinitionOptions as C, QueueEnqueueOptions as D, QueueDriverOptions as E, QueuePayload as F, VercelQueueCallbackOptions as G, ResolvedLocalQueueOptions as H, QueueRegistry as I, VercelQueueRetryDirective as J, VercelQueueClient as K, QueueRetries as L, QueueModuleDriverOptions as M, QueueName as N, QueueErrorCode as O, QueueOptions as P, VercelQueueSendResult as Q, QueueRetryBackoff as R, QueueDefinition as S, QueueDriver as T, ResolvedQueueOptions as U, QueueTransaction as V, VercelQueueBatchSendResult as W, VercelQueueSendBatchMessage as X, VercelQueueRetryHandler as Y, VercelQueueSendBatchOptions as Z, NodeQueueDriver as _, CloudflareQueueMessageBatch as a, PostgresQueueErrorCode as b, LocalQueueClient as c, LocalQueueJob as d, LocalQueueJobDetail as f, NamedQueueClient as g, LocalQueueStatus as h, CloudflareQueueMessage as i, QueueJobStore as j, QueueHandler as k, LocalQueueDriverOptions as l, LocalQueueSendBatchMessage as m, CloudflareQueueClient as n, CloudflareQueueSendBatchItem as o, LocalQueueRules as p, VercelQueueErrorCode as q, CloudflareQueueErrorCode as r, DiscoveredQueueDefinition as s, CloudflareQueueBatchHandlerOptions as t, LocalQueueErrorCode as u, PostgresQueueClient as v, QueueDefinitionRegistry as w, QueueClient as x, PostgresQueueDriverOptions as y, QueueRetryDeadResult as z };
+\ No newline at end of file
++export { VercelQueueSendResult as $, QueueJob as A, QueueRetryDeadResult as B, QueueDefinitionOptions as C, QueueEnqueueOptions as D, QueueDriverOptions as E, QueueOptions as F, VercelQueueBatchSendResult as G, QueueTransaction as H, QueuePayload as I, VercelQueueErrorCode as J, VercelQueueCallbackOptions as K, QueueRegistry as L, QueueJobStore as M, QueueModuleDriverOptions as N, QueueErrorCode as O, QueueName as P, VercelQueueSendBatchOptions as Q, QueueRetries as R, QueueDefinition as S, QueueDriver as T, ResolvedLocalQueueOptions as U, QueueSendResult as V, ResolvedQueueOptions as W, VercelQueueRetryHandler as X, VercelQueueRetryDirective as Y, VercelQueueSendBatchMessage as Z, NodeQueueDriver as _, CloudflareQueueMessageBatch as a, PostgresQueueErrorCode as b, LocalQueueClient as c, LocalQueueJob as d, LocalQueueJobDetail as f, NamedQueueClient as g, LocalQueueStatus as h, CloudflareQueueMessage as i, QueueJobRetryOptions as j, QueueHandler as k, LocalQueueDriverOptions as l, LocalQueueSendBatchMessage as m, CloudflareQueueClient as n, CloudflareQueueSendBatchItem as o, LocalQueueRules as p, VercelQueueClient as q, CloudflareQueueErrorCode as r, DiscoveredQueueDefinition as s, CloudflareQueueBatchHandlerOptions as t, LocalQueueErrorCode as u, PostgresQueueClient as v, QueueDefinitionRegistry as w, QueueClient as x, PostgresQueueDriverOptions as y, QueueRetryBackoff as z };
+\ No newline at end of file
+diff --git a/dist/types-BPs6OsRv.d.ts b/dist/types-DfPNH2Qn.d.ts
+similarity index 76%
 rename from dist/types-BPs6OsRv.d.ts
-rename to dist/types-DWxhLmZF.d.ts
-index 4b218d04508dafade9e0ea3c6372ce19b849bef6..d57832cd7e2c9214ef1525b15f57c7f9ec3dd455 100644
+rename to dist/types-DfPNH2Qn.d.ts
+index 4b218d04508dafade9e0ea3c6372ce19b849bef6..87170f541a099763773bcc103dd67c25e1259506 100644
 --- a/dist/types-BPs6OsRv.d.ts
-+++ b/dist/types-DWxhLmZF.d.ts
++++ b/dist/types-DfPNH2Qn.d.ts
 @@ -1,4 +1,4 @@
 -import { E as QueueDriverOptions, U as ResolvedQueueOptions } from "./types-rZHAtkK0.js";
-+import { E as QueueDriverOptions, U as ResolvedQueueOptions } from "./types-DRve9hVn.js";
++import { E as QueueDriverOptions, W as ResolvedQueueOptions } from "./types-CUJtQQ0L.js";
  interface QueueDevelopmentOptions {
    development?: boolean;
  }
-diff --git a/dist/vercel-region-Bp3hwRBr.js b/dist/vercel-region-CBHIEn_u.js
+diff --git a/dist/types-DqUuCDzp.d.ts b/dist/types-DqUuCDzp.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..04705afcade2b9fc09d1f71cdeb19bb1509bc068
+--- /dev/null
++++ b/dist/types-DqUuCDzp.d.ts
+@@ -0,0 +1,7 @@
++import { E as QueueDriverOptions, W as ResolvedQueueOptions } from "./types-BtfD39id.js";
++interface QueueDevelopmentOptions {
++  development?: boolean;
++}
++type QueueRuntimeOptions = ResolvedQueueOptions & QueueDevelopmentOptions;
++type QueueRuntimeDriverOptions = QueueDriverOptions & QueueDevelopmentOptions;
++export { QueueRuntimeOptions as n, QueueRuntimeDriverOptions as t };
+\ No newline at end of file
+diff --git a/dist/vercel-region-Bp3hwRBr.js b/dist/vercel-region-CLjGJmOP.js
 similarity index 93%
 rename from dist/vercel-region-Bp3hwRBr.js
-rename to dist/vercel-region-CBHIEn_u.js
-index 66620732437754887aab5eb25604f6daae751bf9..12eb27a37150f0ce0b40a0fb674dafacecc33f0f 100644
+rename to dist/vercel-region-CLjGJmOP.js
+index 66620732437754887aab5eb25604f6daae751bf9..43479ab5f757904f808929569c0c400330c25716 100644
 --- a/dist/vercel-region-Bp3hwRBr.js
-+++ b/dist/vercel-region-CBHIEn_u.js
++++ b/dist/vercel-region-CLjGJmOP.js
 @@ -1,4 +1,4 @@
 -import { a as getQueueRuntimeEvent } from "./state-C-t99I4Q.js";
-+import { a as getQueueRuntimeEvent } from "./state-D5nsdK7l.js";
++import { a as getQueueRuntimeEvent } from "./state-DsZMaJYW.js";
  // src/internal/vercel-region.ts
  function readHeader(headers, name) {
  	const get = headers?.get;
 diff --git a/dist/vite.d.ts b/dist/vite.d.ts
-index 0e91e469f9e872abeece4ad03fe6b8d59cefe9df..1013e884925a1917f07266fc7adce0bf1c852410 100644
+index 0e91e469f9e872abeece4ad03fe6b8d59cefe9df..223ad02e870594d8ef18cbc79ab4652e9cfd605a 100644
 --- a/dist/vite.d.ts
 +++ b/dist/vite.d.ts
 @@ -1,4 +1,4 @@
 -import { P as QueueOptions, s as DiscoveredQueueDefinition } from "./types-rZHAtkK0.js";
-+import { P as QueueOptions, s as DiscoveredQueueDefinition } from "./types-DRve9hVn.js";
++import { F as QueueOptions, s as DiscoveredQueueDefinition } from "./types-BtfD39id.js";
  import { n as OperationContributionEntry, r as ViteHubCliContributor } from "./operations-DSslh_vK.js";
  import { Plugin, UserConfig } from "vite";
  /** The host that ViteHub builds for: the `host` option of `vitehub()` and the value of `VITEHUB_HOST`. */
 diff --git a/dist/vite.js b/dist/vite.js
-index f4f7fdd521a45e2ed33b29aae33fc3e5ce090b39..fd3cfc5f06d2c81c51c9f1fa995fa7cb926651c7 100644
+index f4f7fdd521a45e2ed33b29aae33fc3e5ce090b39..341144b8abc311aafbb71255770a257fd2f6188d 100644
 --- a/dist/vite.js
 +++ b/dist/vite.js
-@@ -1,13 +1,13 @@
+@@ -1,13 +1,14 @@
  import { t as invariant } from "./invariant-CmdvZ3vp.js";
  import { t as internalErrorDiagnostics } from "./error-diagnostics-CsiNo_oI.js";
  import { n as isRecord, r as isRecordOrFunction, t as cloneRecord } from "./object-DRSmpe04.js";
 -import { a as getHostingProvider, i as queueWorkersVariable, n as normalizeQueueOptions, o as resolveHost, r as postgresQueueUrlVariable, s as resolveHostPreset, t as defaultLocalQueueBase } from "./config-ByKUipob.js";
 -import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
-+import { a as getHostingProvider, i as queueWorkersVariable, n as normalizeQueueOptions, o as resolveHost, r as postgresQueueUrlVariable, s as resolveHostPreset, t as defaultLocalQueueBase } from "./config-R5VkIT1u.js";
-+import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
++import { a as getHostingProvider, i as queueWorkersVariable, n as normalizeQueueOptions, o as resolveHost, r as postgresQueueUrlVariable, s as resolveHostPreset, t as defaultLocalQueueBase } from "./config-DQePcPV6.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-DLTvChfU.js";
  import { n as listSourceTreeFiles } from "./source-files-DrAH1-c8.js";
 -import { n as isQueueMaxBatchSize } from "./definition-Dorliu47.js";
-+import { n as isQueueMaxBatchSize } from "./definition-B70K-OCa.js";
++import { n as isQueueConcurrency, r as isQueueMaxBatchSize } from "./definition-xstrbvNB.js";
  import { t as getCloudflareQueueBindingName } from "./cloudflare-BMc35cBD.js";
  import { t as getVercelQueueTopicName } from "./vercel-sUJOxFBB.js";
 -import { t as getCloudflareQueueName } from "./cloudflare-resource-name-Coz5CPmn.js";
-+import { t as getCloudflareQueueName } from "./cloudflare-resource-name-CDaXQw1d.js";
++import { t as getCloudflareQueueName } from "./cloudflare-resource-name-DOSrPHJN.js";
++import { t as defaultQueueRetries } from "./retries-C1ulvIyf.js";
  import { n as summarizeDefinitions } from "./inspect-CwdWUhPj.js";
  import { createRequire } from "node:module";
  import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-@@ -1506,7 +1506,7 @@ function readQueueConsumerOptions(file, { argumentExpression, defaultExportExpre
+@@ -382,7 +383,7 @@ const wranglerEntrySpecs = [
+ 	{
+ 		path: ["queues", "consumers"],
+ 		identity: "queue",
+-		resource: ["max_retries"]
++		resource: ["max_concurrency", "max_retries"]
+ 	},
+ 	{
+ 		path: ["workflows"],
+@@ -621,7 +622,7 @@ function compatibleEntries(existing, incoming, identityKey, conflictKeys, owner,
+ 	});
+ }
+ async function finalizeCloudflareQueueConsumers(serverDir, consumers) {
+-	const expected = new Map(consumers.filter((consumer) => consumer.max_retries !== void 0).map((consumer) => [consumer.queue, consumer]));
++	const expected = new Map(consumers.filter((consumer) => consumer.max_retries !== void 0 || consumer.max_concurrency !== void 0).map((consumer) => [consumer.queue, consumer]));
+ 	await collapseWranglerConfigFile(serverDir, {
+ 		specs: wranglerEntrySpecs.filter((spec) => spec.path[0] === "queues" && spec.path[1] === "consumers"),
+ 		validate(wrangler) {
+@@ -632,7 +633,7 @@ async function finalizeCloudflareQueueConsumers(serverDir, consumers) {
+ 				for (const entry of queues.consumers) {
+ 					const consumer = cloneRecord(entry);
+ 					const definition = typeof consumer.queue === "string" ? expected.get(consumer.queue) : void 0;
+-					if (definition) compatibleEntries([consumer], [definition], "queue", [], "queue", ["max_retries"]);
++					if (definition) compatibleEntries([consumer], [definition], "queue", [], "queue", ["max_concurrency", "max_retries"]);
+ 				}
+ 			}
+ 		}
+@@ -691,7 +692,11 @@ function mergeContribution(wrangler, owner, contribution) {
+ 	const queues = cloneProviderRecord(wrangler.queues);
+ 	const secrets = cloneProviderRecord(wrangler.secrets);
+ 	const environments = cloneProviderRecord(wrangler.env);
+-	const consumers = compatibleEntries(queues.consumers, contribution.queues?.consumers, "queue", [], owner, ["max_batch_size", "max_retries"]);
++	const consumers = compatibleEntries(queues.consumers, contribution.queues?.consumers, "queue", [], owner, [
++		"max_batch_size",
++		"max_concurrency",
++		"max_retries"
++	]);
+ 	const producers = compatibleEntries(queues.producers, contribution.queues?.producers, "binding", ["queue"], owner);
+ 	const r2Buckets = compatibleEntries(wrangler.r2_buckets, contribution.r2Buckets, "binding", ["bucket_name", "jurisdiction"], owner);
+ 	const rateLimits = compatibleEntries(wrangler.ratelimits, contribution.rateLimits, "name", ["namespace_id", "simple"], owner);
+@@ -1458,12 +1463,19 @@ function isQueueRetriesLimit(value) {
+ 	return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100;
+ }
+ /**
+-* Reads `maxBatchSize` and `retries.limit` from a default-exported Queue Definition. The Cloudflare consumer is
+-* configured at build time, so the build fails when it cannot prove a value: a spread or computed key in those options,
+-* a value that is not a number literal, or the option on a `defineQueue()` call that is not the default export.
++* Reads `concurrency`, `maxBatchSize`, and `retries.limit` from a default-exported Queue Definition. The Cloudflare
++* consumer and the Vercel trigger are configured at build time, so the build fails when it cannot prove a value: a
++* spread or computed key in those options, a value that is not a number literal, or the option on a `defineQueue()`
++* call that is not the default export.
+ */
+-function readQueueConsumerOptions(file, { argumentExpression, defaultExportExpression, findCalls, objectProperties, scanModule }) {
++function readQueueBuildOptions(file, { argumentExpression, defaultExportExpression, findCalls, objectProperties, scanModule }) {
+ 	const module = scanModule(readFileSync(file, "utf8"), file);
++	const unreadable = () => {
++		throw queueErrorDiagnostics.QUEUE_BUILD_OPTIONS_UNREADABLE({ where: file });
++	};
++	const invalidConcurrency = () => {
++		throw queueErrorDiagnostics.QUEUE_CONCURRENCY_INVALID({ where: file });
++	};
+ 	const invalidBatchSize = () => {
+ 		throw queueErrorDiagnostics.QUEUE_MAX_BATCH_SIZE_INVALID({ where: file });
+ 	};
+@@ -1476,7 +1488,7 @@ function readQueueConsumerOptions(file, { argumentExpression, defaultExportExpre
+ 		if (statement.type !== "ImportDeclaration") continue;
+ 		for (const specifier of statement.specifiers) if (specifier.type === "ImportSpecifier" && specifier.imported.type === "Identifier" && specifier.imported.name === "defineQueue") names.add(specifier.local.name);
+ 	}
+-	const consumer = {};
++	const options = {};
+ 	const definitions = findCalls(module, names).map((call) => ({
+ 		options: argumentExpression(call.arguments[0]),
+ 		exported: call === exported
+@@ -1486,34 +1498,53 @@ function readQueueConsumerOptions(file, { argumentExpression, defaultExportExpre
+ 		exported: true
+ 	});
+ 	for (const definition of definitions) {
+-		const { options } = definition;
+-		if (options?.type !== "ObjectExpression") return invalidBatchSize();
+-		const properties = objectProperties(options);
+-		if (properties.some((property) => property.key === void 0 || property.computed)) return invalidBatchSize();
++		if (definition.options?.type !== "ObjectExpression") return unreadable();
++		const properties = objectProperties(definition.options);
++		if (properties.some((property) => property.key === void 0 || property.computed)) return unreadable();
++		const concurrency = readLiteral(properties, "concurrency", isQueueConcurrency, definition.exported, invalidConcurrency);
++		if (concurrency !== void 0) options.concurrency = concurrency;
+ 		const maxBatchSize = readLiteral(properties, "maxBatchSize", isQueueMaxBatchSize, definition.exported, invalidBatchSize);
+-		if (maxBatchSize !== void 0) consumer.max_batch_size = maxBatchSize;
++		if (maxBatchSize !== void 0) options.maxBatchSize = maxBatchSize;
+ 		const retries = properties.findLast((candidate) => candidate.key === "retries");
+ 		if (!retries) continue;
+ 		if (retries.node.type !== "Property" || retries.node.kind !== "init" || retries.node.method || retries.value?.type !== "ObjectExpression") return invalidRetries();
+ 		const retryProperties = objectProperties(retries.value);
+ 		if (retryProperties.some((property) => property.key === void 0 || property.computed)) return invalidRetries();
+ 		const limit = readLiteral(retryProperties, "limit", isQueueRetriesLimit, definition.exported, invalidRetries);
+-		if (limit !== void 0) consumer.max_retries = limit;
++		if (limit !== void 0) options.retriesLimit = limit;
+ 	}
+-	if (!definitions.some((definition) => definition.exported)) return invalidRetries();
+-	return consumer;
++	if (!definitions.some((definition) => definition.exported)) return unreadable();
++	return options;
++}
++/** Reads the build options of every Queue Definition, in order. */
++async function readQueueDefinitionsBuildOptions(definitions) {
++	const scanner = await import("./scan-module-Dt-y-O1S.js");
++	return definitions.map((definition) => readQueueBuildOptions(definition.handler, scanner));
++}
++function cloudflareQueueConsumer(queue, { concurrency, maxBatchSize, retriesLimit }) {
++	return {
++		...maxBatchSize === void 0 ? {} : { max_batch_size: maxBatchSize },
++		...concurrency === void 0 ? {} : { max_concurrency: 1 },
++		...retriesLimit === void 0 ? {} : { max_retries: retriesLimit },
++		queue
++	};
++}
++/** The Vercel queue trigger of one consumer: `maxDeliveries` stops a job after its last retry, and `maxConcurrency` limits the queue in the deployment. */
++function createVercelQueueTrigger(consumer, topic, { concurrency, retriesLimit = defaultQueueRetries.limit }) {
++	return {
++		consumer,
++		...concurrency === void 0 ? {} : { maxConcurrency: concurrency },
++		maxDeliveries: retriesLimit + 1,
++		topic,
++		type: "queue/v2beta"
++	};
+ }
  async function createCloudflareQueueBindings(definitions, namePrefix = "") {
  	if (!definitions.length) return;
  	createCloudflareQueueDefinitionNames(definitions, namePrefix);
 -	const scanner = await import("./scan-module-3HfnrGbT.js");
-+	const scanner = await import("./scan-module-Dt-y-O1S.js");
++	const options = await readQueueDefinitionsBuildOptions(definitions);
  	return {
- 		consumers: definitions.map((definition) => {
- 			return {
+-		consumers: definitions.map((definition) => {
+-			return {
+-				...readQueueConsumerOptions(definition.handler, scanner),
+-				queue: getCloudflareQueueName(definition.name, namePrefix)
+-			};
+-		}),
++		consumers: definitions.map((definition, index) => cloudflareQueueConsumer(getCloudflareQueueName(definition.name, namePrefix), options[index])),
+ 		producers: definitions.map((definition) => ({
+ 			binding: getCloudflareQueueBindingName(definition.name),
+ 			queue: getCloudflareQueueName(definition.name, namePrefix)
+@@ -2088,10 +2119,11 @@ function hostsVercelQueueConsumers(nitro) {
+ 	const hosting = getHostingProvider(resolveHost({ nitro }));
+ 	return hosting === "vercel" || hosting === void 0 && Boolean(process.env.VERCEL);
+ }
+-function addVercelQueueConsumers(kit, definitions, root, owner) {
++async function addVercelQueueConsumers(kit, definitions, root, owner) {
+ 	const vercel = cloneRecord(kit.config.vercel);
+ 	const functionRules = cloneRecord(vercel.functionRules);
+-	for (const consumer of createVercelQueueConsumerRoutes(definitions, owner)) {
++	const options = await readQueueDefinitionsBuildOptions(definitions);
++	for (const [index, consumer] of createVercelQueueConsumerRoutes(definitions, owner).entries()) {
+ 		const rule = cloneRecord(functionRules[consumer.route]);
+ 		kit.addHandler({
+ 			handler: root ? resolve$1(root, consumer.handler) : consumer.handler,
+@@ -2105,11 +2137,7 @@ function addVercelQueueConsumers(kit, definitions, root, owner) {
+ 				...cloneRecord(rule.environment),
+ 				[vercelQueueFunctionEnv]: consumer.consumer
+ 			},
+-			experimentalTriggers: [{
+-				consumer: consumer.consumer,
+-				topic: consumer.topic,
+-				type: "queue/v2beta"
+-			}]
++			experimentalTriggers: [createVercelQueueTrigger(consumer.consumer, consumer.topic, options[index])]
+ 		};
+ 	}
+ 	kit.config.vercel = {
+@@ -2155,7 +2183,7 @@ async function mergeNitroConfig(config, value, queue, root, definitions) {
+ 	}, "start");
+ 	const queueHosting = resolveQueueHosting(queue, resolveQueueHost(config, nitro));
+ 	const resolvedVercelQueue = queueHosting === "vercel" ? normalizeQueueOptions(queue, { hosting: queueHosting }) : void 0;
+-	if (resolvedVercelQueue && resolvedVercelQueue.driver === "vercel" && hostsVercelQueueConsumers(nitro)) addVercelQueueConsumers(kit, definitions, nitroOwnsPaths ? root : void 0, owner);
++	if (resolvedVercelQueue && resolvedVercelQueue.driver === "vercel" && hostsVercelQueueConsumers(nitro)) await addVercelQueueConsumers(kit, definitions, nitroOwnsPaths ? root : void 0, owner);
+ 	if (queueHosting !== "cloudflare") {
+ 		contributeCloudflareProviderOutput(providerOutput, { owner: "queue" });
+ 		return composeNitroCloudflareProviderOutput(providerOutput, kit.config, value);
+@@ -2201,7 +2229,7 @@ async function mergeNitroConfig(config, value, queue, root, definitions) {
+ 			producers: generatedProducers
+ 		}
+ 	});
+-	if (cloudflareQueues && generated.consumers.some((consumer) => consumer.max_retries !== void 0)) {
++	if (cloudflareQueues && generated.consumers.some((consumer) => consumer.max_retries !== void 0 || consumer.max_concurrency !== void 0)) {
+ 		const modules = Array.isArray(nitro.modules) ? nitro.modules : [];
+ 		nitro.modules = [queueWranglerModule(generated.consumers), ...modules];
+ 	}

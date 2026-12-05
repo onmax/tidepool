@@ -20,6 +20,7 @@
     "@atproto/api": "^0.32.0",
     "@nuxt/image": "^2.2.0",
     "@vite-hub/blob": "0.8.0",
+    "@vite-hub/daemon": "file:vendor/vite-hub-daemon-a888b9d4.tgz",
     "@vite-hub/database": "0.8.0",
     "@vite-hub/queue": "0.8.0",
     "@vite-hub/rate-limit": "0.8.0",

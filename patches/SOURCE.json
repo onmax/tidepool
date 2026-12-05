@@ -1,17 +1,23 @@
 {
-  "combinedCommit": "6b925c2d773d41281f87e31b8b786e5f047f18f0",
-  "baseCommit": "6b925c2d773d41281f87e31b8b786e5f047f18f0",
-  "units": [],
+  "combinedCommit": "a888b9d40b8929101b4883247a1a2506f7a54f3f",
+  "baseCommit": "fbfe7b396ac3648464d647d4fbdffe0f7e95e8e4",
+  "units": [
+    {
+      "branch": "feat/daemon",
+      "pr": 6296
+    }
+  ],
   "patched": [
     "vite-hub@0.8.0",
-    "@vite-hub/blob@0.8.0",
     "@vite-hub/cli@0.8.0",
     "@vite-hub/database@0.8.0",
     "@vite-hub/env@0.8.0",
     "@vite-hub/queue@0.8.0",
     "@vite-hub/rate-limit@0.8.0",
     "@vite-hub/runtime@0.8.0",
-    "@vite-hub/schedule@0.8.0",
     "@vite-hub/source@0.8.0"
+  ],
+  "vendored": [
+    "vendor/vite-hub-daemon-a888b9d4.tgz"
   ]
 }

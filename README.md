@@ -29,7 +29,9 @@ curl localhost:3000/api/hits
 | `server/databases/default/` | The Database and its SQL migrations. |
 | `server/operations/` | `vitehub scans status`, `stats`, `rescan`, `probe`. |
 | `server/lib/` | Pipeline, store, detection, Jetstream, batcher. |
-| `pending/` | Code for ViteHub features that do not exist yet: the firehose Daemon (V1) and the Browser capture (V8). |
+| `server/daemons/` | `firehose`, the Jetstream reader. The cursor lives in `meta.jetstream_cursor` and is mirrored to the Daemon state. |
+| `pending/` | Code for ViteHub features that do not exist yet: the Browser capture (V8). |
+| `server/api/_proof/`, `server/queues/proof.ts` | Token-guarded proof routes for retry later and queue concurrency. Not part of the product. |
 | `scripts/vitehub-patch.sh` | Patches the installed `vite-hub` packages with a build of a ViteHub worktree. |
 
 ## Safety

@@ -14,6 +14,9 @@ export default defineNuxtConfig({
   vitehub: {
     host,
     queue: true,
+    // Lets `vitehub daemon get --url` and the other operations reach a deployed app. Needs
+    // VITEHUB_CONSOLE_KEY_<NAME> on the host.
+    console: true,
     schedule: true,
     rateLimit: true,
     blob: { serve: { access: 'public' } },

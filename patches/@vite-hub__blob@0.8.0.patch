@@ -1279,7 +1279,7 @@ index cd34c82f418a5ab8febeb8701c2b2ab2bd69d3a5..3745284548650dd0d7b744a072f3becc
  }
  export declare function hubBlob(options?: BlobOptions, internalOptions?: InternalBlobModuleOptions): BlobVitePlugin;
 diff --git a/dist/vite.js b/dist/vite.js
-index 4c8b6d0f210d355f4644457695861f0cff8b5fe1..813b49e0265688abf17c0620d59036aef20c548f 100644
+index 4c8b6d0f210d355f4644457695861f0cff8b5fe1..7c77bd235f1d62e65ad6da1fb8fe44c753e9ac35 100644
 --- a/dist/vite.js
 +++ b/dist/vite.js
 @@ -1,12 +1,12 @@
@@ -1301,7 +1301,20 @@ index 4c8b6d0f210d355f4644457695861f0cff8b5fe1..813b49e0265688abf17c0620d59036ae
  import "node:module";
  import { mkdir, readFile, writeFile } from "node:fs/promises";
  import { resolve } from "node:path";
-@@ -1530,7 +1530,6 @@ const VERCEL_PROJECT_ENVIRONMENTS = [
+@@ -431,7 +431,11 @@ function mergeContribution(wrangler, owner, contribution) {
+ 	const queues = cloneProviderRecord(wrangler.queues);
+ 	const secrets = cloneProviderRecord(wrangler.secrets);
+ 	const environments = cloneProviderRecord(wrangler.env);
+-	const consumers = compatibleEntries(queues.consumers, contribution.queues?.consumers, "queue", [], owner, ["max_batch_size", "max_retries"]);
++	const consumers = compatibleEntries(queues.consumers, contribution.queues?.consumers, "queue", [], owner, [
++		"max_batch_size",
++		"max_concurrency",
++		"max_retries"
++	]);
+ 	const producers = compatibleEntries(queues.producers, contribution.queues?.producers, "binding", ["queue"], owner);
+ 	const r2Buckets = compatibleEntries(wrangler.r2_buckets, contribution.r2Buckets, "binding", ["bucket_name", "jurisdiction"], owner);
+ 	const rateLimits = compatibleEntries(wrangler.ratelimits, contribution.rateLimits, "name", ["namespace_id", "simple"], owner);
+@@ -1530,7 +1534,6 @@ const VERCEL_PROJECT_ENVIRONMENTS = [
  	"development"
  ];
  const CLOUDFLARE_R2_BUCKET_LIST_PER_PAGE = "1000";
@@ -1309,7 +1322,7 @@ index 4c8b6d0f210d355f4644457695861f0cff8b5fe1..813b49e0265688abf17c0620d59036ae
  const BLOB_R2_PROVISION_CATEGORY = "r2";
  function parseRecordedR2Bucket(id) {
  	const [, jurisdiction, name] = /^(default|eu|fedramp|us)\/([A-Za-z0-9][\w.-]*)$/.exec(id) ?? [];
-@@ -1810,7 +1809,6 @@ function describeDevelopmentStore(store) {
+@@ -1810,7 +1813,6 @@ function describeDevelopmentStore(store) {
  	if (store.driver === "cloudflare" && store.localFallback) return `Local. \`vite dev\` uses the dev runner's R2 binding, or the \`fs\` driver in ${store.localFallback.base} on Node without a binding. Miniflare requires a local R2 binding.`;
  	return `\`vite dev\` uses the configured \`${store.driver}\` driver.`;
  }
@@ -1317,7 +1330,7 @@ index 4c8b6d0f210d355f4644457695861f0cff8b5fe1..813b49e0265688abf17c0620d59036ae
  function inspectBlobStores(blob, file) {
  	if (!blob) return [];
  	return Object.entries(blob.stores ?? { default: blob.store }).map(([name, store]) => ({
-@@ -1833,10 +1831,6 @@ function serializeVirtualConfig(config) {
+@@ -1833,10 +1835,6 @@ function serializeVirtualConfig(config) {
  function hasFsStore(blob) {
  	return Object.values(blob.stores || { default: blob.store }).some((store) => store.driver === "fs");
  }
@@ -1328,7 +1341,7 @@ index 4c8b6d0f210d355f4644457695861f0cff8b5fe1..813b49e0265688abf17c0620d59036ae
  function createSiblingRuntimeContribution(root, blob, provider) {
  	if (!blob || !provider || hasFsStore(blob)) return;
  	const runtimeFile = resolve$1(root, generatedNitroBlobRuntime);
-@@ -1895,12 +1889,10 @@ function blobServeNitroRoute(serve) {
+@@ -1895,12 +1893,10 @@ function blobServeNitroRoute(serve) {
  function isGeneratedNitroRegistration(value, generatedPath) {
  	return typeof value === "string" && (value === generatedPath || value.replaceAll("\\", "/").endsWith(`/${generatedPath}`));
  }
@@ -1341,7 +1354,7 @@ index 4c8b6d0f210d355f4644457695861f0cff8b5fe1..813b49e0265688abf17c0620d59036ae
  function mergeNitroBlobConfig(value, serve, cloudflare, root, signedRoute = false) {
  	const nitro = cloneRecord(value);
  	const plugin = root ? resolve$1(root, generatedNitroBlobPlugin) : generatedNitroBlobPlugin;
-@@ -1931,10 +1923,6 @@ function mergeNitroBlobConfig(value, serve, cloudflare, root, signedRoute = fals
+@@ -1931,10 +1927,6 @@ function mergeNitroBlobConfig(value, serve, cloudflare, root, signedRoute = fals
  	});
  	return kit.config;
  }
@@ -1352,7 +1365,7 @@ index 4c8b6d0f210d355f4644457695861f0cff8b5fe1..813b49e0265688abf17c0620d59036ae
  function renderNitroBlobPlugin(blob, cloudflare, workersModule = true, imageModule, requestBodyLimit) {
  	const cloudflareGlobals = cloudflare && workersModule;
  	return [
-@@ -1973,11 +1961,6 @@ function isPackageInstalled(root, name) {
+@@ -1973,11 +1965,6 @@ function isPackageInstalled(root, name) {
  		if (dirname$1(directory) === directory) return false;
  	}
  }
@@ -1364,7 +1377,7 @@ index 4c8b6d0f210d355f4644457695861f0cff8b5fe1..813b49e0265688abf17c0620d59036ae
  async function resolveImageModule(config, root, blob, cloudflare, provider) {
  	if (!blob || blob.images === false) return void 0;
  	const transformer = blob.images?.transformer ?? "auto";
-@@ -2139,7 +2122,6 @@ async function refreshBlobGeneratedFiles(config, root, blob, cloudflare, importB
+@@ -2139,7 +2126,6 @@ async function refreshBlobGeneratedFiles(config, root, blob, cloudflare, importB
  	if (!serve) return;
  	await writeFileIfChanged(resolve$1(root, generatedBlobServeRouteHandler), renderBlobServeRouteHandler(serve, importBase, authorizeModule));
  }

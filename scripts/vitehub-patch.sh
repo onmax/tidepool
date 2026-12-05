@@ -15,6 +15,32 @@ app=$(cd "$(dirname "$0")/.." && pwd)
 work=${PATCH_WORK:-$HOME/.t3/nuxt-fyi-ocean/patch}
 cd "$app"
 
+# Packages that are not on npm yet go in vendor/ as a packed tarball, and package.json points at it
+# with file:. The tarball name holds the combined commit, so a refresh changes the path.
+sha=$(git -C "$src" rev-parse --short=8 HEAD)
+vendored=()
+for name in ${VENDORED:-@vite-hub/daemon}; do
+  pkg_src=$(grep -l "\"name\": \"$name\"" "$src"/packages/*/package.json | head -1 | xargs dirname)
+  [[ -d "$pkg_src/dist" ]] || { echo "skip $name: no build in $src"; continue; }
+  base="vite-hub-${name#@vite-hub/}"
+  file="vendor/$base-$sha.tgz"
+  rm -f vendor/"$base"-*.tgz
+  tmp=$(mktemp -d)
+  (cd "$pkg_src" && pnpm pack --pack-destination "$tmp" >/dev/null)
+  mv "$tmp"/*.tgz "$file"
+  rmdir "$tmp"
+  node --input-type=module - "$name" "$file" <<'JS'
+import { readFileSync, writeFileSync } from 'node:fs'
+const [name, file] = process.argv.slice(2)
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+pkg.dependencies[name] = `file:${file}`
+pkg.dependencies = Object.fromEntries(Object.entries(pkg.dependencies).sort(([a], [b]) => a.localeCompare(b)))
+writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`)
+JS
+  vendored+=("$file")
+  echo "vendored $name as $file"
+done
+
 # Installed package name and version pairs, from the lockfile.
 mapfile -t installed < <(
   sed -nE "s/^  '?((@vite-hub\/[^@]+)|vite-hub)@([0-9][^':(]*)'?:\$/\1 \3/p" pnpm-lock.yaml | sort -u
@@ -64,9 +90,9 @@ done
 # Where the patches came from.
 base=$(git -C "$src" merge-base HEAD origin/main)
 branches=$(git -C "$src" log --first-parent --merges --format=%s "$base..HEAD" | sed -nE "s/^Merge branch '([^']+)'.*/\1/p")
-node --input-type=module - "$src" "$base" "$branches" "${patched[*]:-}" <<'JS' > patches/SOURCE.json
+node --input-type=module - "$src" "$base" "$branches" "${patched[*]:-}" "${vendored[*]:-}" <<'JS' > patches/SOURCE.json
 import { execFileSync } from 'node:child_process'
-const [src, base, branches, patched] = process.argv.slice(2)
+const [src, base, branches, patched, vendored] = process.argv.slice(2)
 const git = (...args) => execFileSync('git', ['-C', src, ...args], { encoding: 'utf8' }).trim()
 const units = branches.split('\n').filter(Boolean).map((branch) => {
   let pr = null
@@ -81,6 +107,7 @@ console.log(JSON.stringify({
   baseCommit: base,
   units,
   patched: patched.split(' ').filter(Boolean),
+  vendored: vendored.split(' ').filter(Boolean),
 }, null, 2))
 JS
 echo "wrote patches/SOURCE.json"

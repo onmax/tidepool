@@ -10,6 +10,9 @@ minimumReleaseAgeExclude:
   - h3@2.0.8
   - vite-hub
   - '@vite-hub/*'
+# The vendored Daemon tarball asks for runtime 0.9.0. The app runs the patched 0.8.0 line.
+overrides:
+  '@vite-hub/runtime': 0.8.0
 patchedDependencies:
   '@vite-hub/blob@0.8.0': patches/@vite-hub__blob@0.8.0.patch
   '@vite-hub/cli@0.8.0': patches/@vite-hub__cli@0.8.0.patch

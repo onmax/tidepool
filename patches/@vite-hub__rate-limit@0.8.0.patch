@@ -770,7 +770,7 @@ index f6889dee3dcc2c93e194a340449661939fc4a119..4c9525211a8b3a5e87f2e81979b1e847
  /**
   * One durability reporter that a primitive's Vite plugin contributes through `vitehub.durability`. The Node server
 diff --git a/dist/vite.js b/dist/vite.js
-index 9f9d6537826128960be89dcea1c71de4fe8163c1..fc572e85ba648d872a5d51d324331100e811e883 100644
+index 9f9d6537826128960be89dcea1c71de4fe8163c1..b0492d5bcc19f4cb0743025c864526be8b2f51fc 100644
 --- a/dist/vite.js
 +++ b/dist/vite.js
 @@ -1,13 +1,13 @@
@@ -804,7 +804,20 @@ index 9f9d6537826128960be89dcea1c71de4fe8163c1..fc572e85ba648d872a5d51d324331100
  function hintsFile(config) {
  	const projectRoot = Reflect.get(config, VITEHUB_PROJECT_ROOT);
  	return resolve(typeof projectRoot === "string" ? projectRoot : resolveViteHubProjectRoot(config.root), viteHubHintsFile);
-@@ -996,11 +992,7 @@ function getHostingProvider(hosting) {
+@@ -642,7 +638,11 @@ function mergeContribution(wrangler, owner, contribution) {
+ 	const queues = cloneProviderRecord(wrangler.queues);
+ 	const secrets = cloneProviderRecord(wrangler.secrets);
+ 	const environments = cloneProviderRecord(wrangler.env);
+-	const consumers = compatibleEntries(queues.consumers, contribution.queues?.consumers, "queue", [], owner, ["max_batch_size", "max_retries"]);
++	const consumers = compatibleEntries(queues.consumers, contribution.queues?.consumers, "queue", [], owner, [
++		"max_batch_size",
++		"max_concurrency",
++		"max_retries"
++	]);
+ 	const producers = compatibleEntries(queues.producers, contribution.queues?.producers, "binding", ["queue"], owner);
+ 	const r2Buckets = compatibleEntries(wrangler.r2_buckets, contribution.r2Buckets, "binding", ["bucket_name", "jurisdiction"], owner);
+ 	const rateLimits = compatibleEntries(wrangler.ratelimits, contribution.rateLimits, "name", ["namespace_id", "simple"], owner);
+@@ -996,11 +996,7 @@ function getHostingProvider(hosting) {
  }
  // src/discovery.ts
  const rateLimitImports = /* @__PURE__ */ new Set(["@vite-hub/rate-limit", "vite-hub/rate-limit"]);

@@ -1,21 +1,18 @@
-// TODO(V1): ViteHub has no Daemon yet. This file is written against plan section 4.1
-// (`vite-hub/daemon`) and stays out of `server/`, so Nuxt neither builds nor types it.
-// When V1 lands, move it to `server/daemons/firehose.ts`.
 import { defineDaemon } from 'vite-hub/daemon'
-import { claimDetectSlot } from '../../server/lib/budget.ts'
-import { config } from '../../server/lib/config.ts'
-import { db } from '../../server/lib/db/vitehub.ts'
-import { getMeta } from '../../server/lib/db/meta.ts'
-import { canonicalDomain, normaliseUrl, shouldSkipDomain } from '../../server/lib/domains.ts'
-import { extractTrigger, extractUrls } from '../../server/lib/extract.ts'
-import { FirehoseBatcher } from '../../server/lib/firehose-batcher.ts'
-import { resumableCursor, startJetstream } from '../../server/lib/jetstream.ts'
-import { log } from '../../server/lib/log.ts'
-import { getSelfDid } from '../../server/lib/notify/bluesky-client.ts'
-import { publishFirehoseDetect, publishReplyTrigger } from '../../server/lib/pipeline/firehose.ts'
-import type { Messages } from '../../server/lib/pipeline/index.ts'
-import { publish } from '../../server/lib/publish.ts'
-import { setDb } from '../../server/lib/store.ts'
+import { claimDetectSlot } from '../lib/budget.ts'
+import { config } from '../lib/config.ts'
+import { db } from '../lib/db/vitehub.ts'
+import { getMeta } from '../lib/db/meta.ts'
+import { canonicalDomain, normaliseUrl, shouldSkipDomain } from '../lib/domains.ts'
+import { extractTrigger, extractUrls } from '../lib/extract.ts'
+import { FirehoseBatcher } from '../lib/firehose-batcher.ts'
+import { resumableCursor, startJetstream } from '../lib/jetstream.ts'
+import { log } from '../lib/log.ts'
+import { getSelfDid } from '../lib/notify/bluesky-client.ts'
+import { publishFirehoseDetect, publishReplyTrigger } from '../lib/pipeline/firehose.ts'
+import type { Messages } from '../lib/pipeline/index.ts'
+import { publish } from '../lib/publish.ts'
+import { setDb } from '../lib/store.ts'
 
 /**
  * Canonical, skip-filtered, deduped domain list extracted from a Bluesky post's URLs.
@@ -72,6 +69,7 @@ export default defineDaemon<{ cursor: number | null }>({
       batcher.stop()
       await batcher.drain()
       await Promise.allSettled([...inflight])
+      await state.set({ cursor: batcher.latestCursor() })
     })
 
     const selfDid = await getSelfDid().catch(() => null)

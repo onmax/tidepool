@@ -109,7 +109,7 @@ index 4dea41c9767a6870a472143faa3a2a6ba84ba462..983ebb9041d861541080a2417a05ea23
  /** Cache `get(key)` in the Nitro `cache` storage. Other reader operations pass through unchanged. */
  function cachedSource(reader, options) {
 diff --git a/dist/vite.js b/dist/vite.js
-index c5eaf144e199dea626247545d6b2a829c86bb800..ecdfc02068b33b9298580c1c4bb9f72a35646132 100644
+index c5eaf144e199dea626247545d6b2a829c86bb800..841aa88375c7bc5c51db42cd163f256a1514d856 100644
 --- a/dist/vite.js
 +++ b/dist/vite.js
 @@ -1,6 +1,6 @@
@@ -148,3 +148,12 @@ index c5eaf144e199dea626247545d6b2a829c86bb800..ecdfc02068b33b9298580c1c4bb9f72a
  function hintsFile(config) {
  	const projectRoot = Reflect.get(config, VITEHUB_PROJECT_ROOT);
  	return resolve(typeof projectRoot === "string" ? projectRoot : resolveViteHubProjectRoot(config.root), viteHubHintsFile);
+@@ -2072,7 +2063,7 @@ function hubSource(options = {}) {
+ 					`import { prewarmContentPage } from ${JSON.stringify(options.contentImportBase ?? "@vite-hub/content")}`,
+ 					`import content from ${JSON.stringify(toRuntimeModuleSpecifier(file))}`,
+ 					"",
+-					"export default defineQueue(job => prewarmContentPage(content, job.payload))",
++					"export default defineQueue({ handler: job => prewarmContentPage(content, job.payload) })",
+ 					""
+ 				].join("\n"));
+ 				return [{

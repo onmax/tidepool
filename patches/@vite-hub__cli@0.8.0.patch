@@ -1,10 +1,10 @@
-diff --git a/dist/commands-w7tEEJph.js b/dist/commands-DL9mNBjs.js
+diff --git a/dist/commands-w7tEEJph.js b/dist/commands-BDnnxzCR.js
 similarity index 92%
 rename from dist/commands-w7tEEJph.js
-rename to dist/commands-DL9mNBjs.js
-index 3716dba9a8b4a3ad8fcd975d1ad1158161ec2d72..760c4bf4e0dbaeb65af1b8db9dd9e2843caac77f 100644
+rename to dist/commands-BDnnxzCR.js
+index 3716dba9a8b4a3ad8fcd975d1ad1158161ec2d72..e39f222d0f6f3e8ead88c6fd61e99a5710f73e99 100644
 --- a/dist/commands-w7tEEJph.js
-+++ b/dist/commands-DL9mNBjs.js
++++ b/dist/commands-BDnnxzCR.js
 @@ -1,18 +1,19 @@
 -import { _ as featureSupport, b as impliedFeatures, d as cliErrorDiagnostics, h as featureIds, m as featureHosts, v as features, w as isRecord, x as installSpecifier } from "./provision-9QsGgeiq.js";
 -import { _ as setupLockfiles, b as locateViteHubConfig, c as logoutCommand, d as whoamiCommand, f as declaresNuxt5, g as readSetupProject, h as pnpmWorkspaceFile, m as nuxtReleases, p as detectPackageManager, s as loginCommand, v as editViteHubConfig, y as insertViteHubConfig } from "./console-auth-cCodgT_T.js";
@@ -13,13 +13,13 @@ index 3716dba9a8b4a3ad8fcd975d1ad1158161ec2d72..760c4bf4e0dbaeb65af1b8db9dd9e284
 -import { t as appsCommand } from "./console-apps-BQX-Np9Q.js";
 -import { a as deploymentsCommand, i as STATUS_HOST_TIMEOUT_MS, o as liveLabel, s as readSetupLive, t as deployCommand } from "./deploy-CqR6pJa-.js";
 -import { i as gitignoreWith, l as readLinkHostOption, m as unlinkSetupProject, o as ignoredFolders, s as linkSetupProject, t as SETUP_LINK_FILE, u as readSetupLinkState } from "./link-BRNWNqT9.js";
-+import { C as invariant, _ as featureSupport, b as impliedFeatures, d as cliErrorDiagnostics, h as featureIds, m as featureHosts, v as features, w as isRecord, x as installSpecifier } from "./provision-D0ct9RDq.js";
-+import { _ as setupLockfiles, b as locateViteHubConfig, c as logoutCommand, d as whoamiCommand, f as declaresNuxt5, g as readSetupProject, h as pnpmWorkspaceFile, m as nuxtReleases, p as detectPackageManager, s as loginCommand, v as editViteHubConfig, y as insertViteHubConfig } from "./console-auth-CWT41NZY.js";
-+import { a as table, c as __exportAll, i as setupFailure, n as readSetupArgs, o as writeSetupError, r as setupExitCodes, s as writeSetupJson, t as isSetupFailure } from "./envelope-DXB-0EcA.js";
-+import { a as rateLimitUsesVercelKV, c as shellQuote, f as hasDefinitionFiles, i as missingProviderOption, l as uninstallArgs, n as installArgs, o as setupFeaturePackages, p as listMatchingFiles, r as installCommand, s as setupStatus, t as formatInstallCommand } from "./status-HXNfm9mB.js";
-+import { t as appsCommand } from "./console-apps-653lBXj6.js";
-+import { a as deploymentsCommand, i as STATUS_HOST_TIMEOUT_MS, o as liveLabel, s as readSetupLive, t as deployCommand } from "./deploy-CiYQOcUx.js";
-+import { i as gitignoreWith, l as readLinkHostOption, m as unlinkSetupProject, o as ignoredFolders, s as linkSetupProject, t as SETUP_LINK_FILE, u as readSetupLinkState } from "./link-B3NuFAyj.js";
++import { C as invariant, _ as featureSupport, b as impliedFeatures, d as cliErrorDiagnostics, h as featureIds, m as featureHosts, v as features, w as isRecord, x as installSpecifier } from "./provision-C8bm3cAj.js";
++import { _ as setupLockfiles, b as locateViteHubConfig, c as logoutCommand, d as whoamiCommand, f as declaresNuxt5, g as readSetupProject, h as pnpmWorkspaceFile, m as nuxtReleases, p as detectPackageManager, s as loginCommand, v as editViteHubConfig, y as insertViteHubConfig } from "./console-auth-Dk3RlU1p.js";
++import { a as table, c as __exportAll, i as setupFailure, n as readSetupArgs, o as writeSetupError, r as setupExitCodes, s as writeSetupJson, t as isSetupFailure } from "./envelope-BiDP64hQ.js";
++import { a as rateLimitUsesVercelKV, c as shellQuote, f as hasDefinitionFiles, i as missingProviderOption, l as uninstallArgs, n as installArgs, o as setupFeaturePackages, p as listMatchingFiles, r as installCommand, s as setupStatus, t as formatInstallCommand } from "./status-CJP7lgEV.js";
++import { t as appsCommand } from "./console-apps-CrT2E3YX.js";
++import { a as deploymentsCommand, i as STATUS_HOST_TIMEOUT_MS, o as liveLabel, s as readSetupLive, t as deployCommand } from "./deploy-BeQSwhx0.js";
++import { i as gitignoreWith, l as readLinkHostOption, m as unlinkSetupProject, o as ignoredFolders, s as linkSetupProject, t as SETUP_LINK_FILE, u as readSetupLinkState } from "./link-ChjBp8yd.js";
  import { createRequire } from "node:module";
  import { existsSync, readFileSync } from "node:fs";
  import process from "node:process";
@@ -370,37 +370,37 @@ index 3716dba9a8b4a3ad8fcd975d1ad1158161ec2d72..760c4bf4e0dbaeb65af1b8db9dd9e284
  	name: "init",
  	run: (args, context) => runInit(args, context),
  	usage: usage$2
-diff --git a/dist/console-apps-BQX-Np9Q.js b/dist/console-apps-653lBXj6.js
+diff --git a/dist/console-apps-BQX-Np9Q.js b/dist/console-apps-CrT2E3YX.js
 similarity index 97%
 rename from dist/console-apps-BQX-Np9Q.js
-rename to dist/console-apps-653lBXj6.js
-index 5c630db8f6bc7285c1077b5e4aaee486307431b3..13f869ae560dda176107d6034ba574d48bee6ee3 100644
+rename to dist/console-apps-CrT2E3YX.js
+index 5c630db8f6bc7285c1077b5e4aaee486307431b3..e7bb735663382fb6562b659780e57e4db043ad7f 100644
 --- a/dist/console-apps-BQX-Np9Q.js
-+++ b/dist/console-apps-653lBXj6.js
++++ b/dist/console-apps-CrT2E3YX.js
 @@ -1,7 +1,7 @@
 -import { d as cliErrorDiagnostics } from "./provision-9QsGgeiq.js";
 -import { u as selectConsole } from "./console-auth-cCodgT_T.js";
 -import { a as table, c as __exportAll, o as writeSetupError, r as setupExitCodes, s as writeSetupJson } from "./envelope-BJQ7xPyX.js";
 -import { c as shellQuote } from "./status-gjvZVutV.js";
-+import { d as cliErrorDiagnostics } from "./provision-D0ct9RDq.js";
-+import { u as selectConsole } from "./console-auth-CWT41NZY.js";
-+import { a as table, c as __exportAll, o as writeSetupError, r as setupExitCodes, s as writeSetupJson } from "./envelope-DXB-0EcA.js";
-+import { c as shellQuote } from "./status-HXNfm9mB.js";
++import { d as cliErrorDiagnostics } from "./provision-C8bm3cAj.js";
++import { u as selectConsole } from "./console-auth-Dk3RlU1p.js";
++import { a as table, c as __exportAll, o as writeSetupError, r as setupExitCodes, s as writeSetupJson } from "./envelope-BiDP64hQ.js";
++import { c as shellQuote } from "./status-CJP7lgEV.js";
  import { parseArgs } from "node:util";
  // src/setup/console-apps.ts
  var console_apps_exports = /* @__PURE__ */ __exportAll({
-diff --git a/dist/console-auth-cCodgT_T.js b/dist/console-auth-CWT41NZY.js
+diff --git a/dist/console-auth-cCodgT_T.js b/dist/console-auth-Dk3RlU1p.js
 similarity index 99%
 rename from dist/console-auth-cCodgT_T.js
-rename to dist/console-auth-CWT41NZY.js
-index fb62aea41026c90d4cbdc2d795658347bb2a5888..c2b6d0c365dc0a953e80c95d1712c703c3e1f0eb 100644
+rename to dist/console-auth-Dk3RlU1p.js
+index fb62aea41026c90d4cbdc2d795658347bb2a5888..f919905058dcddde476c472324efa795232f50d3 100644
 --- a/dist/console-auth-cCodgT_T.js
-+++ b/dist/console-auth-CWT41NZY.js
++++ b/dist/console-auth-Dk3RlU1p.js
 @@ -1,5 +1,5 @@
 -import { C as invariant, d as cliErrorDiagnostics } from "./provision-9QsGgeiq.js";
 -import { c as __exportAll, o as writeSetupError, r as setupExitCodes, s as writeSetupJson } from "./envelope-BJQ7xPyX.js";
-+import { C as invariant, d as cliErrorDiagnostics } from "./provision-D0ct9RDq.js";
-+import { c as __exportAll, o as writeSetupError, r as setupExitCodes, s as writeSetupJson } from "./envelope-DXB-0EcA.js";
++import { C as invariant, d as cliErrorDiagnostics } from "./provision-C8bm3cAj.js";
++import { c as __exportAll, o as writeSetupError, r as setupExitCodes, s as writeSetupJson } from "./envelope-BiDP64hQ.js";
  import { createRequire } from "node:module";
  import { existsSync, realpathSync } from "node:fs";
  import process$1 from "node:process";
@@ -414,30 +414,30 @@ index fb62aea41026c90d4cbdc2d795658347bb2a5888..c2b6d0c365dc0a953e80c95d1712c703
  	});
  }
  function isNode(value) {
-diff --git a/dist/console-env-eXdVI6kw.js b/dist/console-env-BB65oQKi.js
+diff --git a/dist/console-env-eXdVI6kw.js b/dist/console-env-DcId9DUD.js
 similarity index 97%
 rename from dist/console-env-eXdVI6kw.js
-rename to dist/console-env-BB65oQKi.js
-index f678c745e53ca77076ed88885c448d1a2f2d688b..af7cb7e14919172efd866f07b35448bf53423615 100644
+rename to dist/console-env-DcId9DUD.js
+index f678c745e53ca77076ed88885c448d1a2f2d688b..3a6f5954003de3d809aca27059c0907bc5971099 100644
 --- a/dist/console-env-eXdVI6kw.js
-+++ b/dist/console-env-BB65oQKi.js
++++ b/dist/console-env-DcId9DUD.js
 @@ -1,6 +1,6 @@
 -import { d as cliErrorDiagnostics } from "./provision-9QsGgeiq.js";
 -import { u as selectConsole } from "./console-auth-cCodgT_T.js";
 -import { c as __exportAll, o as writeSetupError, s as writeSetupJson } from "./envelope-BJQ7xPyX.js";
-+import { d as cliErrorDiagnostics } from "./provision-D0ct9RDq.js";
-+import { u as selectConsole } from "./console-auth-CWT41NZY.js";
-+import { c as __exportAll, o as writeSetupError, s as writeSetupJson } from "./envelope-DXB-0EcA.js";
++import { d as cliErrorDiagnostics } from "./provision-C8bm3cAj.js";
++import { u as selectConsole } from "./console-auth-Dk3RlU1p.js";
++import { c as __exportAll, o as writeSetupError, s as writeSetupJson } from "./envelope-BiDP64hQ.js";
  import { execFile } from "node:child_process";
  import { mkdtemp, open, rename, rm } from "node:fs/promises";
  import { join } from "node:path";
-diff --git a/dist/deploy-CqR6pJa-.js b/dist/deploy-CiYQOcUx.js
+diff --git a/dist/deploy-CqR6pJa-.js b/dist/deploy-BeQSwhx0.js
 similarity index 99%
 rename from dist/deploy-CqR6pJa-.js
-rename to dist/deploy-CiYQOcUx.js
-index e7ac4ace0169f708e3a9aec9c7df0eef82d2274f..8ba5f7b1a64f7a577d8bd5593c77474503c7ff86 100644
+rename to dist/deploy-BeQSwhx0.js
+index e7ac4ace0169f708e3a9aec9c7df0eef82d2274f..4047aa4dcf2265c2902150ffdd722b4c2bdde4da 100644
 --- a/dist/deploy-CqR6pJa-.js
-+++ b/dist/deploy-CiYQOcUx.js
++++ b/dist/deploy-BeQSwhx0.js
 @@ -1,11 +1,11 @@
 -import { c as shellQuote, s as setupStatus, u as hostFromNitroPreset } from "./status-gjvZVutV.js";
 -import { d as cliErrorDiagnostics, l as resolveHostCredentials, o as planProvisionSteps } from "./provision-9QsGgeiq.js";
@@ -447,24 +447,24 @@ index e7ac4ace0169f708e3a9aec9c7df0eef82d2274f..8ba5f7b1a64f7a577d8bd5593c774745
 -import { a as vercelDeployLink, f as createDeployRun, i as vercelAdapter, l as abortable, n as listVercelDeployments, r as resolveVercelTarget, t as hasVercelLogin, x as readDeployCommit } from "./vercel-B5CJLsT0.js";
 -import { a as hostRequired, f as readSetupLinks, h as writeSeparateResourcesNote, l as readLinkHostOption, n as addSetupLink, p as selectSetupLink, r as ensureViteHubGitignore } from "./link-BRNWNqT9.js";
 -import { g as readSetupProject } from "./console-auth-cCodgT_T.js";
-+import { c as shellQuote, s as setupStatus, u as hostFromNitroPreset } from "./status-HXNfm9mB.js";
-+import { d as cliErrorDiagnostics, l as resolveHostCredentials, o as planProvisionSteps } from "./provision-D0ct9RDq.js";
-+import { a as netlifyAdapter, c as listDenoDeployments, d as formatDeployConsole, f as linkDeployedApp, g as readBuildOutput, h as build, i as listNetlifyDeployments, l as cloudflareAdapter, m as readsConsoleKey, o as denoAdapter, p as openDeployConsole, r as hostEnvs, s as denoOrganization, t as checkDeployEnv, u as listCloudflareDeployments } from "./env-CQe15ccg.js";
-+import { a as provisionStateFile, c as mergeProvisionState, d as writeProvisionState, i as provisionHostEnv, l as readProvisionState, n as isProvisionHost, o as writeProvisionActions, p as callOperationFromCli, r as provisionActionStatus } from "./provision-CkzHaEdF.js";
-+import { a as table, c as __exportAll, i as setupFailure, o as writeSetupError, r as setupExitCodes, s as writeSetupJson, t as isSetupFailure } from "./envelope-DXB-0EcA.js";
-+import { a as vercelDeployLink, f as createDeployRun, i as vercelAdapter, l as abortable, n as listVercelDeployments, r as resolveVercelTarget, t as hasVercelLogin, x as readDeployCommit } from "./vercel-ClYz5iI7.js";
-+import { a as hostRequired, f as readSetupLinks, h as writeSeparateResourcesNote, l as readLinkHostOption, n as addSetupLink, p as selectSetupLink, r as ensureViteHubGitignore } from "./link-B3NuFAyj.js";
-+import { g as readSetupProject } from "./console-auth-CWT41NZY.js";
++import { c as shellQuote, s as setupStatus, u as hostFromNitroPreset } from "./status-CJP7lgEV.js";
++import { d as cliErrorDiagnostics, l as resolveHostCredentials, o as planProvisionSteps } from "./provision-C8bm3cAj.js";
++import { a as netlifyAdapter, c as listDenoDeployments, d as formatDeployConsole, f as linkDeployedApp, g as readBuildOutput, h as build, i as listNetlifyDeployments, l as cloudflareAdapter, m as readsConsoleKey, o as denoAdapter, p as openDeployConsole, r as hostEnvs, s as denoOrganization, t as checkDeployEnv, u as listCloudflareDeployments } from "./env-ArQlHA5w.js";
++import { a as provisionStateFile, c as mergeProvisionState, d as writeProvisionState, i as provisionHostEnv, l as readProvisionState, n as isProvisionHost, o as writeProvisionActions, p as callOperationFromCli, r as provisionActionStatus } from "./provision-Dqn2HVg_.js";
++import { a as table, c as __exportAll, i as setupFailure, o as writeSetupError, r as setupExitCodes, s as writeSetupJson, t as isSetupFailure } from "./envelope-BiDP64hQ.js";
++import { a as vercelDeployLink, f as createDeployRun, i as vercelAdapter, l as abortable, n as listVercelDeployments, r as resolveVercelTarget, t as hasVercelLogin, x as readDeployCommit } from "./vercel-C6ZgirkA.js";
++import { a as hostRequired, f as readSetupLinks, h as writeSeparateResourcesNote, l as readLinkHostOption, n as addSetupLink, p as selectSetupLink, r as ensureViteHubGitignore } from "./link-ChjBp8yd.js";
++import { g as readSetupProject } from "./console-auth-Dk3RlU1p.js";
  import { createRequire } from "node:module";
  import { existsSync } from "node:fs";
  import process from "node:process";
-diff --git a/dist/env-D_CN5DyX.js b/dist/env-CQe15ccg.js
-similarity index 99%
+diff --git a/dist/env-D_CN5DyX.js b/dist/env-ArQlHA5w.js
+similarity index 98%
 rename from dist/env-D_CN5DyX.js
-rename to dist/env-CQe15ccg.js
-index 1f834a3087e68ab0bb61d26ce67b0ce3599b7cb1..72d72cb4ff36a6b5a93cc5b7d4d3797455fd9b4c 100644
+rename to dist/env-ArQlHA5w.js
+index 1f834a3087e68ab0bb61d26ce67b0ce3599b7cb1..bdba74620ed46d86df70b51aa21e04186f8409c3 100644
 --- a/dist/env-D_CN5DyX.js
-+++ b/dist/env-CQe15ccg.js
++++ b/dist/env-ArQlHA5w.js
 @@ -1,11 +1,11 @@
 -import { a as isProvisionRequestError, d as cliErrorDiagnostics, f as loadAllEnv, l as resolveHostCredentials, n as createCloudflareProvisionClient, p as withViteStageEnvironment, r as createNetlifyApiClient, w as isRecord } from "./provision-9QsGgeiq.js";
 -import { c as shellQuote, d as resolveDeploymentPlan } from "./status-gjvZVutV.js";
@@ -474,17 +474,26 @@ index 1f834a3087e68ab0bb61d26ce67b0ce3599b7cb1..72d72cb4ff36a6b5a93cc5b7d4d37974
 -import { a as consoleClient, c as listConsoleApps, i as consoleAppUrl, n as checkConsoleApp, r as checkProblem, s as linkConsoleApp } from "./console-apps-BQX-Np9Q.js";
 -import { g as readSetupProject, u as selectConsole } from "./console-auth-cCodgT_T.js";
 -import { a as hostRequired, f as readSetupLinks, l as readLinkHostOption, p as selectSetupLink } from "./link-BRNWNqT9.js";
-+import { a as isProvisionRequestError, d as cliErrorDiagnostics, f as loadAllEnv, l as resolveHostCredentials, n as createCloudflareProvisionClient, p as withViteStageEnvironment, r as createNetlifyApiClient, w as isRecord } from "./provision-D0ct9RDq.js";
-+import { c as shellQuote, d as resolveDeploymentPlan } from "./status-HXNfm9mB.js";
-+import { C as splitManifestCommand, S as redact, _ as isoTime, b as parseCommitMessage, d as commitMessage, f as createDeployRun, g as hostListFailed, h as hostCliFailed, m as hostCli, o as vercelEnv, p as findUrl, s as vercelProject, u as commandRejected, v as lastJsonObject, w as untilInterrupted, y as optionalString } from "./vercel-ClYz5iI7.js";
-+import { c as __exportAll, i as setupFailure, o as writeSetupError, r as setupExitCodes, s as writeSetupJson, t as isSetupFailure } from "./envelope-DXB-0EcA.js";
-+import { n as dotenvLine$1 } from "./console-env-BB65oQKi.js";
-+import { a as consoleClient, c as listConsoleApps, i as consoleAppUrl, n as checkConsoleApp, r as checkProblem, s as linkConsoleApp } from "./console-apps-653lBXj6.js";
-+import { g as readSetupProject, u as selectConsole } from "./console-auth-CWT41NZY.js";
-+import { a as hostRequired, f as readSetupLinks, l as readLinkHostOption, p as selectSetupLink } from "./link-B3NuFAyj.js";
++import { a as isProvisionRequestError, d as cliErrorDiagnostics, f as loadAllEnv, l as resolveHostCredentials, n as createCloudflareProvisionClient, p as withViteStageEnvironment, r as createNetlifyApiClient, w as isRecord } from "./provision-C8bm3cAj.js";
++import { c as shellQuote, d as resolveDeploymentPlan } from "./status-CJP7lgEV.js";
++import { C as splitManifestCommand, S as redact, _ as isoTime, b as parseCommitMessage, d as commitMessage, f as createDeployRun, g as hostListFailed, h as hostCliFailed, m as hostCli, o as vercelEnv, p as findUrl, s as vercelProject, u as commandRejected, v as lastJsonObject, w as untilInterrupted, y as optionalString } from "./vercel-C6ZgirkA.js";
++import { c as __exportAll, i as setupFailure, o as writeSetupError, r as setupExitCodes, s as writeSetupJson, t as isSetupFailure } from "./envelope-BiDP64hQ.js";
++import { n as dotenvLine$1 } from "./console-env-DcId9DUD.js";
++import { a as consoleClient, c as listConsoleApps, i as consoleAppUrl, n as checkConsoleApp, r as checkProblem, s as linkConsoleApp } from "./console-apps-CrT2E3YX.js";
++import { g as readSetupProject, u as selectConsole } from "./console-auth-Dk3RlU1p.js";
++import { a as hostRequired, f as readSetupLinks, l as readLinkHostOption, p as selectSetupLink } from "./link-ChjBp8yd.js";
  import { constants, existsSync, lstatSync, statSync } from "node:fs";
  import process from "node:process";
  import { basename, dirname, join, relative } from "pathe";
+@@ -184,7 +184,7 @@ function formatDeployConsole(output) {
+ function errorMessage(error) {
+ 	return error instanceof Error ? error.message : String(error);
+ }
+-// ../internal/dist/cloudflare-BMyyNwZd.js
++// ../internal/dist/cloudflare-VYoyKfLM.js
+ const placeholderId = /^(?:0+|0{8}-0{4}-[0-8]000-[089ab]000-0{12})$/;
+ /**
+ * Whether `value` is an all-zero id, such as `00000000000000000000000000000000` or
 @@ -242,7 +242,6 @@ async function wranglerVarNames(outputDir) {
  	const wrangler = await readWranglerConfig(outputDir, config);
  	return isRecord(wrangler.vars) ? Object.keys(wrangler.vars) : [];
@@ -513,28 +522,28 @@ index 1f834a3087e68ab0bb61d26ce67b0ce3599b7cb1..72d72cb4ff36a6b5a93cc5b7d4d37974
  function d1ResultNames(result) {
  	let value;
  	try {
-diff --git a/dist/envelope-BJQ7xPyX.js b/dist/envelope-DXB-0EcA.js
+diff --git a/dist/envelope-BJQ7xPyX.js b/dist/envelope-BiDP64hQ.js
 similarity index 98%
 rename from dist/envelope-BJQ7xPyX.js
-rename to dist/envelope-DXB-0EcA.js
-index 940d2027bf9396d46cc982bdd0fe5ae772a65289..eb6bd7efe8b3c33d6d6a1a02fc12e456ed7813b0 100644
+rename to dist/envelope-BiDP64hQ.js
+index 940d2027bf9396d46cc982bdd0fe5ae772a65289..88606920e4477ecaa10579f9d06ec47a4fc53d69 100644
 --- a/dist/envelope-BJQ7xPyX.js
-+++ b/dist/envelope-DXB-0EcA.js
++++ b/dist/envelope-BiDP64hQ.js
 @@ -1,4 +1,4 @@
 -import { d as cliErrorDiagnostics } from "./provision-9QsGgeiq.js";
-+import { d as cliErrorDiagnostics } from "./provision-D0ct9RDq.js";
++import { d as cliErrorDiagnostics } from "./provision-C8bm3cAj.js";
  import "node:module";
  import { formatRuntimeDiagnosticError } from "@vite-hub/runtime";
  // \0rolldown/runtime.js
 diff --git a/dist/index.js b/dist/index.js
-index 15ebbcb2e31e9f42c06b832b0046cf1797d820a3..d9f96d2ba552986ed1b6aaec26f3a25c81b151b6 100644
+index 15ebbcb2e31e9f42c06b832b0046cf1797d820a3..dc44b7a2772e320718673bf8a733b12d4662e8bc 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -1,5 +1,5 @@
 -import { A as getStableStdoutWrite, C as setupCommandNames, D as createCliDiscoveryNitroCloser, E as collectViteHubCliContribution, M as rethrowCliViteImportError, N as viteCliProjectConfig, O as createNuxtConfigImport, P as withStdoutOnStderr, S as reservedOperationNamespaces, T as appUrlError, _ as operationCliOptions, b as parseOperationInput, f as callOperation, g as operationCall, h as createOperationRegistry, j as isCliViteMissing, k as findViteHubDevServerUrl, m as collectOperationContributions, s as PROVISION_STATE_FILE, t as createProvisionNamespace, u as readProvisionStateSync, v as operationCliPath, w as resolveViteHubProjectRoot, x as operationInputJsonSchema, y as operationsOf } from "./provision-Fiosv3Un.js";
 -import { S as quoteSupportedInstallSpecifier, T as isRecordOrFunction, d as cliErrorDiagnostics, f as loadAllEnv, p as withViteStageEnvironment, w as isRecord } from "./provision-9QsGgeiq.js";
-+import { A as getStableStdoutWrite, C as setupCommandNames, D as createCliDiscoveryNitroCloser, E as collectViteHubCliContribution, M as rethrowCliViteImportError, N as viteCliProjectConfig, O as createNuxtConfigImport, P as withStdoutOnStderr, S as reservedOperationNamespaces, T as appUrlError, _ as operationCliOptions, b as parseOperationInput, f as callOperation, g as operationCall, h as createOperationRegistry, j as isCliViteMissing, k as findViteHubDevServerUrl, m as collectOperationContributions, s as PROVISION_STATE_FILE, t as createProvisionNamespace, u as readProvisionStateSync, v as operationCliPath, w as resolveViteHubProjectRoot, x as operationInputJsonSchema, y as operationsOf } from "./provision-CkzHaEdF.js";
-+import { S as quoteSupportedInstallSpecifier, T as isRecordOrFunction, d as cliErrorDiagnostics, f as loadAllEnv, p as withViteStageEnvironment, w as isRecord } from "./provision-D0ct9RDq.js";
++import { A as getStableStdoutWrite, C as setupCommandNames, D as createCliDiscoveryNitroCloser, E as collectViteHubCliContribution, M as rethrowCliViteImportError, N as viteCliProjectConfig, O as createNuxtConfigImport, P as withStdoutOnStderr, S as reservedOperationNamespaces, T as appUrlError, _ as operationCliOptions, b as parseOperationInput, f as callOperation, g as operationCall, h as createOperationRegistry, j as isCliViteMissing, k as findViteHubDevServerUrl, m as collectOperationContributions, s as PROVISION_STATE_FILE, t as createProvisionNamespace, u as readProvisionStateSync, v as operationCliPath, w as resolveViteHubProjectRoot, x as operationInputJsonSchema, y as operationsOf } from "./provision-Dqn2HVg_.js";
++import { S as quoteSupportedInstallSpecifier, T as isRecordOrFunction, d as cliErrorDiagnostics, f as loadAllEnv, p as withViteStageEnvironment, w as isRecord } from "./provision-C8bm3cAj.js";
  import { spawn } from "node:child_process";
  import { existsSync, readFileSync, statSync } from "node:fs";
  import process$1 from "node:process";
@@ -543,7 +552,7 @@ index 15ebbcb2e31e9f42c06b832b0046cf1797d820a3..d9f96d2ba552986ed1b6aaec26f3a25c
  	};
  	try {
 -		const [{ selectConsole }, { consoleClient }] = await Promise.all([import("./console-auth-cCodgT_T.js").then((n) => n.a), import("./console-apps-BQX-Np9Q.js").then((n) => n.o)]);
-+		const [{ selectConsole }, { consoleClient }] = await Promise.all([import("./console-auth-CWT41NZY.js").then((n) => n.a), import("./console-apps-653lBXj6.js").then((n) => n.o)]);
++		const [{ selectConsole }, { consoleClient }] = await Promise.all([import("./console-auth-Dk3RlU1p.js").then((n) => n.a), import("./console-apps-CrT2E3YX.js").then((n) => n.o)]);
  		const { credential } = await selectConsole(context, void 0, signal);
  		if (!credential) return;
  		const { body } = await consoleClient(context, credential, signal).request("/api/projects");
@@ -701,7 +710,7 @@ index 15ebbcb2e31e9f42c06b832b0046cf1797d820a3..d9f96d2ba552986ed1b6aaec26f3a25c
  			description: "Compare the env names of the last build with the names on the linked host. Exits with 1 when a required name is missing. Never reads values.",
  			name: "diff",
 -			run: async (args, context) => await (await import("./env-D_CN5DyX.js").then((n) => n.n)).runEnvCommand({
-+			run: async (args, context) => await (await import("./env-CQe15ccg.js").then((n) => n.n)).runEnvCommand({
++			run: async (args, context) => await (await import("./env-ArQlHA5w.js").then((n) => n.n)).runEnvCommand({
  				...hostEnvFeatures.features[0],
  				name: "diff"
  			}, args, context),
@@ -710,7 +719,7 @@ index 15ebbcb2e31e9f42c06b832b0046cf1797d820a3..d9f96d2ba552986ed1b6aaec26f3a25c
  			description: "Set the host variables of the build's env names from the shell and .env.<stage>, with the host CLI. Prints names, never values. Never deletes a host variable.",
  			name: "push",
 -			run: async (args, context) => await (await import("./env-D_CN5DyX.js").then((n) => n.n)).runEnvCommand({
-+			run: async (args, context) => await (await import("./env-CQe15ccg.js").then((n) => n.n)).runEnvCommand({
++			run: async (args, context) => await (await import("./env-ArQlHA5w.js").then((n) => n.n)).runEnvCommand({
  				...hostEnvFeatures.features[1],
  				name: "push"
  			}, args, context),
@@ -719,7 +728,7 @@ index 15ebbcb2e31e9f42c06b832b0046cf1797d820a3..d9f96d2ba552986ed1b6aaec26f3a25c
  			description: "Write the env values of a stage from a self-hosted Console to .env.<stage>. Needs `vitehub login` and the owner or admin role.",
  			name: "pull",
 -			run: async (args, context) => await (await import("./console-env-eXdVI6kw.js").then((n) => n.t)).envPullFeature.run(args, context),
-+			run: async (args, context) => await (await import("./console-env-BB65oQKi.js").then((n) => n.t)).envPullFeature.run(args, context),
++			run: async (args, context) => await (await import("./console-env-DcId9DUD.js").then((n) => n.t)).envPullFeature.run(args, context),
  			usage: "vitehub env pull --from console [--stage <name>] [--project <id>] [--console <url>] [--yes] [--json]"
  		}
  	],
@@ -727,7 +736,7 @@ index 15ebbcb2e31e9f42c06b832b0046cf1797d820a3..d9f96d2ba552986ed1b6aaec26f3a25c
  };
  async function loadSetupCommands() {
 -	return (await import("./commands-w7tEEJph.js").then((n) => n.t)).setupCommands;
-+	return (await import("./commands-DL9mNBjs.js").then((n) => n.t)).setupCommands;
++	return (await import("./commands-BDnnxzCR.js").then((n) => n.t)).setupCommands;
  }
  async function loadNuxtViteConfig(rootDir, command, mode) {
  	if (![
@@ -743,35 +752,135 @@ index 15ebbcb2e31e9f42c06b832b0046cf1797d820a3..d9f96d2ba552986ed1b6aaec26f3a25c
  	const spawn = options.spawn || defaultSpawn;
  	const stage = args[0] === "channels" && (args[1] === "sync" || args[1] === "history") || args[0] === "seed" ? readStageArg(args) : void 0;
  	const loadProject = (command, recordHelpInputs = false) => withStdoutOnStderr(async () => {
-diff --git a/dist/link-BRNWNqT9.js b/dist/link-B3NuFAyj.js
+diff --git a/dist/link-BRNWNqT9.js b/dist/link-ChjBp8yd.js
 similarity index 99%
 rename from dist/link-BRNWNqT9.js
-rename to dist/link-B3NuFAyj.js
-index ab4377f9115f85d05cf0484fe578d03602656682..1b984f6b35b1616d86415e4b8a54bea60e061420 100644
+rename to dist/link-ChjBp8yd.js
+index ab4377f9115f85d05cf0484fe578d03602656682..0523180f5a26082d65a816866afd304e1702fd29 100644
 --- a/dist/link-BRNWNqT9.js
-+++ b/dist/link-B3NuFAyj.js
++++ b/dist/link-ChjBp8yd.js
 @@ -1,7 +1,7 @@
 -import { f as createDeployRun, h as hostCliFailed, l as abortable, m as hostCli, t as hasVercelLogin } from "./vercel-B5CJLsT0.js";
 -import { s as setupStatus, u as hostFromNitroPreset } from "./status-gjvZVutV.js";
 -import { a as isProvisionRequestError, d as cliErrorDiagnostics, i as createVercelProvisionClient, l as resolveHostCredentials, n as createCloudflareProvisionClient, r as createNetlifyApiClient, t as createCloudflareApiClient, u as runHostCli, w as isRecord } from "./provision-9QsGgeiq.js";
 -import { c as __exportAll, i as setupFailure, r as setupExitCodes } from "./envelope-BJQ7xPyX.js";
-+import { f as createDeployRun, h as hostCliFailed, l as abortable, m as hostCli, t as hasVercelLogin } from "./vercel-ClYz5iI7.js";
-+import { s as setupStatus, u as hostFromNitroPreset } from "./status-HXNfm9mB.js";
-+import { a as isProvisionRequestError, d as cliErrorDiagnostics, i as createVercelProvisionClient, l as resolveHostCredentials, n as createCloudflareProvisionClient, r as createNetlifyApiClient, t as createCloudflareApiClient, u as runHostCli, w as isRecord } from "./provision-D0ct9RDq.js";
-+import { c as __exportAll, i as setupFailure, r as setupExitCodes } from "./envelope-DXB-0EcA.js";
++import { f as createDeployRun, h as hostCliFailed, l as abortable, m as hostCli, t as hasVercelLogin } from "./vercel-C6ZgirkA.js";
++import { s as setupStatus, u as hostFromNitroPreset } from "./status-CJP7lgEV.js";
++import { a as isProvisionRequestError, d as cliErrorDiagnostics, i as createVercelProvisionClient, l as resolveHostCredentials, n as createCloudflareProvisionClient, r as createNetlifyApiClient, t as createCloudflareApiClient, u as runHostCli, w as isRecord } from "./provision-C8bm3cAj.js";
++import { c as __exportAll, i as setupFailure, r as setupExitCodes } from "./envelope-BiDP64hQ.js";
  import { existsSync } from "node:fs";
  import { dirname, join } from "pathe";
  import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-diff --git a/dist/provision-Fiosv3Un.js b/dist/provision-CkzHaEdF.js
+diff --git a/dist/provision-9QsGgeiq.js b/dist/provision-C8bm3cAj.js
+similarity index 97%
+rename from dist/provision-9QsGgeiq.js
+rename to dist/provision-C8bm3cAj.js
+index bee6d6ff93ff19650212c677e01295de07c82e9a..47d6dd5e4bccdc09d379bced1fdc9b2321fe54aa 100644
+--- a/dist/provision-9QsGgeiq.js
++++ b/dist/provision-C8bm3cAj.js
+@@ -322,6 +322,7 @@ const featureIds = [
+ 	"comments",
+ 	"connections",
+ 	"console",
++	"daemon",
+ 	"database",
+ 	"email",
+ 	"env",
+@@ -398,14 +399,9 @@ const sourceExtensions = [
+ 	"cts",
+ 	"cjs"
+ ];
+-/** `<base>.<ext>` for each source extension. */
+ function sourceFiles(base) {
+ 	return sourceExtensions.map((extension) => `${base}.${extension}`);
+ }
+-/**
+-* A starter for Definitions in `dir`, one `<name>.ts` file each. With `suffix`, the owner also discovers the Vite
+-* form `src/<name>.<suffix>.ts`, and a Definition folder `<dir>/<name>/` when `folder` names its entry file.
+-*/
+ function starter(dir, template, options = {}) {
+ 	return {
+ 		conflicts: (name) => [
+@@ -559,6 +555,31 @@ export default defineAgent({
+ 		summary: "The Operations endpoint and MCP at `/_vitehub`, which the hosted Console at console.vitehub.dev and the CLI call.",
+ 		title: "Console"
+ 	}),
++	daemon: feature({
++		definition: starter("server/daemons", (name) => `import { setInterval } from "node:timers/promises"
++import { defineDaemon } from "vite-hub/daemon"
++
++export default defineDaemon({
++  async run({ signal }) {
++    for await (const _ of setInterval(60_000, undefined, { signal })) console.log("${name} is running")
++  },
++})
++`, { suffix: "daemon" }),
++		docs: "/docs/daemon",
++		enabledByDiscovery: ["daemons"],
++		hosts: {
++			cloudflare: unsupported("ViteHub does not write Daemon output for Cloudflare yet. The build fails with `DAEMON_HOST_NOT_YET`."),
++			deno: unsupported("The build fails with `DAEMON_HOST_UNSUPPORTED`."),
++			dev: native("process", "process", "The dev server runs each Daemon and restarts it when a file changes.", "single-host"),
++			netlify: unsupported("The build fails with `DAEMON_HOST_UNSUPPORTED`."),
++			node: native("process", "process", "A Nitro plugin runs each Daemon on one server. With a Default Database, servers share the Lease `daemon:<name>` in `vitehub_leases`, so one server runs it and another takes over within about 30 s. Without one, run one server. `DAEMONS=false` keeps a server from running Daemons."),
++			vercel: unsupported("ViteHub does not write Daemon output for Vercel yet. The build fails with `DAEMON_HOST_NOT_YET`.")
++		},
++		id: "daemon",
++		packages: ["@vite-hub/daemon"],
++		summary: "Long-running server processes in `server/daemons/`, such as a stream reader, that one server runs at a time.",
++		title: "Daemon"
++	}),
+ 	database: feature({
+ 		definition: {
+ 			conflicts: (name) => [
+@@ -884,10 +905,6 @@ const sandboxDriverPackages = {
+ 	cloudflare: "@cloudflare/sandbox",
+ 	vercel: "@vercel/sandbox"
+ };
+-/**
+-* The SDKs of the Vercel provider. Native Vercel Workflows also need `workflow` and `@workflow/builders`, but only
+-* `@vite-hub/workflow` knows when a Workflow is native, so it checks those two itself.
+-*/
+ const vercelProviderPackages = {
+ 	queue: ["@vercel/queue", "@vercel/functions"],
+ 	workflow: ["@vercel/functions"]
+@@ -1107,6 +1124,18 @@ const cliErrorDiagnostics = /*#__PURE__*/ defineDiagnostics({
+ 			fix: "Delete or move the files in `references`, then run the command again. Pass --force to turn the feature off and keep the files.",
+ 			why: ({ features, references }) => `The app still uses ${String(features)}:\n${String(references)}`
+ 		},
++		SETUP_INIT_TEMPLATE_DIR: {
++			fix: "Choose a new or empty folder for the template. To add ViteHub to the app that is there, run `vitehub init` without --template.",
++			why: ({ dir }) => `${String(dir)} is not empty. A template starts a new app, and ViteHub never overwrites a file.`
++		},
++		SETUP_INIT_TEMPLATE_DOWNLOAD_FAILED: {
++			fix: "Check the network connection, then run the command again. Nothing was written.",
++			why: ({ command, exitCode }) => `The template download \`${String(command)}\` exited with code ${String(exitCode)}.`
++		},
++		SETUP_INIT_TEMPLATE_MISSING: {
++			fix: ({ source }) => `Update the CLI with \`pnpm create vitehub@latest\` and run the command again. To download the newest template without the CLI, run \`pnpm dlx giget@latest ${String(source).replace(/#.*$/u, "")}\`. Nothing was written.`,
++			why: ({ template, version }) => `The ${String(template)} template is not in ViteHub v${String(version)}. Release v${String(version)} has no complete template with that name.`
++		},
+ 		SETUP_UNINSTALL_FAILED: {
+ 			fix: ({ configWritten }) => `Run the uninstall command by hand to see the error. ${configWritten === false ? "ViteHub kept the config unchanged; starter files may already be deleted. Plan the removal again after fixing the uninstall." : "ViteHub already changed the config and deleted the starter files."}`,
+ 			why: ({ command, exitCode }) => `\`${String(command)}\` exited with code ${String(exitCode)}.`
+@@ -1455,7 +1484,6 @@ async function runJson(context, command, args) {
+ 		return;
+ 	}
+ }
+-/** Resolve a project dependency before changing cwd, as package-manager invocations do. */
+ function localWrangler(cwd) {
+ 	if (!cwd) return;
+ 	const require = createRequire(join(resolve(cwd), "package.json"));
+diff --git a/dist/provision-Fiosv3Un.js b/dist/provision-Dqn2HVg_.js
 similarity index 99%
 rename from dist/provision-Fiosv3Un.js
-rename to dist/provision-CkzHaEdF.js
-index bcc6454c8820e1f0e2296152d8772c2d87cae54b..80bd7eba6d87f13dc43c666ae520256fcd820707 100644
+rename to dist/provision-Dqn2HVg_.js
+index bcc6454c8820e1f0e2296152d8772c2d87cae54b..c17064f9f9ae3796b4c3ebb5ee573474dfc1c2d5 100644
 --- a/dist/provision-Fiosv3Un.js
-+++ b/dist/provision-CkzHaEdF.js
++++ b/dist/provision-Dqn2HVg_.js
 @@ -1,4 +1,4 @@
 -import { E as internalErrorDiagnostics, T as isRecordOrFunction, c as resolveVercelProvisionConfig, l as resolveHostCredentials, o as planProvisionSteps, s as resolveCloudflareProvisionConfig, w as isRecord } from "./provision-9QsGgeiq.js";
-+import { E as internalErrorDiagnostics, T as isRecordOrFunction, c as resolveVercelProvisionConfig, l as resolveHostCredentials, o as planProvisionSteps, s as resolveCloudflareProvisionConfig, w as isRecord } from "./provision-D0ct9RDq.js";
++import { E as internalErrorDiagnostics, T as isRecordOrFunction, c as resolveVercelProvisionConfig, l as resolveHostCredentials, o as planProvisionSteps, s as resolveCloudflareProvisionConfig, w as isRecord } from "./provision-C8bm3cAj.js";
  import { createRequire } from "node:module";
  import { existsSync, readFileSync, statSync } from "node:fs";
  import { pathToFileURL } from "node:url";
@@ -805,7 +914,7 @@ index bcc6454c8820e1f0e2296152d8772c2d87cae54b..80bd7eba6d87f13dc43c666ae520256f
  	let link;
  	if (host === void 0) {
 -		const { resolveDefaultDeployTarget } = await import("./deploy-CqR6pJa-.js").then((n) => n.n);
-+		const { resolveDefaultDeployTarget } = await import("./deploy-CiYQOcUx.js").then((n) => n.n);
++		const { resolveDefaultDeployTarget } = await import("./deploy-BeQSwhx0.js").then((n) => n.n);
  		try {
  			const target = await resolveDefaultDeployTarget(resolveViteHubProjectRoot(context.rootDir), context.env, `vitehub provision ${command}`);
  			host = target.host;
@@ -814,7 +923,7 @@ index bcc6454c8820e1f0e2296152d8772c2d87cae54b..80bd7eba6d87f13dc43c666ae520256f
  		return { exitCode: 1 };
  	}
 -	if (parsed.host === "vercel") link = (await (await import("./link-BRNWNqT9.js").then((n) => n.c)).readSetupLinks(context.rootDir)).targets.find((target) => target.host === "vercel");
-+	if (parsed.host === "vercel") link = (await (await import("./link-B3NuFAyj.js").then((n) => n.c)).readSetupLinks(context.rootDir)).targets.find((target) => target.host === "vercel");
++	if (parsed.host === "vercel") link = (await (await import("./link-ChjBp8yd.js").then((n) => n.c)).readSetupLinks(context.rootDir)).targets.find((target) => target.host === "vercel");
  	return {
  		host,
  		...link ? { link } : {}
@@ -823,74 +932,23 @@ index bcc6454c8820e1f0e2296152d8772c2d87cae54b..80bd7eba6d87f13dc43c666ae520256f
  		...context.runHostCli ? { run: context.runHostCli } : {}
  	});
 -	const target = host === "vercel" ? await (await import("./vercel-B5CJLsT0.js").then((n) => n.c)).resolveVercelTarget(projectRoot, context.env, link) : link;
-+	const target = host === "vercel" ? await (await import("./vercel-ClYz5iI7.js").then((n) => n.c)).resolveVercelTarget(projectRoot, context.env, link) : link;
++	const target = host === "vercel" ? await (await import("./vercel-C6ZgirkA.js").then((n) => n.c)).resolveVercelTarget(projectRoot, context.env, link) : link;
  	return {
  		...context,
  		env: provisionHostEnv(context.env, credentials, target)
-diff --git a/dist/provision-9QsGgeiq.js b/dist/provision-D0ct9RDq.js
-similarity index 98%
-rename from dist/provision-9QsGgeiq.js
-rename to dist/provision-D0ct9RDq.js
-index bee6d6ff93ff19650212c677e01295de07c82e9a..94d82f45fed6ea55ea5bcd3b0d01ff30ef4d7f9e 100644
---- a/dist/provision-9QsGgeiq.js
-+++ b/dist/provision-D0ct9RDq.js
-@@ -398,14 +398,9 @@ const sourceExtensions = [
- 	"cts",
- 	"cjs"
- ];
--/** `<base>.<ext>` for each source extension. */
- function sourceFiles(base) {
- 	return sourceExtensions.map((extension) => `${base}.${extension}`);
- }
--/**
--* A starter for Definitions in `dir`, one `<name>.ts` file each. With `suffix`, the owner also discovers the Vite
--* form `src/<name>.<suffix>.ts`, and a Definition folder `<dir>/<name>/` when `folder` names its entry file.
--*/
- function starter(dir, template, options = {}) {
- 	return {
- 		conflicts: (name) => [
-@@ -884,10 +879,6 @@ const sandboxDriverPackages = {
- 	cloudflare: "@cloudflare/sandbox",
- 	vercel: "@vercel/sandbox"
- };
--/**
--* The SDKs of the Vercel provider. Native Vercel Workflows also need `workflow` and `@workflow/builders`, but only
--* `@vite-hub/workflow` knows when a Workflow is native, so it checks those two itself.
--*/
- const vercelProviderPackages = {
- 	queue: ["@vercel/queue", "@vercel/functions"],
- 	workflow: ["@vercel/functions"]
-@@ -1107,6 +1098,18 @@ const cliErrorDiagnostics = /*#__PURE__*/ defineDiagnostics({
- 			fix: "Delete or move the files in `references`, then run the command again. Pass --force to turn the feature off and keep the files.",
- 			why: ({ features, references }) => `The app still uses ${String(features)}:\n${String(references)}`
- 		},
-+		SETUP_INIT_TEMPLATE_DIR: {
-+			fix: "Choose a new or empty folder for the template. To add ViteHub to the app that is there, run `vitehub init` without --template.",
-+			why: ({ dir }) => `${String(dir)} is not empty. A template starts a new app, and ViteHub never overwrites a file.`
-+		},
-+		SETUP_INIT_TEMPLATE_DOWNLOAD_FAILED: {
-+			fix: "Check the network connection, then run the command again. Nothing was written.",
-+			why: ({ command, exitCode }) => `The template download \`${String(command)}\` exited with code ${String(exitCode)}.`
-+		},
-+		SETUP_INIT_TEMPLATE_MISSING: {
-+			fix: ({ source }) => `Update the CLI with \`pnpm create vitehub@latest\` and run the command again. To download the newest template without the CLI, run \`pnpm dlx giget@latest ${String(source).replace(/#.*$/u, "")}\`. Nothing was written.`,
-+			why: ({ template, version }) => `The ${String(template)} template is not in ViteHub v${String(version)}. Release v${String(version)} has no complete template with that name.`
-+		},
- 		SETUP_UNINSTALL_FAILED: {
- 			fix: ({ configWritten }) => `Run the uninstall command by hand to see the error. ${configWritten === false ? "ViteHub kept the config unchanged; starter files may already be deleted. Plan the removal again after fixing the uninstall." : "ViteHub already changed the config and deleted the starter files."}`,
- 			why: ({ command, exitCode }) => `\`${String(command)}\` exited with code ${String(exitCode)}.`
-@@ -1455,7 +1458,6 @@ async function runJson(context, command, args) {
- 		return;
- 	}
- }
--/** Resolve a project dependency before changing cwd, as package-manager invocations do. */
- function localWrangler(cwd) {
- 	if (!cwd) return;
- 	const require = createRequire(join(resolve(cwd), "package.json"));
 diff --git a/dist/setup/index.d.ts b/dist/setup/index.d.ts
-index cef8a654417872b4b2e85bb244cc111f933598ad..d5269c796207c06a17257f440b5ea21c067b7cb1 100644
+index cef8a654417872b4b2e85bb244cc111f933598ad..77be74fd32c4f814a463b51948f9c484b6c0d938 100644
 --- a/dist/setup/index.d.ts
 +++ b/dist/setup/index.d.ts
+@@ -45,7 +45,7 @@ type DeploymentService = "blob" | "browser" | "queue" | "rateLimit" | "realtime"
+  * The feature keys of `vitehub({...})`. `vitehub add <feature>` and `vitehub status` read this list before the owner
+  * package of a feature is installed, so the catalog is plain data with no owner imports.
+  */
+-declare const featureIds: readonly ["agent", "auth", "blob", "browser", "cache", "channels", "comments", "connections", "console", "database", "email", "env", "i18n", "kv", "mcp", "observability", "queue", "rateLimit", "realtime", "sandboxTask", "schedule", "workflow", "workspace"];
++declare const featureIds: readonly ["agent", "auth", "blob", "browser", "cache", "channels", "comments", "connections", "console", "daemon", "database", "email", "env", "i18n", "kv", "mcp", "observability", "queue", "rateLimit", "realtime", "sandboxTask", "schedule", "workflow", "workspace"];
+ type FeatureId = (typeof featureIds)[number];
+ /** `dev` stores default Node development support. Use `featureSupport()` with the configured host for development lookups. */
+ declare const featureHosts: readonly ["dev", "cloudflare", "vercel", "netlify", "deno", "node"];
 @@ -705,6 +705,9 @@ export declare function readSetupLive(root: string, link: SetupLink | undefined,
    offline: boolean;
    signal?: AbortSignal;
@@ -911,7 +969,7 @@ index cef8a654417872b4b2e85bb244cc111f933598ad..d5269c796207c06a17257f440b5ea21c
    nuxtNightly: boolean;
    pm?: SetupPackageManager;
 diff --git a/dist/setup/index.js b/dist/setup/index.js
-index cc2d9e8ebb5e0af2c26fb9effc54c1408b745893..27f2ffec1b894c7fa8a2008fc18302dae56bb10c 100644
+index cc2d9e8ebb5e0af2c26fb9effc54c1408b745893..a58bab86501748d8611afb36ef90f8a119c500f1 100644
 --- a/dist/setup/index.js
 +++ b/dist/setup/index.js
 @@ -1,10 +1,10 @@
@@ -922,41 +980,41 @@ index cc2d9e8ebb5e0af2c26fb9effc54c1408b745893..27f2ffec1b894c7fa8a2008fc18302da
 -import { d as readSetupLinkStatus, f as readSetupLinks, m as unlinkSetupProject, p as selectSetupLink, s as linkSetupProject, t as SETUP_LINK_FILE, u as readSetupLinkState } from "../link-BRNWNqT9.js";
 -import { c as shellQuote, s as setupStatus } from "../status-gjvZVutV.js";
 -import { d as cliErrorDiagnostics, w as isRecord } from "../provision-9QsGgeiq.js";
-+import { _ as applySetupAdd, a as updateCommand, c as planSetupRemove, d as initCommandDefinition, f as initPackages, g as addCommand, h as setupCatalog, i as readUpdateArgs, l as readRemoveArgs, m as readInitArgs, n as setupCommands, o as updateInstallArgs, p as nuxiPackage, r as planSetupUpdate, s as applySetupRemove, u as removeCommand, v as planSetupAdd, y as readAddArgs } from "../commands-DL9mNBjs.js";
-+import { c as logoutCommand, d as whoamiCommand, g as readSetupProject, i as consoleUrlVariable, l as readConsoleCredential, n as consoleOrigin, o as defaultConsoleUrl, r as consoleTokenVariable, s as loginCommand, t as consoleCredentialsFile } from "../console-auth-CWT41NZY.js";
-+import { a as deploymentsCommand, i as STATUS_HOST_TIMEOUT_MS, r as readDeployArgs, s as readSetupLive, t as deployCommand } from "../deploy-CiYQOcUx.js";
-+import { i as setupFailure, o as writeSetupError, r as setupExitCodes } from "../envelope-DXB-0EcA.js";
-+import { d as readSetupLinkStatus, f as readSetupLinks, m as unlinkSetupProject, p as selectSetupLink, s as linkSetupProject, t as SETUP_LINK_FILE, u as readSetupLinkState } from "../link-B3NuFAyj.js";
-+import { c as shellQuote, s as setupStatus } from "../status-HXNfm9mB.js";
-+import { d as cliErrorDiagnostics, w as isRecord } from "../provision-D0ct9RDq.js";
++import { _ as applySetupAdd, a as updateCommand, c as planSetupRemove, d as initCommandDefinition, f as initPackages, g as addCommand, h as setupCatalog, i as readUpdateArgs, l as readRemoveArgs, m as readInitArgs, n as setupCommands, o as updateInstallArgs, p as nuxiPackage, r as planSetupUpdate, s as applySetupRemove, u as removeCommand, v as planSetupAdd, y as readAddArgs } from "../commands-BDnnxzCR.js";
++import { c as logoutCommand, d as whoamiCommand, g as readSetupProject, i as consoleUrlVariable, l as readConsoleCredential, n as consoleOrigin, o as defaultConsoleUrl, r as consoleTokenVariable, s as loginCommand, t as consoleCredentialsFile } from "../console-auth-Dk3RlU1p.js";
++import { a as deploymentsCommand, i as STATUS_HOST_TIMEOUT_MS, r as readDeployArgs, s as readSetupLive, t as deployCommand } from "../deploy-BeQSwhx0.js";
++import { i as setupFailure, o as writeSetupError, r as setupExitCodes } from "../envelope-BiDP64hQ.js";
++import { d as readSetupLinkStatus, f as readSetupLinks, m as unlinkSetupProject, p as selectSetupLink, s as linkSetupProject, t as SETUP_LINK_FILE, u as readSetupLinkState } from "../link-ChjBp8yd.js";
++import { c as shellQuote, s as setupStatus } from "../status-CJP7lgEV.js";
++import { d as cliErrorDiagnostics, w as isRecord } from "../provision-C8bm3cAj.js";
  import { join } from "pathe";
  import { readFile } from "node:fs/promises";
  import { createHash, randomUUID } from "node:crypto";
-diff --git a/dist/status-gjvZVutV.js b/dist/status-HXNfm9mB.js
+diff --git a/dist/status-gjvZVutV.js b/dist/status-CJP7lgEV.js
 similarity index 99%
 rename from dist/status-gjvZVutV.js
-rename to dist/status-HXNfm9mB.js
-index 8858983f714cb28179bc4f1d29a6c1cb1d55fced..0de578132428087da952c05191c2293f113f9174 100644
+rename to dist/status-CJP7lgEV.js
+index 8858983f714cb28179bc4f1d29a6c1cb1d55fced..391fd798eb4c14091f47a38c83b4c621766041e5 100644
 --- a/dist/status-gjvZVutV.js
-+++ b/dist/status-HXNfm9mB.js
++++ b/dist/status-CJP7lgEV.js
 @@ -1,4 +1,4 @@
 -import { E as internalErrorDiagnostics, _ as featureSupport, b as impliedFeatures, g as featurePackages, h as featureIds, v as features, w as isRecord, x as installSpecifier, y as formatInstallArgument } from "./provision-9QsGgeiq.js";
-+import { E as internalErrorDiagnostics, _ as featureSupport, b as impliedFeatures, g as featurePackages, h as featureIds, v as features, w as isRecord, x as installSpecifier, y as formatInstallArgument } from "./provision-D0ct9RDq.js";
++import { E as internalErrorDiagnostics, _ as featureSupport, b as impliedFeatures, g as featurePackages, h as featureIds, v as features, w as isRecord, x as installSpecifier, y as formatInstallArgument } from "./provision-C8bm3cAj.js";
  import { existsSync, readdirSync, statSync } from "node:fs";
  import { join, relative, resolve } from "pathe";
  import "node:fs/promises";
-diff --git a/dist/vercel-B5CJLsT0.js b/dist/vercel-ClYz5iI7.js
+diff --git a/dist/vercel-B5CJLsT0.js b/dist/vercel-C6ZgirkA.js
 similarity index 99%
 rename from dist/vercel-B5CJLsT0.js
-rename to dist/vercel-ClYz5iI7.js
-index 341f8df2bb91089f4ab1cac245e11e3a3c1ff32b..92a82ee80d4862f0a7f2931629772e23d54b8ef6 100644
+rename to dist/vercel-C6ZgirkA.js
+index 341f8df2bb91089f4ab1cac245e11e3a3c1ff32b..88ad72e1b71f911d788a9c4713920a53dab736e6 100644
 --- a/dist/vercel-B5CJLsT0.js
-+++ b/dist/vercel-ClYz5iI7.js
++++ b/dist/vercel-C6ZgirkA.js
 @@ -1,5 +1,5 @@
 -import { d as cliErrorDiagnostics, i as createVercelProvisionClient, w as isRecord } from "./provision-9QsGgeiq.js";
 -import { c as __exportAll, i as setupFailure, r as setupExitCodes } from "./envelope-BJQ7xPyX.js";
-+import { d as cliErrorDiagnostics, i as createVercelProvisionClient, w as isRecord } from "./provision-D0ct9RDq.js";
-+import { c as __exportAll, i as setupFailure, r as setupExitCodes } from "./envelope-DXB-0EcA.js";
++import { d as cliErrorDiagnostics, i as createVercelProvisionClient, w as isRecord } from "./provision-C8bm3cAj.js";
++import { c as __exportAll, i as setupFailure, r as setupExitCodes } from "./envelope-BiDP64hQ.js";
  import { spawn } from "node:child_process";
  import { existsSync, readFileSync } from "node:fs";
  import process from "node:process";
