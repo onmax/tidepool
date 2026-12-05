@@ -10,17 +10,19 @@ minimumReleaseAgeExclude:
   - h3@2.0.8
   - vite-hub
   - '@vite-hub/*'
-# The vendored Daemon tarball asks for runtime 0.9.0. The app runs the patched 0.8.0 line.
+blockExoticSubdeps: false
+# Every vite-hub package comes from one pkg.pr.new build of the combined branch. See PINS.md.
 overrides:
-  '@vite-hub/runtime': 0.8.0
-patchedDependencies:
-  '@vite-hub/blob@0.8.0': patches/@vite-hub__blob@0.8.0.patch
-  '@vite-hub/cli@0.8.0': patches/@vite-hub__cli@0.8.0.patch
-  '@vite-hub/database@0.8.0': patches/@vite-hub__database@0.8.0.patch
-  '@vite-hub/env@0.8.0': patches/@vite-hub__env@0.8.0.patch
-  '@vite-hub/queue@0.8.0': patches/@vite-hub__queue@0.8.0.patch
-  '@vite-hub/rate-limit@0.8.0': patches/@vite-hub__rate-limit@0.8.0.patch
-  '@vite-hub/runtime@0.8.0': patches/@vite-hub__runtime@0.8.0.patch
-  '@vite-hub/schedule@0.8.0': patches/@vite-hub__schedule@0.8.0.patch
-  '@vite-hub/source@0.8.0': patches/@vite-hub__source@0.8.0.patch
-  vite-hub@0.8.0: patches/vite-hub@0.8.0.patch
+  'vite-hub': https://pkg.pr.new/vite-hub/vitehub/vite-hub@a5fee15
+  '@vite-hub/blob': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/blob@a5fee15
+  '@vite-hub/bundle': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/bundle@a5fee15
+  '@vite-hub/cli': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/cli@a5fee15
+  '@vite-hub/daemon': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/daemon@a5fee15
+  '@vite-hub/database': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/database@a5fee15
+  '@vite-hub/env': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/env@a5fee15
+  '@vite-hub/queue': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/queue@a5fee15
+  '@vite-hub/rate-limit': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/rate-limit@a5fee15
+  '@vite-hub/runtime': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/runtime@a5fee15
+  '@vite-hub/schedule': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/schedule@a5fee15
+  '@vite-hub/source': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/source@a5fee15
+  '@vite-hub/web-container': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/web-container@a5fee15
