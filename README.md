@@ -26,7 +26,7 @@ curl localhost:3000/api/hits
 | --- | --- |
 | `server/queues/` | `detect`, `capture`, `notify`, `reply`. Each is a thin `defineQueue` over a handler in `server/lib/pipeline/`. |
 | `server/schedules/` | `tranco`, `nuxt-versions`, `outbox`. |
-| `server/databases/default/` | The Database and its SQL migrations. |
+| `server/databases/default.ts` | The Postgres Database. Its SQL migrations are in `server/databases/default/migrations/`. |
 | `server/operations/` | `vitehub scans status`, `stats`, `rescan`, `probe`. |
 | `server/lib/` | Pipeline, store, detection, Jetstream, batcher. |
 | `server/daemons/` | `firehose`, the Jetstream reader. The cursor lives in `meta.jetstream_cursor` and is mirrored to the Daemon state. |
