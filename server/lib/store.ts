@@ -359,68 +359,6 @@ export async function recordSiteCategory(domain: string, category: SiteCategory)
   await getDb().query('UPDATE scans SET site_category = $1 WHERE domain = $2', [category, domain])
 }
 
-export async function recordScan(
-  row: Omit<ScanRow, 'scanned_at'> & { scanned_at?: number },
-): Promise<void> {
-  await getDb().query(`
-    INSERT INTO scans (domain, scanned_at, is_nuxt, nuxt_version, confidence, signals, final_url, title, og_image, redirected_to, error, screenshot_key, og_image_key, nsfw_label, nsfw_score, nsfw_categories, nsfw_classified_at, outcome, block_signal, http_status, hosting_platform, hosting_cdn, alt_text, capture_quality, site_category, vision_model)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
-    ON CONFLICT (domain) DO UPDATE SET
-      scanned_at = excluded.scanned_at,
-      is_nuxt = excluded.is_nuxt,
-      nuxt_version = excluded.nuxt_version,
-      confidence = excluded.confidence,
-      signals = excluded.signals,
-      final_url = excluded.final_url,
-      title = excluded.title,
-      og_image = excluded.og_image,
-      redirected_to = excluded.redirected_to,
-      error = excluded.error,
-      screenshot_key = excluded.screenshot_key,
-      og_image_key = excluded.og_image_key,
-      nsfw_label = excluded.nsfw_label,
-      nsfw_score = excluded.nsfw_score,
-      nsfw_categories = excluded.nsfw_categories,
-      nsfw_classified_at = excluded.nsfw_classified_at,
-      outcome = excluded.outcome,
-      block_signal = excluded.block_signal,
-      http_status = excluded.http_status,
-      hosting_platform = excluded.hosting_platform,
-      hosting_cdn = excluded.hosting_cdn,
-      alt_text = excluded.alt_text,
-      capture_quality = excluded.capture_quality,
-      site_category = excluded.site_category,
-      vision_model = excluded.vision_model
-  `, [
-    row.domain,
-    row.scanned_at ?? Date.now(),
-    row.is_nuxt,
-    row.nuxt_version,
-    row.confidence,
-    row.signals,
-    row.final_url,
-    row.title,
-    row.og_image,
-    row.redirected_to,
-    row.error,
-    row.screenshot_key,
-    row.og_image_key,
-    row.nsfw_label,
-    row.nsfw_score,
-    row.nsfw_categories,
-    row.nsfw_classified_at,
-    row.outcome,
-    row.block_signal,
-    row.http_status,
-    row.hosting_platform,
-    row.hosting_cdn,
-    row.alt_text,
-    row.capture_quality,
-    row.site_category,
-    row.vision_model,
-  ])
-}
-
 export interface VersionCheckRow {
   id: number
   checked_at: number
@@ -495,25 +433,6 @@ export interface ObservationRow {
   observations: number
 }
 
-/** Every state interval in chronological order, for a single-pass history derivation. */
-export async function listObservations(): Promise<ObservationRow[]> {
-  return getDb().query<ObservationRow>(`
-    SELECT domain, checked_at, is_nuxt, nuxt_version, outcome, observations FROM version_checks
-    WHERE domain IN (${EVER_NUXT})
-    ORDER BY checked_at ASC, domain ASC
-  `)
-}
-
-/** Domains whose state has been observed as Nuxt at some point, in either table. Only
- *  these can appear in a snapshot or produce a churn event, so the derivation loads no
- *  more than this. Rows for never-Nuxt domains still earn their keep: they're what makes
- *  a later adoption distinguishable from a first sighting. */
-const EVER_NUXT = `
-  SELECT domain FROM version_checks WHERE is_nuxt = 1
-  UNION
-  SELECT domain FROM scans WHERE is_nuxt = 1
-`
-
 /**
  * Seeds the log from `scans`, using each row's `scanned_at` as the observation time, so
  * the curve starts with the history we already have instead of from empty. Runs as one
@@ -537,29 +456,6 @@ export async function bootstrapObservations(): Promise<number> {
     SELECT COUNT(*)::int AS inserted FROM inserted
   `)
   return row?.inserted ?? 0
-}
-
-export async function countPendingBootstrap(): Promise<number> {
-  const row = await getDb().one<{ c: number }>(`
-    SELECT COUNT(*) AS c FROM scans s
-    WHERE redirected_to IS NULL
-      AND NOT EXISTS (SELECT 1 FROM version_checks v WHERE v.domain = s.domain)
-  `)
-  return row?.c ?? 0
-}
-
-/** The would-be bootstrap rows, restricted to domains that can affect the derivation.
- *  Lets --dry-run report the real shape of the history without writing anything. */
-export async function listPendingBootstrapObservations(): Promise<ObservationRow[]> {
-  return getDb().query<ObservationRow>(`
-    SELECT domain, scanned_at AS checked_at, is_nuxt, nuxt_version,
-           CASE WHEN outcome IN ('blocked', 'error') THEN outcome ELSE 'ok' END AS outcome,
-           1 AS observations
-    FROM scans s
-    WHERE redirected_to IS NULL
-      AND NOT EXISTS (SELECT 1 FROM version_checks v WHERE v.domain = s.domain)
-      AND s.domain IN (${EVER_NUXT})
-  `)
 }
 
 export interface SnapshotRow { taken_at: number, label: string, count: number }
@@ -609,37 +505,6 @@ export async function listRecentEvents(kinds: string[], limit: number): Promise<
     SELECT domain, at, kind, from_version, to_version FROM domain_events
     WHERE kind IN (${placeholders}) ORDER BY at DESC LIMIT $${kinds.length + 1}
   `, [...kinds, limit])
-}
-
-export interface RefreshCandidate {
-  domain: string
-  is_nuxt: number
-  nuxt_version: string | null
-  confidence: number
-  signals: string
-  outcome: string
-}
-
-/**
- * Domains eligible for a detection-only refresh. Redirect pointer rows are excluded:
- * their detection lives under the destination domain. `nuxtOnly` (the default sweep)
- * restricts to confirmed hits; `blockedOnly` targets rows whose last scan hit a wall;
- * `erroredOnly` targets rows whose last scan failed outright, which is where blocks
- * recorded before block detection existed will be hiding.
- */
-export async function listRefreshCandidates(opts: { nuxtOnly: boolean, blockedOnly: boolean, erroredOnly: boolean }): Promise<RefreshCandidate[]> {
-  const where = opts.blockedOnly && opts.erroredOnly
-    ? `outcome IN ('blocked', 'error')`
-    : opts.blockedOnly
-      ? `outcome = 'blocked'`
-      : opts.erroredOnly
-        ? `outcome = 'error'`
-        : opts.nuxtOnly ? 'is_nuxt = 1' : '1 = 1'
-  return getDb().query<RefreshCandidate>(`
-    SELECT domain, is_nuxt, nuxt_version, confidence, signals, outcome FROM scans
-    WHERE redirected_to IS NULL AND ${where}
-    ORDER BY domain
-  `)
 }
 
 /** A row for `(domain, channel)` exists in any state: claimed, posted, or both. */

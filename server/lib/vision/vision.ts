@@ -87,8 +87,6 @@ export interface LegacyNsfw {
   categories: { model: string }
 }
 
-export const DEFAULT_VISION_MODEL = 'google/gemini-3.5-flash-lite'
-
 const REQUEST_TIMEOUT_MS = 20_000
 const MAX_ALT_TEXT_LENGTH = 300
 
@@ -144,25 +142,6 @@ category: the kind of site. Judge it from the domain, the page text and the imag
 - other: nothing above fits, the page has no usable content (an error, parked, blank or bot-check page with no informative page text), or the page is an adult site rated "nsfw"
 
 altText: one plain sentence of at most 300 characters describing what is visible, suitable for an image alt attribute. No markdown, no surrounding quotes. Describe the layout and the key visible elements rather than repeating long marketing copy. Start with the content itself: never open with "Screenshot of", "Open Graph image for", "A web page showing" or similar. For a "nsfw" or "suggestive" result keep the sentence neutral and non-graphic: say what the site is, for example "Landing page of an adult video site", without describing bodies or acts.`
-
-/**
- * Classifies a screenshot or og:image. Returns null when no usable classification could
- * be produced (network failure, timeout, provider error, output that fails validation),
- * and a refusal mapping when the provider blocked the image on safety grounds.
- */
-export async function analyseImage(
-  bytes: Uint8Array,
-  mediaType: string,
-  context: VisionContext,
-): Promise<VisionResult | null> {
-  const analysis = await analyseImageDetailed(
-    process.env.VISION_MODEL || DEFAULT_VISION_MODEL,
-    bytes,
-    mediaType,
-    context,
-  )
-  return analysis.result
-}
 
 export async function analyseImageDetailed(
   model: LanguageModel,
