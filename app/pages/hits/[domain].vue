@@ -27,9 +27,6 @@ useHead({
 
 const CHANNEL_ORDER: Record<string, number> = { discord: 0, bluesky: 1 }
 const CHANNEL_LABELS: Record<string, string> = { discord: 'Discord', bluesky: 'Bluesky' }
-function channelLabel(channel: string): string {
-  return CHANNEL_LABELS[channel] ?? channel
-}
 const sortedNotifications = computed(() => {
   const list = data.value?.notifications ?? []
   return [...list].sort((a, b) => (CHANNEL_ORDER[a.channel] ?? 99) - (CHANNEL_ORDER[b.channel] ?? 99))
@@ -126,7 +123,7 @@ const backTo = computed<RouteLocationRaw>(() => {
       </p>
       <ul v-if="data.notifications.length" class="notifications">
         <li v-for="n in sortedNotifications" :key="n.channel">
-          posted to <strong :class="`channel-${n.channel}`">{{ channelLabel(n.channel) }}</strong>{{ ' ' }}<NuxtTime :datetime="n.postedAt" relative />
+          posted to <strong :class="`channel-${n.channel}`">{{ CHANNEL_LABELS[n.channel] ?? n.channel }}</strong>{{ ' ' }}<NuxtTime :datetime="n.postedAt" relative />
         </li>
       </ul>
     </div>

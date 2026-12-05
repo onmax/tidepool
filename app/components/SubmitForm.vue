@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { RouteLocationRaw } from 'vue-router'
 import type { SubmitResult } from '#shared/api'
 
 const url = ref('')
@@ -7,15 +6,10 @@ const submitting = ref(false)
 const result = ref<SubmitResult | null>(null)
 const errorMessage = ref<string | null>(null)
 
-/** Accept a bare domain (`example.com`) as well as a full URL. */
-function normalizeInput(raw: string): string {
-  const trimmed = raw.trim()
-  if (!trimmed) return ''
-  return /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
-}
-
 async function onSubmit(): Promise<void> {
-  const normalized = normalizeInput(url.value)
+  // Accept a bare domain (`example.com`) as well as a full URL.
+  const trimmed = url.value.trim()
+  const normalized = trimmed && !/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? `https://${trimmed}` : trimmed
   if (!normalized) {
     errorMessage.value = 'enter a domain or url first'
     return
@@ -39,10 +33,6 @@ async function onSubmit(): Promise<void> {
   }
 }
 
-function detailLink(domain: string): RouteLocationRaw {
-  return { name: 'hits-detail', params: { domain } }
-}
-
 const STATUS_COPY: Record<NonNullable<SubmitResult['status']>, string> = {
   'queued': 'queued for scanning. Check back in a minute or two.',
   'recently-scanned': 'already scanned recently.',
@@ -60,7 +50,7 @@ const STATUS_COPY: Record<NonNullable<SubmitResult['status']>, string> = {
     <div v-if="result && result.domain && result.status" class="status status-ok" role="status">
       <strong>{{ result.domain }}</strong>
       {{ STATUS_COPY[result.status] }}
-      <NuxtLink v-if="result.status === 'recently-scanned'" :to="detailLink(result.domain)">
+      <NuxtLink v-if="result.status === 'recently-scanned'" :to="{ name: 'hits-detail', params: { domain: result.domain } }">
         see what we know
       </NuxtLink>
     </div>

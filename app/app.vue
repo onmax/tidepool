@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { RouteLocationNormalizedLoadedGeneric, RouteLocationRaw } from 'vue-router'
-
-const pageKey = (route: RouteLocationNormalizedLoadedGeneric) => String(route.name ?? route.path)
+import type { RouteLocationRaw } from 'vue-router'
 
 const home: RouteLocationRaw = { name: 'index' }
 const hitsList: RouteLocationRaw = { name: 'hits-list', params: {} }
@@ -44,7 +42,7 @@ router.afterEach((to, from) => {
       <ImageModePicker />
     </header>
     <main id="main" ref="mainRef" tabindex="-1">
-      <NuxtPage :page-key="pageKey" />
+      <NuxtPage :page-key="route => String(route.name ?? route.path)" />
     </main>
     <footer>
       <span class="tagline">watches public sites and notes which ones are built in nuxt.</span>

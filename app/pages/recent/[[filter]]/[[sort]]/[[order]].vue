@@ -71,10 +71,6 @@ function recentPath(filter: FilterSlug, s: Sort, o: Order): RouteLocationRaw {
   return { name: 'recent', params: { filter, sort: s, order: o } }
 }
 
-function filterPath(slug: FilterSlug): RouteLocationRaw {
-  return recentPath(slug, sort.value, order.value)
-}
-
 function sortPath(key: Sort): RouteLocationRaw {
   const nextOrder: Order = sort.value === key && order.value === 'desc' ? 'asc' : 'desc'
   return recentPath(filterSlug.value, key, nextOrder)
@@ -109,7 +105,7 @@ function ariaSortValue(key: Sort): 'ascending' | 'descending' | 'none' {
       <NuxtLink
         v-for="opt in FILTER_OPTIONS"
         :key="opt.value"
-        :to="filterPath(opt.slug)"
+        :to="recentPath(opt.slug, sort, order)"
         :class="['filter-link', { active: activeFilter.value === opt.value }]"
         :aria-current="activeFilter.value === opt.value ? 'true' : undefined"
       >{{ opt.label }}</NuxtLink>

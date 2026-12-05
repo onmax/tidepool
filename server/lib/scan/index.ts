@@ -126,24 +126,6 @@ export interface DetectionOutcome {
   error: string | null
 }
 
-function emptyDetectionOutcome(domain: string, error: string | null): DetectionOutcome {
-  return {
-    domain,
-    detection: { isNuxt: false, confidence: 0, nuxtVersion: null, signals: [] },
-    outcome: 'error',
-    blockSignal: null,
-    httpStatus: null,
-    hostingPlatform: null,
-    hostingCdn: null,
-    finalUrl: null,
-    title: null,
-    description: null,
-    ogImage: null,
-    redirectedTo: null,
-    error,
-  }
-}
-
 /**
  * Detection half of a scan: HTML fetch + regex, Nuxt-specific endpoint probes, entry-
  * chunk JS grep. Returns enough state for the caller to persist the detection row and
@@ -164,7 +146,21 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
     html = await scanHtml(url)
   }
   catch (err) {
-    return emptyDetectionOutcome(domain, (err as Error).message)
+    return {
+      domain,
+      detection: { isNuxt: false, confidence: 0, nuxtVersion: null, signals: [] },
+      outcome: 'error',
+      blockSignal: null,
+      httpStatus: null,
+      hostingPlatform: null,
+      hostingCdn: null,
+      finalUrl: null,
+      title: null,
+      description: null,
+      ogImage: null,
+      redirectedTo: null,
+      error: (err as Error).message,
+    }
   }
 
   // If the fetch followed a redirect to a different registrable domain (e.g. a URL
