@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://tidepool:tidepool@db:5432/tidepool
+      ACCESS_TOKEN: ${ACCESS_TOKEN:?set ACCESS_TOKEN}
+      MAX_DETECTS_PER_HOUR: ${MAX_DETECTS_PER_HOUR:-60}
+      MAX_VISION_PER_DAY: ${MAX_VISION_PER_DAY:-50}
+      FIREHOSE_ENABLED: ${FIREHOSE_ENABLED:-0}
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tidepool
+      POSTGRES_PASSWORD: tidepool
+      POSTGRES_DB: tidepool
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'tidepool']
+      interval: 5s
+      retries: 10
+volumes:
+  db:

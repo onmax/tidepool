@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import { fmtNumber } from '~/composables/format'
+
+definePageMeta({ name: 'index' })
+
+useHead({ title: 'Overview — tidepool' })
+
+const { data, pending } = await useFetch('/api/stats', {
+  lazy: true,
+})
+
+const unverifiedCount = computed(() =>
+  (data.value?.versions ?? [])
+    .filter(v => v.bucket === 'off-registry' || v.bucket === 'unknown')
+    .reduce((sum, v) => sum + v.count, 0),
+)
+</script>
+
+<template>
+  <div v-if="pending && !data" aria-hidden="true">
+    <h1>overview</h1>
+    <div class="grid">
+      <div v-for="n in 4" :key="n" class="card">
+        <div class="big"><SkeletonBlock class="skeleton-text" width="4rem" /></div>
+        <div class="label"><SkeletonBlock class="skeleton-text" width="8rem" /></div>
+      </div>
+    </div>
+    <p class="sr-only" role="status" aria-live="polite">loading overview…</p>
+  </div>
+  <div v-else-if="data">
+    <h1>overview</h1>
+
+    <div class="grid">
+      <div class="card">
+        <div class="big">{{ fmtNumber(data.stats.nuxtHits) }}</div>
+        <div class="label">nuxt sites confirmed</div>
+      </div>
+      <div class="card">
+        <div class="big">{{ fmtNumber(data.stats.scans) }}</div>
+        <div class="label">domains scanned</div>
+      </div>
+      <div class="card">
+        <div class="big">{{ fmtNumber(data.stats.domains) }}</div>
+        <div class="label">domains observed</div>
+      </div>
+      <div class="card">
+        <div class="big">{{ fmtNumber(data.stats.notifications) }}</div>
+        <div class="label">notifications posted</div>
+      </div>
+    </div>
+
+    <p class="muted small">
+      last scan <NuxtTime :datetime="data.stats.lastScanAt" relative /> &middot;
+      {{ fmtNumber(data.stats.pendingScan) }} seen but never scanned &middot;
+      {{ fmtNumber(data.stats.errors) }} scans errored &middot;
+      {{ fmtNumber(data.stats.blocked) }} blocked by bot walls
+    </p>
+
+    <SubmitForm />
+
+    <h2 id="versions-heading">versions detected</h2>
+    <VersionChart :versions="data.versions" aria-labelledby="versions-heading" />
+    <p v-if="unverifiedCount > 0" class="muted small versions-footnote">
+      plus {{ fmtNumber(unverifiedCount) }} other sites with versions we couldn't verify
+      against <a href="https://www.npmjs.com/package/nuxt" target="_blank" rel="noopener">npmjs.com<span class="sr-only"> (opens in a new tab)</span></a>,
+      or sites where we couldn't detect a version at all.
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.card { padding: 1rem; border: 1px solid var(--border); border-radius: 4px; }
+/* Skeleton bars sit inside the real `.big`/`.label` wrappers, so a card keeps its exact
+   height (`1lh` per line + the label's margin) and the swap causes no shift. */
+.skeleton-text { height: 1lh; }
+.big { font-size: 1.8rem; color: var(--accent); }
+.label { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+.small { font-size: 0.85rem; }
+
+.versions-footnote { margin: 0.5rem 0 0; }
+</style>

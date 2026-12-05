@@ -1,0 +1,53 @@
+{
+  "name": "tidepool",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24.15"
+  },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "node .output/server/index.mjs",
+    "test": "node --test 'server/lib/**/*.test.ts'",
+    "test:types": "nuxt typecheck",
+    "db:migrate": "vitehub database migrate",
+    "patch:vitehub": "scripts/vitehub-patch.sh"
+  },
+  "dependencies": {
+    "@atproto/api": "^0.32.0",
+    "@nuxt/image": "^2.2.0",
+    "@vite-hub/blob": "0.8.0",
+    "@vite-hub/database": "0.8.0",
+    "@vite-hub/queue": "0.8.0",
+    "@vite-hub/rate-limit": "0.8.0",
+    "@vite-hub/schedule": "0.8.0",
+    "ai": "^7.1.0",
+    "consola": "^3.4.0",
+    "defu": "^6.1.7",
+    "drizzle-kit": "1.0.0-rc.6",
+    "drizzle-orm": "1.0.0-rc.6",
+    "fflate": "^0.8.3",
+    "h3": "^2.0.8",
+    "nitro": "^3.0.261103-rc",
+    "nuxt": "npm:nuxt-nightly@5.0.0-2612020132-5616c73",
+    "pg": "^8.23.1",
+    "postgres": "^3.4.0",
+    "sharp": "^0.35.6",
+    "tldts": "^7.0.0",
+    "valibot": "^1.5.0",
+    "vite-hub": "0.8.0",
+    "vue": "^3.5.0",
+    "vue-router": "^5.0.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@types/node": "26.6.11",
+    "@types/pg": "^8.23.1",
+    "typescript": "6.0.3",
+    "vue-tsc": "3.3.14"
+  }
+}

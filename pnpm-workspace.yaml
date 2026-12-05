@@ -1,0 +1,12 @@
+allowBuilds:
+  '@parcel/watcher': true
+  core-js: false
+  esbuild: true
+  sharp: true
+minimumReleaseAgeExclude:
+  - '@atproto/api@0.20.6'
+  - nuxt-nightly@5.0.0-2612020132-5616c73
+  - '@nuxt/*-nightly'
+  - h3@2.0.8
+  - vite-hub
+  - '@vite-hub/*'
