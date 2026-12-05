@@ -1,0 +1,1374 @@
+diff --git a/dist/byte-range-Dxy3zmtk.js b/dist/byte-range-O03QgzEv.js
+similarity index 97%
+rename from dist/byte-range-Dxy3zmtk.js
+rename to dist/byte-range-O03QgzEv.js
+index e0a29f4f069c1bc99ab5d9a5307d1a434298222e..95298c17b17131e87794ec7b6e59d8533e9bd70e 100644
+--- a/dist/byte-range-Dxy3zmtk.js
++++ b/dist/byte-range-O03QgzEv.js
+@@ -1,4 +1,4 @@
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
+ import { blobHttpError } from "./errors.js";
+ // src/internal/pathname.ts
+ const controlCharacters = /[\u0000-\u001F\u007F]/;
+diff --git a/dist/cli.js b/dist/cli.js
+index 6a9f82ce8c910891eb87bf4e2b81df611519aa4f..172afd06de1dffc842f71cb34afdd2dda5820c55 100644
+--- a/dist/cli.js
++++ b/dist/cli.js
+@@ -1,7 +1,7 @@
+-import { A as askOnTerminal, F as readViteHubDevTargetOption, L as writeCliFailure, M as parseCliPositiveInteger, N as readCliOptionValue, f as table, j as listSeedFiles, n as callOperationFromCli } from "./operations-ga11_A-q.js";
++import { A as askOnTerminal, F as readViteHubDevTargetOption, L as writeCliFailure, M as parseCliPositiveInteger, N as readCliOptionValue, f as table, j as listSeedFiles, n as callOperationFromCli } from "./operations-C-Fl1QTu.js";
+ import { t as blobDevMaximumUploadBytes } from "./results-Ci5uz66f.js";
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
+-import { n as sanitizeMediaRecord } from "./records-xyxOSPa7.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
++import { n as sanitizeMediaRecord } from "./records-DVl2aNg6.js";
+ import { randomUUID } from "node:crypto";
+ import { readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+ import { join, resolve } from "node:path";
+@@ -182,7 +182,6 @@ function parseArgs(command, args) {
+ 	if (command.name === "get" && parsed.json && !parsed.output) throw blobErrorDiagnostics.BLOB_R0029({ message: "--json needs --output, because stdout carries the file bytes otherwise." });
+ 	return parsed;
+ }
+-/** Reads the upload file. The size check runs before the read, so a large file is not loaded. */
+ async function readUpload(path) {
+ 	let info;
+ 	try {
+@@ -409,7 +408,6 @@ function writeResult(result, context) {
+ 		}
+ 	}
+ }
+-/** Writes the downloaded file to `--output` through a temporary file, or its bytes to stdout. */
+ async function writeDownload(file, parsed, context) {
+ 	const bytes = Uint8Array.from(atob(file.data), (character) => character.charCodeAt(0));
+ 	if (!parsed.output) {
+@@ -519,13 +517,7 @@ async function runBlobCli(args, context, options = {}) {
+ 	}
+ 	return await runBlobCommand(command, rest, context, options);
+ }
+-/** The folder of the Blob seed files, relative to the project root. */
+ const blobSeedDir = "server/seed/blob";
+-/**
+-* Uploads each file in `server/seed/blob/` to the default Blob store with `blob put`. The pathname is the path in the
+-* folder, so `server/seed/blob/video/intro.mp4` is the blob `video/intro.mp4`. The store sets the content type from the
+-* extension.
+-*/
+ async function runBlobSeed(seed, context, options) {
+ 	const dir = resolve(options.projectRoot?.() ?? context.rootDir, blobSeedDir);
+ 	const files = await listSeedFiles(dir);
+diff --git a/dist/client.d.ts b/dist/client.d.ts
+index e59c6c58ba7d092e6a96d01cbdb8e4c97a9c36a6..9310a3200b3a2e427bbc3ab671b4b35f44bf2167 100644
+--- a/dist/client.d.ts
++++ b/dist/client.d.ts
+@@ -1,4 +1,4 @@
+-import { D as BlobObject } from "./types-xFQXmLJk.js";
++import { D as BlobObject } from "./types-DutZ1YJ_.js";
+ import { t as detectContentType } from "./content-type-DLW5Eon5.js";
+ /** A `BlobObject` after JSON serialization: `uploadedAt` is an ISO string. */
+ export type SerializedBlobObject = Omit<BlobObject, "uploadedAt"> & {
+diff --git a/dist/client.js b/dist/client.js
+index a02bb97f691ed678fe44166bd6cde6b9295606cc..2a9ca7d21b2742a4e82aec3b0202c993a563b04b 100644
+--- a/dist/client.js
++++ b/dist/client.js
+@@ -121,10 +121,6 @@ async function uploadFiles(apiBase, input, options = {}) {
+ 	};
+ 	return await readJson(options.onProgress ? await sendWithProgress(apiBase, init, options.onProgress) : await (options.fetch ?? globalThis.fetch)(apiBase, init), parseSerializedBlobObjectArray);
+ }
+-/**
+-* Upload each file in three requests: `sign` asks the route for a signed `PUT`, the `PUT` sends the file to storage,
+-* and `complete` asks the route to check the stored file. The files go one after the other.
+-*/
+ async function uploadDirect(apiBase, files, options) {
+ 	const request = options.fetch ?? globalThis.fetch;
+ 	const step = (body) => request(apiBase, {
+diff --git a/dist/cloudflare-native-BQ8k4Dg-.js b/dist/cloudflare-native-k7AOBy9q.js
+similarity index 97%
+rename from dist/cloudflare-native-BQ8k4Dg-.js
+rename to dist/cloudflare-native-k7AOBy9q.js
+index e334daf25fabbab4e5e8cb8787dc9ad66139a178..761c5fe824936a23c7f85d9baed14938067a64fa 100644
+--- a/dist/cloudflare-native-BQ8k4Dg-.js
++++ b/dist/cloudflare-native-k7AOBy9q.js
+@@ -1,8 +1,8 @@
+ import { t as downloadDisposition } from "./active-content-Bo39hJ2m.js";
+-import { n as assertValidPathname, t as byteRangeBounds } from "./byte-range-Dxy3zmtk.js";
+-import { S as getActiveCloudflareEnv, t as blobRuntimeEnv, v as getActiveCloudflareBinding } from "./state-DegZX3zx.js";
+-import { h as trimmed, i as isMaskedBlobRuntimeValue, m as readEnv, o as readBlobSecretEnv } from "./config-DgUBbn5_.js";
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
++import { n as assertValidPathname, t as byteRangeBounds } from "./byte-range-O03QgzEv.js";
++import { S as getActiveCloudflareEnv, t as blobRuntimeEnv, v as getActiveCloudflareBinding } from "./state-BadjZtFR.js";
++import { h as trimmed, i as isMaskedBlobRuntimeValue, m as readEnv, o as readBlobSecretEnv } from "./config-meU6MF9y.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
+ import { t as bareETag } from "./etag-v3riAcLZ.js";
+ import { t as isBlob } from "./is-blob-4hsXL6gu.js";
+ import { n as toProviderListCursor, r as unconsumedListCursor, t as fromProviderListCursor } from "./provider-list-cursor-DCBjykSi.js";
+diff --git a/dist/config-DgUBbn5_.js b/dist/config-meU6MF9y.js
+similarity index 93%
+rename from dist/config-DgUBbn5_.js
+rename to dist/config-meU6MF9y.js
+index 5e5110cf4fe9d6a4d131a1f7a52b5bd7c9c0a3b5..f1e7d59e6f78fc6dd4209122a395a81f62263874 100644
+--- a/dist/config-DgUBbn5_.js
++++ b/dist/config-meU6MF9y.js
+@@ -1,5 +1,5 @@
+ import { n as isRecord } from "./object-DRSmpe04.js";
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
+ import "./served.js";
+ import { basename, normalize, resolve } from "pathe";
+ import { defu } from "defu";
+@@ -193,11 +193,6 @@ const S3_COMPATIBLE_OPTIONS = (prefix) => ({
+ 		secretAccessKey: `${prefix}_SECRET_ACCESS_KEY`
+ 	}
+ });
+-/**
+-* The string options of each driver. ViteHub writes the resolved config into the server bundle, so it writes only the
+-* options in `options`. Every other string option, also one that the driver types do not have, is a credential. Its
+-* value must come from an env variable.
+-*/
+ const BLOB_DRIVER_OPTIONS = {
+ 	azure: {
+ 		options: [
+@@ -263,13 +258,11 @@ const BLOB_DRIVER_OPTIONS = {
+ 		secrets: { token: "BLOB_READ_WRITE_TOKEN" }
+ 	}
+ };
+-/** Options that ViteHub sets itself and that hold no credential. */
+ const RESOLVED_STORE_OPTIONS = /* @__PURE__ */ new Set([
+ 	"driver",
+ 	"localFallback",
+ 	"secretEnv"
+ ]);
+-/** The R2 HTTP credentials. The binding does not use them, so the R2 driver reads them only when it needs them. */
+ const LAZY_R2_SECRETS = /* @__PURE__ */ new Set(["accessKeyId", "secretAccessKey"]);
+ function withOptionPath(target, [key, ...rest], value) {
+ 	if (!key) return target;
+@@ -279,7 +272,6 @@ function withOptionPath(target, [key, ...rest], value) {
+ 		[key]: rest.length ? withOptionPath(isRecord(current) ? current : {}, rest, value) : value
+ 	};
+ }
+-/** The string and array options of a store, by option path. ViteHub cannot hide a value in an array, so an array is a credential that fails. */
+ function readStringOptions(value, prefix = "") {
+ 	return Object.entries(value).flatMap(([key, option]) => {
+ 		if (!prefix && RESOLVED_STORE_OPTIONS.has(key)) return [];
+@@ -288,18 +280,12 @@ function readStringOptions(value, prefix = "") {
+ 		return typeof option === "string" || Array.isArray(option) ? [[path, option]] : [];
+ 	});
+ }
+-/** A URL with a user name, password, or query, such as an Azure endpoint with a SAS token, holds a credential. */
+ function isCredentialUrl(value) {
+ 	if (!URL.canParse(value)) return false;
+ 	const url = new URL(value);
+ 	return Boolean(url.username || url.password || url.search);
+ }
+ const listFormat = new Intl.ListFormat("en", { type: "conjunction" });
+-/**
+-* Replaces each credential option with the mask and records the env variable that holds its value at build time, so
+-* the generated output has no secret. The value must be in exactly one env variable: a literal value fails with
+-* `BLOB_C0019`, and a value in more than one variable fails with `BLOB_C0020`.
+-*/
+ function hideConfiguredSecrets(store, env, path) {
+ 	const { options, secrets } = BLOB_DRIVER_OPTIONS[store.driver];
+ 	const secretEnv = {};
+@@ -392,10 +378,6 @@ function resolveCloudflareStore(config = {}, env = process.env) {
+ 		driver: "cloudflare"
+ 	});
+ }
+-/**
+-* Vercel Blob sets access on each object, and a public object has a public provider URL. So a store is private unless
+-* its config sets `access: "public"` or an `access: "public"` serve route serves it.
+-*/
+ function resolveVercelAccess(config, served, path) {
+ 	if (config.access === "public" && served?.authorize) throw blobErrorDiagnostics.BLOB_C0022({ message: `\`${path}.access\` is "public", but \`blob.serve\` requires \`authorize: true\` for this store. Anyone could read its objects from their public Vercel Blob URLs.` });
+ 	return config.access ?? served?.access ?? "private";
+@@ -434,12 +416,10 @@ function resolveMinioStore(config = {}, env = process.env) {
+ 		secretAccessKey: resolveBuildRuntimeValue(config.secretAccessKey, env, ...MINIO_SECRET_KEY_ENV)
+ 	};
+ }
+-/** The NuxtHub names for an S3 bucket. ViteHub infers an `s3` store when the build has the key, the secret, and the bucket. */
+ const NUXTHUB_S3_SECRET_ENV = {
+ 	"credentials.accessKeyId": "S3_ACCESS_KEY_ID",
+ 	"credentials.secretAccessKey": "S3_SECRET_ACCESS_KEY"
+ };
+-/** An `s3` store from NuxtHub's `S3_*` variables. The credentials stay in env: the build output has only their names. */
+ function resolveS3EnvStore(env) {
+ 	const bucket = readEnv(env, "S3_BUCKET");
+ 	if (!bucket || !readEnv(env, "S3_ACCESS_KEY_ID") || !readEnv(env, "S3_SECRET_ACCESS_KEY")) return;
+@@ -461,7 +441,6 @@ function resolveS3EnvStore(env) {
+ function hasS3BlobEnv(env) {
+ 	return resolveS3EnvStore(env) !== void 0;
+ }
+-/** NuxtHub's `s3` driver took the credentials at the top level. ViteHub's takes them in `credentials`. */
+ function assertS3CredentialsShape(store, path) {
+ 	for (const option of [
+ 		"accessKeyId",
+@@ -582,7 +561,6 @@ function assertKnownBlobStoreKeys(store, driver, path, extra = [], inferredKeys
+ 	});
+ }
+ const moduleOptions = ["images", "serve"];
+-/** Driver names that ViteHub renamed to the host name. `npx @vite-hub/codemods driver-key` moves them. */
+ const renamedBlobDrivers = /* @__PURE__ */ new Map([["cloudflare-r2", "cloudflare"], ["vercel-blob", "vercel"]]);
+ function normalizeServeHeaders(value) {
+ 	if (value === void 0) return;
+@@ -687,7 +665,6 @@ function createResolvedConfig(env, configuredStore, configuredStores, serve, ima
+ 		...shared
+ 	};
+ }
+-/** One store config from options that also carry module-level `serve` and `images`. */
+ function withoutModuleOptions(store) {
+ 	const copy = { ...store };
+ 	Reflect.deleteProperty(copy, "serve");
+@@ -705,13 +682,6 @@ function readRemote(value, path) {
+ 	if (value === void 0 || value === true || value === false) return value;
+ 	throw blobErrorDiagnostics.BLOB_C0017({ message: `\`${path}\` must be true or false. Received ${JSON.stringify(value)}.` });
+ }
+-/**
+-* Applies the `vite dev` switch between the local `fs` store and a hosted store. A Vercel Blob or S3 store that env or the
+-* host preset picks becomes the local `fs` store unless it sets `remote: true`. An R2 store keeps a dev runner's R2
+-* binding, which is a local emulation, and uses `fs` on the Node runner without one, also with an explicit `driver`.
+-* Netlify Blobs keeps the local sandbox of `netlify dev`. Another explicit `driver` is
+-* used as configured. Builds ignore `remote`.
+-*/
+ function applyDevelopmentMode(resolved, options) {
+ 	const { remote: _remote, ...local } = resolved;
+ 	if (local.driver === "fs") {
+diff --git a/dist/config.d.ts b/dist/config.d.ts
+index fdb1b98bcfd84198fd99b83f7892c11ca1368cf0..bd74a74d19880e3d442d4409bd2d0f6d924c760b 100644
+--- a/dist/config.d.ts
++++ b/dist/config.d.ts
+@@ -1,4 +1,4 @@
+-import { at as ResolvedVercelBlobStoreConfig, et as ResolvedBlobModuleOptions, it as ResolvedMinioBlobStoreConfig, k as BlobOptions, tt as ResolvedBlobStoreConfig } from "./types-xFQXmLJk.js";
++import { at as ResolvedVercelBlobStoreConfig, et as ResolvedBlobModuleOptions, it as ResolvedMinioBlobStoreConfig, k as BlobOptions, tt as ResolvedBlobStoreConfig } from "./types-DutZ1YJ_.js";
+ import { t as DEFAULT_BLOB_SERVE_ROUTE } from "./served-D6G8vB7y.js";
+ export interface BlobResolutionInput {
+   /** True for `vite dev`, where a store's `remote` switch applies. */
+diff --git a/dist/config.js b/dist/config.js
+index 28481dc5baa8bb26311c33577589da018fcd7a16..c26824954a22ce3c3d0ad24dc5cd919ddf8e4541 100644
+--- a/dist/config.js
++++ b/dist/config.js
+@@ -1,3 +1,3 @@
+-import { a as normalizeBlobOptions, c as resolveRuntimeMinioBlobStore, i as isMaskedBlobRuntimeValue, l as resolveRuntimeVercelBlobStore, n as hasS3BlobEnv, o as readBlobSecretEnv, r as hasVercelBlobEnv, s as resolveRuntimeBlobSecrets, t as MASKED_BLOB_RUNTIME_VALUE, u as warnVercelBlobFallback } from "./config-DgUBbn5_.js";
++import { a as normalizeBlobOptions, c as resolveRuntimeMinioBlobStore, i as isMaskedBlobRuntimeValue, l as resolveRuntimeVercelBlobStore, n as hasS3BlobEnv, o as readBlobSecretEnv, r as hasVercelBlobEnv, s as resolveRuntimeBlobSecrets, t as MASKED_BLOB_RUNTIME_VALUE, u as warnVercelBlobFallback } from "./config-meU6MF9y.js";
+ import { DEFAULT_BLOB_SERVE_ROUTE } from "./served.js";
+ export { DEFAULT_BLOB_SERVE_ROUTE, MASKED_BLOB_RUNTIME_VALUE, hasS3BlobEnv, hasVercelBlobEnv, isMaskedBlobRuntimeValue, normalizeBlobOptions, readBlobSecretEnv, resolveRuntimeBlobSecrets, resolveRuntimeMinioBlobStore, resolveRuntimeVercelBlobStore, warnVercelBlobFallback };
+diff --git a/dist/dev-peer-D0vOxmrD.js b/dist/dev-peer-CpFxuBAP.js
+similarity index 84%
+rename from dist/dev-peer-D0vOxmrD.js
+rename to dist/dev-peer-CpFxuBAP.js
+index 662cbe44b60491b6274ba70dac56ce5e41c970bf..a8f6c945b807b67da632f2e959258b29f0b718df 100644
+--- a/dist/dev-peer-D0vOxmrD.js
++++ b/dist/dev-peer-CpFxuBAP.js
+@@ -1,24 +1,4 @@
+ // ../internal/src/dev-peer.ts
+-/**
+-* Proof that a development request came from this machine, for dev servers that run the app behind a proxy.
+-*
+-* Nitro 3 runs the app in a worker behind an env-runner proxy. The worker never sees the client's address
+-* (https://github.com/unjs/env-runner/issues/113):
+-* over a Unix socket it sees none, and over TCP it sees the proxy on `127.0.0.1`. The proxy forwards a client
+-* `x-forwarded-for` as is. The front process sees the real socket, so its Nitro dev handler removes any client copy
+-* of {@link viteHubDevPeerHeader} and, for a loopback socket only, adds an HMAC over the method, the path, a
+-* timestamp, and a nonce. The key is random for each process and reaches the worker only through its environment
+-* ({@link viteHubDevPeerKeyEnv}), never through a header. The worker takes the key out of its environment, so the
+-* processes that the app starts do not inherit it.
+-*
+-* A tunnel or a reverse proxy on this machine, such as `cloudflared`, `ngrok`, `tailscale serve`, or Caddy, connects
+-* from a loopback socket too. Such a request is not from this machine, so the front process signs no request that
+-* names another host or carries a forwarding header ({@link isViteHubForwardedRequest}). A forwarder that copies raw
+-* TCP bytes, such as `ssh -R`, sends no such sign. Only sign-in protects a dev server behind one.
+-*
+-* The worker calls {@link verifyViteHubDevPeer}. Each piece of evidence is valid once, for one method and path, for a
+-* short time. This module uses Web Crypto and no Node import, so the check also runs in Worker runtimes.
+-*/
+ /** The request header that carries the evidence from the front process to the worker. */
+ const viteHubDevPeerHeader = "x-vitehub-dev-peer";
+ /** The environment variable that carries the per-process key from the front process to the worker. */
+@@ -190,10 +170,6 @@ function isViteHubLoopbackHost(host) {
+ 	}
+ 	return name === "localhost" || name.endsWith(".localhost") || name === "[::1]" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(name);
+ }
+-/**
+-* Remove a client copy of the evidence. Returns the request to sign when it came from a loopback socket, names this
+-* machine in `Host`, and carries no forwarding header.
+-*/
+ function takeSignableRequest(node) {
+ 	delete node.headers[viteHubDevPeerHeader];
+ 	if (!isViteHubLoopbackAddress(node.socket?.remoteAddress) || !node.method || !node.url?.startsWith("/")) return;
+diff --git a/dist/dist-CTOlMJbr.js b/dist/dist-DIOhiydY.js
+similarity index 99%
+rename from dist/dist-CTOlMJbr.js
+rename to dist/dist-DIOhiydY.js
+index 8054e529a72901193c7c323e6916b34e70fc6e40..c039bfcda08a4df7fb6e36b5b97fae22dfe01ca3 100644
+--- a/dist/dist-CTOlMJbr.js
++++ b/dist/dist-DIOhiydY.js
+@@ -1,5 +1,5 @@
+ import { r as __toESM, t as __commonJSMin } from "./rolldown-runtime-DegdyBIC.js";
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
+ // ../../node_modules/.pnpm/is-node-process@1.2.0/node_modules/is-node-process/lib/index.mjs
+ function isNodeProcess() {
+ 	if (typeof navigator !== "undefined" && navigator.product === "ReactNative") return true;
+@@ -310,7 +310,7 @@ var import_get_vercel_oidc_token_with_refresh = (/* @__PURE__ */ __commonJSMin((
+ 			err = error;
+ 		}
+ 		try {
+-			const [{ getTokenPayload, isExpired }, { refreshToken }] = await Promise.all([await import("./token-util-DQBgSZSY.js").then((m) => /* @__PURE__ */ __toESM(m.default)), await import("./token-fsH8_ufH.js").then((m) => /* @__PURE__ */ __toESM(m.default))]);
++			const [{ getTokenPayload, isExpired }, { refreshToken }] = await Promise.all([await import("./token-util-BoMX_RuH.js").then((m) => /* @__PURE__ */ __toESM(m.default)), await import("./token-CIm7RZPo.js").then((m) => /* @__PURE__ */ __toESM(m.default))]);
+ 			if (!token || isExpired(getTokenPayload(token), options?.expirationBufferMs)) {
+ 				await refreshToken(options);
+ 				token = (0, import_get_vercel_oidc_token_sync.getVercelOidcTokenSync)();
+diff --git a/dist/drivers/azure.d.ts b/dist/drivers/azure.d.ts
+index d0260ae855f483f115aac4ebe0075c578e4ba103..1d548d97a3dd35c2df59b52195bcb88b808dfade 100644
+--- a/dist/drivers/azure.d.ts
++++ b/dist/drivers/azure.d.ts
+@@ -1,2 +1,2 @@
+-import { l as BlobDriverAdapter, t as AzureBlobStoreConfig } from "../types-xFQXmLJk.js";
++import { l as BlobDriverAdapter, t as AzureBlobStoreConfig } from "../types-DutZ1YJ_.js";
+ export declare function createDriver(options: AzureBlobStoreConfig): BlobDriverAdapter<AzureBlobStoreConfig>;
+\ No newline at end of file
+diff --git a/dist/drivers/azure.js b/dist/drivers/azure.js
+index f041bc8475e71900a6e17eb9eb742c04c91340bc..03ce3a69029825d4c36bea3726ed5cd6e283edc3 100644
+--- a/dist/drivers/azure.js
++++ b/dist/drivers/azure.js
+@@ -1,6 +1,6 @@
+-import { t as importOptionalPeer } from "../optional-peer-B7CL5S3s.js";
++import { t as importOptionalPeer } from "../optional-peer-ChaBCE-1.js";
+ import { r as getFilesSdkPeerInstall } from "../files-sdk-peers-PSLRCnkq.js";
+-import { t as createFilesSdkDriver } from "../files-sdk-CBblZMgg.js";
++import { t as createFilesSdkDriver } from "../files-sdk-SAQr626D.js";
+ // src/drivers/azure.ts
+ function createDriver(options) {
+ 	return createFilesSdkDriver(options, async (options) => (await importOptionalPeer(() => import("../azure-CjTWARJM.js"), "files-sdk/azure", options.driver, getFilesSdkPeerInstall(options.driver))).azure(options));
+diff --git a/dist/drivers/cloudflare-native.d.ts b/dist/drivers/cloudflare-native.d.ts
+index 63aa8c2f150854020353ebc6666efbefbe71bda2..e48efe0c5351c297a9aa6763f3e98310f512057a 100644
+--- a/dist/drivers/cloudflare-native.d.ts
++++ b/dist/drivers/cloudflare-native.d.ts
+@@ -1,4 +1,4 @@
+-import { A as BlobPutBody, T as BlobMultipartPart, l as BlobDriverAdapter, nt as ResolvedCloudflareR2BlobStoreConfig, rt as ResolvedFsBlobStoreConfig, u as BlobDriverByteRange } from "../types-xFQXmLJk.js";
++import { A as BlobPutBody, T as BlobMultipartPart, l as BlobDriverAdapter, nt as ResolvedCloudflareR2BlobStoreConfig, rt as ResolvedFsBlobStoreConfig, u as BlobDriverByteRange } from "../types-DutZ1YJ_.js";
+ interface R2ObjectLike {
+   arrayBuffer?: () => Promise<ArrayBuffer>;
+   body?: ReadableStream;
+@@ -52,7 +52,6 @@ interface R2BucketLike {
+     truncated?: boolean;
+   }>;
+   put(key: string, value: BlobPutBody, options?: R2PutOptionsLike): Promise<R2ObjectLike>;
+-  /** R2 writes nothing and returns `null` when the condition does not hold. */
+   put(key: string, value: BlobPutBody, options: R2PutOptionsLike & {
+     onlyIf: R2PutCondition;
+   }): Promise<R2ObjectLike | null>;
+diff --git a/dist/drivers/cloudflare-native.js b/dist/drivers/cloudflare-native.js
+index 51e6dcfc545284b05d36fb5205c1ca58fe20038a..db6c0d6c6b237c495b81cbbb76154951d42f529e 100644
+--- a/dist/drivers/cloudflare-native.js
++++ b/dist/drivers/cloudflare-native.js
+@@ -1 +1 @@
+-export { t as createDriver, n as getCloudflareDevFallback, r as getOptionalBucket } from "../cloudflare-native-BQ8k4Dg-.js";
++export { t as createDriver, n as getCloudflareDevFallback, r as getOptionalBucket } from "../cloudflare-native-k7AOBy9q.js";
+diff --git a/dist/drivers/cloudflare.d.ts b/dist/drivers/cloudflare.d.ts
+index f0d9bb6709bbb1698f20c3ad559c8cdd4873a920..c42a83a25577c3f5093d4546faabf808b2fbc8e7 100644
+--- a/dist/drivers/cloudflare.d.ts
++++ b/dist/drivers/cloudflare.d.ts
+@@ -1,2 +1,2 @@
+-import { l as BlobDriverAdapter, nt as ResolvedCloudflareR2BlobStoreConfig } from "../types-xFQXmLJk.js";
++import { l as BlobDriverAdapter, nt as ResolvedCloudflareR2BlobStoreConfig } from "../types-DutZ1YJ_.js";
+ export declare function createDriver(options: ResolvedCloudflareR2BlobStoreConfig): BlobDriverAdapter<ResolvedCloudflareR2BlobStoreConfig>;
+\ No newline at end of file
+diff --git a/dist/drivers/cloudflare.js b/dist/drivers/cloudflare.js
+index 23c86294a4691c0a5a7fc6d266727952588cb549..b9eadfa39fbb4d7ae1d63184ef97d0305112bee5 100644
+--- a/dist/drivers/cloudflare.js
++++ b/dist/drivers/cloudflare.js
+@@ -1,9 +1,9 @@
+-import { t as byteRangeBounds } from "../byte-range-Dxy3zmtk.js";
++import { t as byteRangeBounds } from "../byte-range-O03QgzEv.js";
+ import { t as downloadDisposition } from "../active-content-Bo39hJ2m.js";
+-import { t as importOptionalPeer } from "../optional-peer-B7CL5S3s.js";
+-import { a as r2S3Endpoint, i as r2Credential, o as runtimeValue, r as getOptionalBucket, t as createDriver$1 } from "../cloudflare-native-BQ8k4Dg-.js";
+-import { t as createFilesSdkDriver } from "../files-sdk-CBblZMgg.js";
+-import { t as blobErrorDiagnostics } from "../error-diagnostics-CvIOmVGQ.js";
++import { t as importOptionalPeer } from "../optional-peer-ChaBCE-1.js";
++import { a as r2S3Endpoint, i as r2Credential, o as runtimeValue, r as getOptionalBucket, t as createDriver$1 } from "../cloudflare-native-k7AOBy9q.js";
++import { t as createFilesSdkDriver } from "../files-sdk-SAQr626D.js";
++import { t as blobErrorDiagnostics } from "../error-diagnostics-mrHJtLXp.js";
+ // src/drivers/cloudflare.ts
+ const s3PeerInstall = "@aws-sdk/client-s3 @aws-sdk/lib-storage @aws-sdk/s3-presigned-post @aws-sdk/s3-request-presigner";
+ function createHttpDriver(options) {
+diff --git a/dist/drivers/fs.d.ts b/dist/drivers/fs.d.ts
+index b0415a9b856e5424e2e041f98d78eb106086d6b5..fce7ac7413bc6b3b28cfb75561abcadc601d65b4 100644
+--- a/dist/drivers/fs.d.ts
++++ b/dist/drivers/fs.d.ts
+@@ -1,2 +1,2 @@
+-import { l as BlobDriverAdapter, rt as ResolvedFsBlobStoreConfig } from "../types-xFQXmLJk.js";
++import { l as BlobDriverAdapter, rt as ResolvedFsBlobStoreConfig } from "../types-DutZ1YJ_.js";
+ export declare function createDriver(options: ResolvedFsBlobStoreConfig): BlobDriverAdapter<ResolvedFsBlobStoreConfig>;
+\ No newline at end of file
+diff --git a/dist/drivers/fs.js b/dist/drivers/fs.js
+index 79386b4d39af288743e548153b9ff033ca233000..db3e2a19a25be356df54d9a5c35c5e032424acd1 100644
+--- a/dist/drivers/fs.js
++++ b/dist/drivers/fs.js
+@@ -1,8 +1,8 @@
+ import { t as logFailure } from "../request-log-DllKQXj7.js";
+-import { n as blobErrors, t as blobErrorDiagnostics } from "../error-diagnostics-CvIOmVGQ.js";
++import { n as blobErrors, t as blobErrorDiagnostics } from "../error-diagnostics-mrHJtLXp.js";
+ import { t as bareETag } from "../etag-v3riAcLZ.js";
+ import { t as isBlob } from "../is-blob-4hsXL6gu.js";
+-import { o as signFsRequest } from "../fs-sign-Bt3Bj1Ux.js";
++import { o as signFsRequest } from "../fs-sign-Dqq8WqcG.js";
+ import { createHash, randomUUID } from "node:crypto";
+ import { copyFile, lstat, mkdir, open, opendir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+ import { dirname, relative, resolve, sep } from "node:path";
+@@ -102,7 +102,6 @@ function normalizedPathname(root, pathname) {
+ function folderObjectPath(root, pathname) {
+ 	return resolve(root, ".vitehub", "blob-folder-objects", encodeMetaKey(normalizedPathname(root, pathname)));
+ }
+-/** The file that holds the bytes of `pathname`, or null when the store has no such object. */
+ async function resolvePayload(root, pathname) {
+ 	const path = resolveBlobPath(root, pathname);
+ 	let stats;
+@@ -134,7 +133,6 @@ function ignoreNotFound(error) {
+ 	if (isNotFound(error)) return;
+ 	throw error;
+ }
+-/** The version of the file at `path`, or undefined when no file is there any more. */
+ async function currentVersion(path) {
+ 	const stats = await stat(path, { bigint: true }).catch(ignoreNotFound);
+ 	return stats && fileVersion(stats);
+@@ -253,10 +251,6 @@ async function readMetadata(root, pathname, path, stats, contentHash, sidecars =
+ 		throw error;
+ 	}
+ }
+-/**
+-* Publishes `content` at `path` and returns the path. A function `path` picks the file again when another writer
+-* turned it into a folder, so the bytes go to the folder object of the pathname.
+-*/
+ async function writeAtomic(root, path, content, beforePublish) {
+ 	const temporary = resolve(root, ".vitehub", "blob-writes", randomUUID());
+ 	await assertNoSymlinkPath(root, temporary);
+@@ -279,7 +273,6 @@ async function writeAtomic(root, path, content, beforePublish) {
+ 		await rm(temporary, { force: true });
+ 	}
+ }
+-/** Moves the file at `path` to the folder object of its pathname, so `path` can become a folder. */
+ async function moveToFolderObject(root, path) {
+ 	const folderObject = folderObjectPath(root, relative(root, path).split(sep).join("/"));
+ 	await assertNoSymlinkPath(root, folderObject);
+@@ -290,7 +283,6 @@ async function moveToFolderObject(root, path) {
+ 		throw error;
+ 	});
+ }
+-/** Creates the folders of `dir`. A file in the way is a pathname such as `docs` next to `docs/a.txt`, so it moves. */
+ async function ensureFolders(root, dir) {
+ 	await mkdir(root, { recursive: true });
+ 	let current = root;
+diff --git a/dist/drivers/gcs.d.ts b/dist/drivers/gcs.d.ts
+index 02ca37bc0aa707b83f5ce37aa377cf7ac0915b74..9054764b7d9a016f83ecc9d8b109a947b01a0aba 100644
+--- a/dist/drivers/gcs.d.ts
++++ b/dist/drivers/gcs.d.ts
+@@ -1,2 +1,2 @@
+-import { X as GcsBlobStoreConfig, l as BlobDriverAdapter } from "../types-xFQXmLJk.js";
++import { X as GcsBlobStoreConfig, l as BlobDriverAdapter } from "../types-DutZ1YJ_.js";
+ export declare function createDriver(options: GcsBlobStoreConfig): BlobDriverAdapter<GcsBlobStoreConfig>;
+\ No newline at end of file
+diff --git a/dist/drivers/gcs.js b/dist/drivers/gcs.js
+index f9446918023769f74c94285b4342895eb2cce536..d81204d2e153095bef8a4196e35aeba367b4b1c6 100644
+--- a/dist/drivers/gcs.js
++++ b/dist/drivers/gcs.js
+@@ -1,6 +1,6 @@
+-import { t as importOptionalPeer } from "../optional-peer-B7CL5S3s.js";
++import { t as importOptionalPeer } from "../optional-peer-ChaBCE-1.js";
+ import { r as getFilesSdkPeerInstall } from "../files-sdk-peers-PSLRCnkq.js";
+-import { t as createFilesSdkDriver } from "../files-sdk-CBblZMgg.js";
++import { t as createFilesSdkDriver } from "../files-sdk-SAQr626D.js";
+ // src/drivers/gcs.ts
+ function createDriver(options) {
+ 	return createFilesSdkDriver(options, async (options) => (await importOptionalPeer(() => import("../gcs-BnX6FD70.js"), "files-sdk/gcs", options.driver, getFilesSdkPeerInstall(options.driver))).gcs(options));
+diff --git a/dist/drivers/minio.d.ts b/dist/drivers/minio.d.ts
+index 316d2108c3c2e2d953a9979cc8ffa5d5d8c232ad..030c81d77be20ef92576f7839b7c1d45c44ae67c 100644
+--- a/dist/drivers/minio.d.ts
++++ b/dist/drivers/minio.d.ts
+@@ -1,2 +1,2 @@
+-import { it as ResolvedMinioBlobStoreConfig, l as BlobDriverAdapter } from "../types-xFQXmLJk.js";
++import { it as ResolvedMinioBlobStoreConfig, l as BlobDriverAdapter } from "../types-DutZ1YJ_.js";
+ export declare function createDriver(options: ResolvedMinioBlobStoreConfig): BlobDriverAdapter<ResolvedMinioBlobStoreConfig>;
+\ No newline at end of file
+diff --git a/dist/drivers/minio.js b/dist/drivers/minio.js
+index b9961e50d5da42c58c4005054cb4f2542712f634..13f46d0f88a412ce68273e6264f298cea720ecb3 100644
+--- a/dist/drivers/minio.js
++++ b/dist/drivers/minio.js
+@@ -1,6 +1,6 @@
+-import { t as importOptionalPeer } from "../optional-peer-B7CL5S3s.js";
++import { t as importOptionalPeer } from "../optional-peer-ChaBCE-1.js";
+ import { r as getFilesSdkPeerInstall } from "../files-sdk-peers-PSLRCnkq.js";
+-import { t as createFilesSdkDriver } from "../files-sdk-CBblZMgg.js";
++import { t as createFilesSdkDriver } from "../files-sdk-SAQr626D.js";
+ // src/drivers/minio.ts
+ function createDriver(options) {
+ 	return createFilesSdkDriver(options, async (options) => (await importOptionalPeer(() => import("../minio-0GAepLDL.js"), "files-sdk/minio", options.driver, getFilesSdkPeerInstall(options.driver))).minio(options));
+diff --git a/dist/drivers/netlify-blobs.d.ts b/dist/drivers/netlify-blobs.d.ts
+index 5ffcb85e302ca96eea17dd084587b50bfc7e0720..010dea44c0988ca6363f5370df5eb307c123f53d 100644
+--- a/dist/drivers/netlify-blobs.d.ts
++++ b/dist/drivers/netlify-blobs.d.ts
+@@ -1,2 +1,2 @@
+-import { Q as NetlifyBlobsStoreConfig, l as BlobDriverAdapter } from "../types-xFQXmLJk.js";
++import { Q as NetlifyBlobsStoreConfig, l as BlobDriverAdapter } from "../types-DutZ1YJ_.js";
+ export declare function createDriver(options: NetlifyBlobsStoreConfig): BlobDriverAdapter<NetlifyBlobsStoreConfig>;
+\ No newline at end of file
+diff --git a/dist/drivers/netlify-blobs.js b/dist/drivers/netlify-blobs.js
+index 5d318deba2861b2437ad236f7256cee25a25ccd3..476264ee3e3503db7724e66fffe7dace74964b8e 100644
+--- a/dist/drivers/netlify-blobs.js
++++ b/dist/drivers/netlify-blobs.js
+@@ -1,6 +1,6 @@
+ import { t as toArray } from "../arrays-wm2Q33-C.js";
+ import { n as isRecord } from "../object-DRSmpe04.js";
+-import { n as blobErrors, t as blobErrorDiagnostics } from "../error-diagnostics-CvIOmVGQ.js";
++import { n as blobErrors, t as blobErrorDiagnostics } from "../error-diagnostics-mrHJtLXp.js";
+ import { t as isBlob } from "../is-blob-4hsXL6gu.js";
+ // ../../node_modules/.pnpm/@netlify+runtime-utils@3.0.1/node_modules/@netlify/runtime-utils/dist/main.js
+ var getString = (input) => typeof input === "string" ? input : JSON.stringify(input);
+@@ -1014,7 +1014,6 @@ function toBlobObject(pathname, etag, metadata = {}) {
+ 		uploadedAt
+ 	};
+ }
+-/** A listed blob, from the list answer only: the pathname, the ETag, and the size and upload time when Netlify sends them. */
+ function listedBlobObject(listed) {
+ 	const uploadedAt = listed.uploaded_at ?? listed.uploadedAt ?? listed.last_modified ?? listed.lastModified;
+ 	return {
+diff --git a/dist/drivers/s3.d.ts b/dist/drivers/s3.d.ts
+index 7c5c7a9aea132fd42b3bcd343bd789e37e025223..dcd51abb92b3a484488ccbd5035d64ba78a7c681 100644
+--- a/dist/drivers/s3.d.ts
++++ b/dist/drivers/s3.d.ts
+@@ -1,2 +1,2 @@
+-import { l as BlobDriverAdapter, ot as S3BlobStoreConfig } from "../types-xFQXmLJk.js";
++import { l as BlobDriverAdapter, ot as S3BlobStoreConfig } from "../types-DutZ1YJ_.js";
+ export declare function createDriver(options: S3BlobStoreConfig): BlobDriverAdapter<S3BlobStoreConfig>;
+\ No newline at end of file
+diff --git a/dist/drivers/s3.js b/dist/drivers/s3.js
+index 9d0ec06aa0a91aa20ed2b3094f74fde084ed41d6..490a9dc897b1a2b689abee01e55c1b7c7036e159 100644
+--- a/dist/drivers/s3.js
++++ b/dist/drivers/s3.js
+@@ -1,6 +1,6 @@
+-import { t as importOptionalPeer } from "../optional-peer-B7CL5S3s.js";
++import { t as importOptionalPeer } from "../optional-peer-ChaBCE-1.js";
+ import { r as getFilesSdkPeerInstall } from "../files-sdk-peers-PSLRCnkq.js";
+-import { t as createFilesSdkDriver } from "../files-sdk-CBblZMgg.js";
++import { t as createFilesSdkDriver } from "../files-sdk-SAQr626D.js";
+ // src/drivers/s3.ts
+ function createDriver(options) {
+ 	return createFilesSdkDriver(options, async (options) => (await importOptionalPeer(() => import("../s3-Bc3YdXc1.js"), "files-sdk/s3", options.driver, getFilesSdkPeerInstall(options.driver))).s3(options));
+diff --git a/dist/drivers/vercel-bundled.d.ts b/dist/drivers/vercel-bundled.d.ts
+index f18404aeb7938ffc58b830b3091e83937ab85f91..486fd3f987ce6d0cd64c9677aa5b079aac6821ae 100644
+--- a/dist/drivers/vercel-bundled.d.ts
++++ b/dist/drivers/vercel-bundled.d.ts
+@@ -1,3 +1,3 @@
+-import { at as ResolvedVercelBlobStoreConfig, l as BlobDriverAdapter } from "../types-xFQXmLJk.js";
++import { at as ResolvedVercelBlobStoreConfig, l as BlobDriverAdapter } from "../types-DutZ1YJ_.js";
+ export declare function createBundledVercelBlobDriver(options: ResolvedVercelBlobStoreConfig): BlobDriverAdapter<ResolvedVercelBlobStoreConfig>;
+ export { createBundledVercelBlobDriver as createDriver };
+\ No newline at end of file
+diff --git a/dist/drivers/vercel-bundled.js b/dist/drivers/vercel-bundled.js
+index f473341ca52066ddb7769ec5d05382bceb375ced..40978b614872705988fcb75618555e1536eb01ed 100644
+--- a/dist/drivers/vercel-bundled.js
++++ b/dist/drivers/vercel-bundled.js
+@@ -1,6 +1,6 @@
+-import { a as get, c as put, d as BlobNotFoundError, f as BlobPreconditionFailedError, i as del, l as uploadPart, n as copy, o as head, r as createMultipartUpload, s as list, t as completeMultipartUpload, u as BlobError } from "../dist-CTOlMJbr.js";
++import { a as get, c as put, d as BlobNotFoundError, f as BlobPreconditionFailedError, i as del, l as uploadPart, n as copy, o as head, r as createMultipartUpload, s as list, t as completeMultipartUpload, u as BlobError } from "../dist-DIOhiydY.js";
+ import { n as isRecord } from "../object-DRSmpe04.js";
+-import { t as blobErrorDiagnostics } from "../error-diagnostics-CvIOmVGQ.js";
++import { t as blobErrorDiagnostics } from "../error-diagnostics-mrHJtLXp.js";
+ import { t as isBlob } from "../is-blob-4hsXL6gu.js";
+ import { n as toProviderListCursor, r as unconsumedListCursor, t as fromProviderListCursor } from "../provider-list-cursor-DCBjykSi.js";
+ import { t as blobSizeToBytes } from "../size-BtbO-x5j.js";
+@@ -61,10 +61,6 @@ function base64(bytes) {
+ 	for (const byte of bytes) binary += String.fromCharCode(byte);
+ 	return btoa(binary);
+ }
+-/**
+-* The client token of `generateClientTokenFromReadWriteToken()` in `@vercel/blob/client`: an HMAC-SHA256 of the
+-* payload with the read-write token. Web Crypto keeps Node's `crypto` module out of Worker and standalone bundles.
+-*/
+ async function vercelClientToken(readWriteToken, payload) {
+ 	const storeId = readWriteToken.split("_")[3];
+ 	if (!storeId) throw blobErrorDiagnostics.BLOB_R0025({ message: "Blob driver \"vercel\" cannot sign: the read-write token has no store ID. Use the BLOB_READ_WRITE_TOKEN of the store." });
+@@ -77,10 +73,6 @@ async function vercelClientToken(readWriteToken, payload) {
+ 	const signature = Array.from(new Uint8Array(await globalThis.crypto.subtle.sign("HMAC", key, encoder.encode(body))), (byte) => byte.toString(16).padStart(2, "0")).join("");
+ 	return `vercel_blob_client_${storeId}_${base64(encoder.encode(`${signature}.${body}`))}`;
+ }
+-/**
+-* Signs a `PUT` the way `@vercel/blob/client` uploads a file: a client token from the read-write token, which Vercel
+-* checks for the pathname, the content type, the size, and the expiry. The browser sends it to the Vercel Blob API.
+-*/
+ async function signVercelUpload(options, pathname, signOptions) {
+ 	if (signOptions.method === "GET") throw blobErrorDiagnostics.BLOB_R0025({ message: "Blob driver \"vercel\" cannot sign a GET request. Serve the object through `blob.serve()`." });
+ 	const token = options.token || globalThis.process?.env?.BLOB_READ_WRITE_TOKEN;
+diff --git a/dist/error-diagnostics-CvIOmVGQ.js b/dist/error-diagnostics-mrHJtLXp.js
+similarity index 96%
+rename from dist/error-diagnostics-CvIOmVGQ.js
+rename to dist/error-diagnostics-mrHJtLXp.js
+index 24391b43ae24dc433b36f1fc17b954c65251a359..025f4bb66a3c59e1aeb1b94c8df7d615b1de4c77 100644
+--- a/dist/error-diagnostics-CvIOmVGQ.js
++++ b/dist/error-diagnostics-mrHJtLXp.js
+@@ -27,7 +27,6 @@ const blobErrors = /*#__PURE__*/ defineErrors({
+ 	}
+ });
+ const dynamicError = { why: ({ message }) => message === void 0 ? "" : String(message) };
+-/** A code whose call site passes the message as `why`, with the fix that the reader applies. */
+ const withFix = (fix) => ({
+ 	...dynamicError,
+ 	fix
+@@ -97,12 +96,12 @@ const blobErrorDiagnostics = /*#__PURE__*/ defineDiagnostics({
+ 		},
+ 		BLOB_UNKNOWN_STORE_OPTION: {
+ 			why: ({ driver, key, path }) => driver ? `\`${path}.${key}\` is not an option of the \`${driver}\` Blob driver.` : `\`${path}.${key}\` is not an option of a Blob store without \`driver\`. ViteHub picks the driver from the host and would ignore it.`,
+-			fix: ({ drivers, driver, key }) => drivers.length && !driver ? `Set \`driver\` to ${drivers.map((name) => `"${name}"`).join(" or ")}, which reads \`${key}\`. ViteHub renamed some drivers, so run \`npx @vite-hub/codemods driver-key\` when the config had an old driver name.` : drivers.length ? `Remove \`${key}\`, or set \`driver\` to ${drivers.map((name) => `"${name}"`).join(" or ")}, which reads it.` : `Remove \`${key}\`. A Blob store takes \`driver\`, \`remote\`, and the options of its driver. The top-level \`blob\` object also takes \`serve\`, \`images\`, and \`stores\`.`
++			fix: ({ drivers, driver, key }) => drivers.length && !driver ? `Set \`driver\` to ${drivers.map((name) => `"${name}"`).join(" or ")}, which reads \`${key}\`. ViteHub renamed some drivers, so replace an old driver name with one of these.` : drivers.length ? `Remove \`${key}\`, or set \`driver\` to ${drivers.map((name) => `"${name}"`).join(" or ")}, which reads it.` : `Remove \`${key}\`. A Blob store takes \`driver\`, \`remote\`, and the options of its driver. The top-level \`blob\` object also takes \`serve\`, \`images\`, and \`stores\`.`
+ 		},
+ 		BLOB_R0027: withFix("Use one of the store names that the message lists, or add the store to `blob.stores` in the Vite config, for example `stores: { default: { driver: \"fs\" }, media: { driver: \"fs\" } }`."),
+ 		BLOB_C0001: {
+ 			why: ({ driver, renamed }) => renamed ? `\`blob.driver\` is ${driver}. ViteHub renamed this driver to "${renamed}", and it does not read ${driver}.` : `\`blob.driver\` ${driver} is not a Blob driver.`,
+-			fix: ({ renamed }) => renamed ? `Set \`blob: { driver: "${renamed}" }\`, or run \`npx @vite-hub/codemods driver-key\` to rename it in every config file.` : "Set `blob.driver` to a supported driver, for example `\"fs\"`, `\"cloudflare\"`, `\"vercel\"`, `\"netlify-blobs\"`, `\"minio\"`, or `\"s3\"`. Check the spelling."
++			fix: ({ renamed }) => renamed ? `Set \`blob: { driver: "${renamed}" }\`.` : "Set `blob.driver` to a supported driver, for example `\"fs\"`, `\"cloudflare\"`, `\"vercel\"`, `\"netlify-blobs\"`, `\"minio\"`, or `\"s3\"`. Check the spelling."
+ 		},
+ 		BLOB_C0002: withFix("Set `blob.serve.headers` to an object of header names and string values, for example `{ \"Cache-Control\": \"public, max-age=300\" }`."),
+ 		BLOB_C0003: withFix("Make each value in `blob.serve.headers` a string, for example `\"public, max-age=300\"`. Write a number as a string."),
+diff --git a/dist/errors.d.ts b/dist/errors.d.ts
+index 6225d09596876c41350c69a9dc60b35a5bfaf203..193975a56a8c321ad0fdf303cdb4d1552960761c 100644
+--- a/dist/errors.d.ts
++++ b/dist/errors.d.ts
+@@ -1,4 +1,4 @@
+-import { O as BlobOperation, p as BlobErrorCode } from "./types-xFQXmLJk.js";
++import { O as BlobOperation, p as BlobErrorCode } from "./types-DutZ1YJ_.js";
+ import { Diagnostic } from "nostics";
+ import { Result, ResultError } from "@vite-hub/runtime";
+ import { HTTPError } from "h3";
+diff --git a/dist/errors.js b/dist/errors.js
+index 2408f804cd7042fc42b1972f2657617934ca5c8f..e29d4b095a488432211ef12bbbbabaab69b9dec5 100644
+--- a/dist/errors.js
++++ b/dist/errors.js
+@@ -1,4 +1,4 @@
+-import { n as blobErrors, t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
++import { n as blobErrors, t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
+ import { createError } from "nitro/h3";
+ // src/errors.ts
+ /** Names the unknown store and the keys of `stores`, so the reader sees the correct name. */
+diff --git a/dist/files-sdk-CBblZMgg.js b/dist/files-sdk-SAQr626D.js
+similarity index 99%
+rename from dist/files-sdk-CBblZMgg.js
+rename to dist/files-sdk-SAQr626D.js
+index 399bf4b6ff44bbca57aa10ffdc5eaa9749a7fc20..d56d9a0e6708013b07915a107d5fb6e6d61d4ecd 100644
+--- a/dist/files-sdk-CBblZMgg.js
++++ b/dist/files-sdk-SAQr626D.js
+@@ -1,8 +1,8 @@
+ import { t as toArray } from "./arrays-wm2Q33-C.js";
+ import { n as isRecord } from "./object-DRSmpe04.js";
+ import { t as downloadDisposition } from "./active-content-Bo39hJ2m.js";
+-import { t as importOptionalPeer } from "./optional-peer-B7CL5S3s.js";
+-import { n as blobErrors, t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
++import { t as importOptionalPeer } from "./optional-peer-ChaBCE-1.js";
++import { n as blobErrors, t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
+ import { t as bareETag } from "./etag-v3riAcLZ.js";
+ import { t as isBlob } from "./is-blob-4hsXL6gu.js";
+ import { n as toProviderListCursor, r as unconsumedListCursor, t as fromProviderListCursor } from "./provider-list-cursor-DCBjykSi.js";
+diff --git a/dist/fs-sign-Bt3Bj1Ux.js b/dist/fs-sign-Dqq8WqcG.js
+similarity index 99%
+rename from dist/fs-sign-Bt3Bj1Ux.js
+rename to dist/fs-sign-Dqq8WqcG.js
+index 3a7c6bf187b8ce9a0aefd88139b2f7cd77c33f26..b8c0d37c7f5095bfb02a3c43081820f9de215bab 100644
+--- a/dist/fs-sign-Bt3Bj1Ux.js
++++ b/dist/fs-sign-Dqq8WqcG.js
+@@ -1,5 +1,5 @@
+ import { r as readViteHubSecret, t as deriveViteHubSecret } from "./secret-BXSGnQFq.js";
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
+ import { r as normalizeDownloadName } from "./active-content-Bo39hJ2m.js";
+ import { t as blobSizeToBytes } from "./size-BtbO-x5j.js";
+ import { getViteHubTestMode } from "@vite-hub/runtime/internal/test-mode";
+diff --git a/dist/host-limits-CF9NI3pr.js b/dist/host-limits-BEub2aih.js
+similarity index 97%
+rename from dist/host-limits-CF9NI3pr.js
+rename to dist/host-limits-BEub2aih.js
+index f4e88be8c7d79eb07c512e36c0fe7c26d5e618cc..3ab536db3160177cfbaaaafc06575dead73947c0 100644
+--- a/dist/host-limits-CF9NI3pr.js
++++ b/dist/host-limits-BEub2aih.js
+@@ -1,4 +1,4 @@
+-import { n as blobErrors } from "./error-diagnostics-CvIOmVGQ.js";
++import { n as blobErrors } from "./error-diagnostics-mrHJtLXp.js";
+ // src/internal/host-limits.ts
+ const r2KeyBytes = 1024;
+ const vercelFunctionRequestBodyBytes = 45e5;
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 5a136254372e290cd18af3088199411e85fbb52b..9d96c2647426799dd7536ce47d28bdb817944d4c 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,6 +1,6 @@
+ import { C as parseImageVariant, S as parseAspectRatio, T as snapImageSize, _ as defaultResponsiveWidths, a as MediaCropReplacement, b as imageVariantUrl, c as MediaVariantEntry, d as BlobImageOperation, f as BlobImageVariant, g as defaultImageSizes, h as defaultImageQuality, i as MediaCrop, l as BlobImageFit, m as MediaFocalPoint, n as BlobImageTransformerName, o as MediaRecord, p as ImageGeometryInput, r as BlobImagesOptions, s as MediaUpdate, t as BlobImageTransformer, u as BlobImageFormat, v as focalCropRegion, w as resolveImageGeometry, x as isMediaCropName, y as focalPointToObjectPosition } from "./types-16MyPT4N.js";
+ import { t as detectContentType } from "./content-type-DLW5Eon5.js";
+-import { $ as ReadonlyBlobStorage, B as BlobStoreConfig, C as BlobMultipartHandlerResult, D as BlobObject, E as BlobMultipartUpload, F as BlobServeResponseOptions, G as BlobUploadEvent, H as BlobStoreOptions, I as BlobSignOptions, J as CloudflareR2Jurisdiction, K as BlobUploadOptions, L as BlobSignedRequest, M as BlobPutOptions, N as BlobServeAnonymousAuthorize, O as BlobOperation, P as BlobServeAuthorize, Q as NetlifyBlobsStoreConfig, R as BlobSize, S as BlobMultipartHandlerOptions, T as BlobMultipartPart, U as BlobStoreRegistry, V as BlobStoreName, W as BlobType, X as GcsBlobStoreConfig, Y as FsBlobStoreConfig, Z as MinioBlobStoreConfig, _ as BlobMediaListOptions, a as BlobDeletePrefixOptions, at as ResolvedVercelBlobStoreConfig, b as BlobMediaUploadOptions, c as BlobDriver, et as ResolvedBlobModuleOptions, f as BlobEnsureOptions, g as BlobMedia, h as BlobListResult, i as BlobCopyOptions, it as ResolvedMinioBlobStoreConfig, j as BlobPutCondition, k as BlobOptions, m as BlobListOptions, n as BlobBeforeUploadFile, nt as ResolvedCloudflareR2BlobStoreConfig, o as BlobDeletePrefixResult, ot as S3BlobStoreConfig, p as BlobErrorCode, q as CloudflareR2BlobStoreConfig, r as BlobBeforeUploadResult, rt as ResolvedFsBlobStoreConfig, s as BlobDirectUploadStep, st as VercelBlobStoreConfig, t as AzureBlobStoreConfig, tt as ResolvedBlobStoreConfig, v as BlobMediaListResult, w as BlobMultipartOptions, x as BlobMultipartEvent, y as BlobMediaPutOptions, z as BlobStorage } from "./types-xFQXmLJk.js";
++import { $ as ReadonlyBlobStorage, B as BlobStoreConfig, C as BlobMultipartHandlerResult, D as BlobObject, E as BlobMultipartUpload, F as BlobServeResponseOptions, G as BlobUploadEvent, H as BlobStoreOptions, I as BlobSignOptions, J as CloudflareR2Jurisdiction, K as BlobUploadOptions, L as BlobSignedRequest, M as BlobPutOptions, N as BlobServeAnonymousAuthorize, O as BlobOperation, P as BlobServeAuthorize, Q as NetlifyBlobsStoreConfig, R as BlobSize, S as BlobMultipartHandlerOptions, T as BlobMultipartPart, U as BlobStoreRegistry, V as BlobStoreName, W as BlobType, X as GcsBlobStoreConfig, Y as FsBlobStoreConfig, Z as MinioBlobStoreConfig, _ as BlobMediaListOptions, a as BlobDeletePrefixOptions, at as ResolvedVercelBlobStoreConfig, b as BlobMediaUploadOptions, c as BlobDriver, et as ResolvedBlobModuleOptions, f as BlobEnsureOptions, g as BlobMedia, h as BlobListResult, i as BlobCopyOptions, it as ResolvedMinioBlobStoreConfig, j as BlobPutCondition, k as BlobOptions, m as BlobListOptions, n as BlobBeforeUploadFile, nt as ResolvedCloudflareR2BlobStoreConfig, o as BlobDeletePrefixResult, ot as S3BlobStoreConfig, p as BlobErrorCode, q as CloudflareR2BlobStoreConfig, r as BlobBeforeUploadResult, rt as ResolvedFsBlobStoreConfig, s as BlobDirectUploadStep, st as VercelBlobStoreConfig, t as AzureBlobStoreConfig, tt as ResolvedBlobStoreConfig, v as BlobMediaListResult, w as BlobMultipartOptions, x as BlobMultipartEvent, y as BlobMediaPutOptions, z as BlobStorage } from "./types-DutZ1YJ_.js";
+ import { blob } from "./runtime/storage.js";
+ import { a as ResponsiveImageOptions, c as ImageProbe, i as ResponsiveImageInput, l as ImageProbeFormat, n as ResponsiveImageArtDirection, o as ResponsiveImageSource, r as ResponsiveImageAttributes, s as responsiveImage, t as ResponsiveImage, u as probeImage } from "./media-DGA_tVEA.js";
+ export declare function ensureBlob(blob: Blob, options?: BlobEnsureOptions): void;
+diff --git a/dist/index.js b/dist/index.js
+index 977e4022085e686e11a23f294e8f02de69e500f5..d16a958d7f45426ccfe489a36dd7a17e4204600c 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,7 +1,7 @@
+ import { t as detectContentType } from "./content-type-CW8tvmGY.js";
+-import { a as ensureBlob } from "./records-xyxOSPa7.js";
++import { a as ensureBlob } from "./records-DVl2aNg6.js";
+ import { blob } from "./runtime/storage.js";
+-import { n as probeImage } from "./probe-Dtj1M8io.js";
++import { n as probeImage } from "./probe-D5fHQJcd.js";
+ import { n as isRecord } from "./object-DRSmpe04.js";
+ import { a as focalPointToObjectPosition, d as resolveImageGeometry, f as snapImageSize, i as focalCropRegion, l as parseAspectRatio, n as defaultImageSizes, o as imageVariantUrl, r as defaultResponsiveWidths, s as isMediaCropName, t as defaultImageQuality, u as parseImageVariant } from "./variant-BkbQV8vV.js";
+ import { t as blobBrowserDiagnostics } from "./browser-diagnostics-BPpUaEfo.js";
+diff --git a/dist/internal/vercel-blob.js b/dist/internal/vercel-blob.js
+index a10aeb85e98c7916cd767004a67afcec60f76800..46c61cc8b27bc3d0d9753fe30c46f1d31c41b1e3 100644
+--- a/dist/internal/vercel-blob.js
++++ b/dist/internal/vercel-blob.js
+@@ -1,4 +1,4 @@
+-import { a as get, c as put, d as BlobNotFoundError, i as del, o as head, s as list } from "../dist-CTOlMJbr.js";
++import { a as get, c as put, d as BlobNotFoundError, i as del, o as head, s as list } from "../dist-DIOhiydY.js";
+ // src/internal/vercel-blob.ts
+ /** Workspace stores files in Vercel Blob through this SDK copy, so an app with both packages ships the SDK once. */
+ const vercelBlob = {
+diff --git a/dist/media.js b/dist/media.js
+index e23397e8a1ae83df6a9364fe9d455118b8456d64..70efcb777b4cd41ecab30ad588af853380e7ca9f 100644
+--- a/dist/media.js
++++ b/dist/media.js
+@@ -1,4 +1,4 @@
+-import { n as probeImage } from "./probe-Dtj1M8io.js";
++import { n as probeImage } from "./probe-D5fHQJcd.js";
+ import { a as focalPointToObjectPosition, d as resolveImageGeometry, f as snapImageSize, i as focalCropRegion, l as parseAspectRatio, n as defaultImageSizes, o as imageVariantUrl, r as defaultResponsiveWidths, s as isMediaCropName, t as defaultImageQuality, u as parseImageVariant } from "./variant-BkbQV8vV.js";
+ import { t as responsiveImage } from "./media-DUniTGeG.js";
+ export { defaultImageQuality, defaultImageSizes, defaultResponsiveWidths, focalCropRegion, focalPointToObjectPosition, imageVariantUrl, isMediaCropName, parseAspectRatio, parseImageVariant, probeImage, resolveImageGeometry, responsiveImage, snapImageSize };
+diff --git a/dist/nuxt-image.js b/dist/nuxt-image.js
+index f36eaa8c895701919a44856b07f336ed3c9c7317..34c37b4c5a8e6e9b22e19a0ce3dcf84bd6cb512b 100644
+--- a/dist/nuxt-image.js
++++ b/dist/nuxt-image.js
+@@ -28,10 +28,6 @@ function sourceUrl(src, baseURL) {
+ 	if (/^[a-z][a-z\d+.-]*:\/\//i.test(src) || src.startsWith(`${baseURL}/`)) return src;
+ 	return `${baseURL}/${src.replace(/^\/+/, "").split("/").map(encodeSegment).join("/")}`;
+ }
+-/**
+-* Maps Nuxt Image modifiers to the served Blob variant parameters. Widths and heights snap to the allowed sizes here,
+-* as the server does, so equal variants share one URL and one CDN cache entry.
+-*/
+ function getImage(src, { baseURL = DEFAULT_BLOB_SERVE_ROUTE, imageSizes = defaultImageSizes, modifiers = {} }) {
+ 	const variant = {};
+ 	const width = positiveInteger(modifiers.width);
+diff --git a/dist/operations-B9-8C1nT.js b/dist/operations-BhMBe57d.js
+similarity index 97%
+rename from dist/operations-B9-8C1nT.js
+rename to dist/operations-BhMBe57d.js
+index 4eccb391ff9b7bb816eac68e0c4c7a83e569fa5c..2ddadf455a23dd4f28a45a0349c7748c41d3441c 100644
+--- a/dist/operations-B9-8C1nT.js
++++ b/dist/operations-BhMBe57d.js
+@@ -1,5 +1,5 @@
+ import { t as isVitehubOwnedPath } from "./owned-paths-MjjDftBn.js";
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
+ import { blobError } from "./errors.js";
+ import { t as blobDevMaximumUploadBytes } from "./results-Ci5uz66f.js";
+ import * as v from "valibot";
+@@ -71,7 +71,6 @@ function redactInspectionValue(value, key) {
+ 	return visit(value, key);
+ }
+ // src/runtime/operations.ts
+-/** The HTTP status that the CLI, the Console, and Agents report for each code of a failed operation. */
+ const blobOperationStatus = {
+ 	BLOB_CONFLICT: 409,
+ 	BLOB_DISABLED: 409,
+@@ -127,7 +126,6 @@ function unwrap(result) {
+ 	if (error) throw error;
+ 	return value;
+ }
+-/** Reads the metadata of one blob. Returns `undefined` when the blob does not exist. */
+ async function headOrUndefined(storage, pathname) {
+ 	return unwrap(await storage.head(pathname)) ?? void 0;
+ }
+@@ -150,7 +148,6 @@ function requirePathname(operation, input) {
+ 	if (input.pathname.length > maximumPathnameLength) throw blobErrorDiagnostics.BLOB_INVALID_INPUT({ problem: "pathname-length" });
+ 	return input.pathname;
+ }
+-/** The objects that ViteHub writes for itself, such as media records and Console attachments, are read-only here. */
+ function requireWritablePath(operation, pathname) {
+ 	try {
+ 		pathname = decodeURIComponent(pathname);
+diff --git a/dist/operations-ga11_A-q.js b/dist/operations-C-Fl1QTu.js
+similarity index 99%
+rename from dist/operations-ga11_A-q.js
+rename to dist/operations-C-Fl1QTu.js
+index bf9fbd8e18633ec59f46b69ce9650567fa46e6b7..f7f2332f7ce16e973798c88f3ec131654522c4a9 100644
+--- a/dist/operations-ga11_A-q.js
++++ b/dist/operations-C-Fl1QTu.js
+@@ -527,7 +527,6 @@ function base64url(bytes) {
+ 	for (const byte of bytes) binary += String.fromCharCode(byte);
+ 	return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+ }
+-/** The bytes of a base64url value, or `undefined` when it is not canonical base64url without padding. */
+ function fromBase64url(value) {
+ 	if (!/^[\w-]*$/.test(value) || value.length % 4 === 1) return void 0;
+ 	const bytes = Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), (character) => character.charCodeAt(0));
+@@ -554,7 +553,6 @@ function consoleSignedText(fields) {
+ 		fields.caller
+ 	].join("\n");
+ }
+-/** The path and query of a URL, the part of the request target that the signature covers. */
+ function requestTarget(url) {
+ 	return `${url.pathname}${url.search}`;
+ }
+diff --git a/dist/operations.d.ts b/dist/operations.d.ts
+index 58b26f72a5d10d91c7e450acd8683dd7ea68a27d..e2c56c9eee1b6f1652a7df4e233f0ef031312b86 100644
+--- a/dist/operations.d.ts
++++ b/dist/operations.d.ts
+@@ -1,5 +1,5 @@
+ import { t as AnyOperation } from "./operations-C90aZyPu.js";
+-import "./types-xFQXmLJk.js";
++import "./types-DutZ1YJ_.js";
+ import { c as MediaVariantEntry, o as MediaRecord } from "./types-16MyPT4N.js";
+ /**
+  * Blob metadata that the CLI prints. It matches the Console Blob page: the object URL is not included, because a
+diff --git a/dist/operations.js b/dist/operations.js
+index ccba10e8bf5047153a0d1f04ef5472ecabd5a141..f0a9fd49c192c80c78afa6c3779ab41ab6a57c0b 100644
+--- a/dist/operations.js
++++ b/dist/operations.js
+@@ -1,7 +1,7 @@
+-import { _ as operationRpcRefusal, a as operationAccessAllows, c as operationSection, d as runOperation, h as answerOperationRpc, i as createOperationRegistry, l as operationsOf, m as defineOperation, o as operationRootHeader, p as toOperationFailure, s as operationRpcHeader, t as assertOperationProject, u as projectRootHash, v as readOperationRpcCall } from "./operations-ga11_A-q.js";
++import { _ as operationRpcRefusal, a as operationAccessAllows, c as operationSection, d as runOperation, h as answerOperationRpc, i as createOperationRegistry, l as operationsOf, m as defineOperation, o as operationRootHeader, p as toOperationFailure, s as operationRpcHeader, t as assertOperationProject, u as projectRootHash, v as readOperationRpcCall } from "./operations-C-Fl1QTu.js";
+ import { n as blobPutRequestBytes } from "./results-Ci5uz66f.js";
+ import { n as isViteHubSecretEqual } from "./secret-BXSGnQFq.js";
+-import { n as isViteHubLoopbackPeer } from "./dev-peer-D0vOxmrD.js";
++import { n as isViteHubLoopbackPeer } from "./dev-peer-CpFxuBAP.js";
+ import { t as internalErrorDiagnostics } from "./error-diagnostics-CsiNo_oI.js";
+ import * as v from "valibot";
+ // ../internal/src/dev-endpoint.ts
+@@ -21,11 +21,6 @@ function rejectDevRequest(rejection) {
+ const fileOrExtensionProtocol = /^(?:file|.+-extension):/i;
+ const ipv4Octet = "(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)";
+ const ipv4Literal = new RegExp(`^${ipv4Octet}(?:\\.${ipv4Octet}){3}$`);
+-/**
+-* Tests IP literals like `node:net` `isIP`, without a Node import, so the Nitro-side check also runs in Worker
+-* runtimes. IPv4 uses the Node pattern (dotted decimal, no leading zeros). IPv6 uses the WHATWG URL parser, which
+-* rejects zone IDs. Browsers do not send zone IDs in `Host`.
+-*/
+ function isIPv4Literal(value) {
+ 	return ipv4Literal.test(value);
+ }
+@@ -89,12 +84,10 @@ function readPath(value, ...path) {
+ 	for (const key of path) value = value !== null && typeof value === "object" ? Reflect.get(value, key) : void 0;
+ 	return value;
+ }
+-/** The Cloudflare bindings of a Request: from the Standard Context that Nitro sets, else where srvx puts them. */
+ function requestEnv(request) {
+ 	const env = readPath(request, "~standard", "runtime", "cloudflare", "env") ?? readPath(request, "runtime", "cloudflare", "env");
+ 	return env !== null && typeof env === "object" ? env : void 0;
+ }
+-/** The `waitUntil` of a Request: from its Standard Context, else from the Request or its Worker ExecutionContext. */
+ function requestWaitUntil(request) {
+ 	for (const owner of [
+ 		readPath(request, "~standard"),
+@@ -222,7 +215,7 @@ function createStandaloneOperationHandler(sources, root) {
+ 	} };
+ }
+ // src/operations.ts
+-const runtime = () => import("./operations-B9-8C1nT.js");
++const runtime = () => import("./operations-BhMBe57d.js");
+ const store = v.optional(v.pipe(v.string(), v.check((name) => name.trim() !== "", "Name a store.")));
+ const pathname = v.pipe(v.string(), v.nonEmpty("Give the pathname of a blob."));
+ const storeAccess = {
+diff --git a/dist/optional-peer-B7CL5S3s.js b/dist/optional-peer-ChaBCE-1.js
+similarity index 90%
+rename from dist/optional-peer-B7CL5S3s.js
+rename to dist/optional-peer-ChaBCE-1.js
+index 3b2ae8268ff643d8e64b614eefe72e356b25b9b8..e1321899e4080cbd01b805468004f32d63204ba9 100644
+--- a/dist/optional-peer-B7CL5S3s.js
++++ b/dist/optional-peer-ChaBCE-1.js
+@@ -1,4 +1,4 @@
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
+ // src/internal/optional-peer.ts
+ async function importOptionalPeer(load, id, driver, installId = id) {
+ 	try {
+diff --git a/dist/probe-Dtj1M8io.js b/dist/probe-D5fHQJcd.js
+similarity index 96%
+rename from dist/probe-Dtj1M8io.js
+rename to dist/probe-D5fHQJcd.js
+index 7d5788849cac5df621c6fdd038b2b5c58d605f15..0a23c750c26cfe093a210ac47eda9777a76e3d50 100644
+--- a/dist/probe-Dtj1M8io.js
++++ b/dist/probe-D5fHQJcd.js
+@@ -50,7 +50,6 @@ function probeWebp(bytes) {
+ 	}
+ 	if (chunk === "VP8X" && bytes.length >= 30) return result("webp", 1 + u24le(bytes, 24), 1 + u24le(bytes, 27));
+ }
+-/** Reads the EXIF orientation from an APP1 segment. Returns undefined when absent. */
+ function exifOrientation(bytes, start, end) {
+ 	if (ascii(bytes, start, 6) !== "Exif\0\0") return void 0;
+ 	const tiff = start + 6;
+@@ -67,7 +66,6 @@ function exifOrientation(bytes, start, end) {
+ 		if (read16(entry) === 274) return read16(entry + 8);
+ 	}
+ }
+-/** Reads the stored frame size and the EXIF orientation of a JPEG. */
+ function readJpegFrame(bytes) {
+ 	let offset = 2;
+ 	let orientation = 1;
+@@ -109,7 +107,6 @@ function jpegOrientation(bytes) {
+ 	const orientation = readJpegFrame(bytes)?.orientation ?? 1;
+ 	return Number.isInteger(orientation) && orientation >= 1 && orientation <= 8 ? orientation : 1;
+ }
+-/** Walks ISO BMFF boxes for the largest `ispe` (primary image size) and an `irot` rotation. */
+ function probeAvif(bytes) {
+ 	let width = 0;
+ 	let height = 0;
+diff --git a/dist/records-xyxOSPa7.js b/dist/records-DVl2aNg6.js
+similarity index 98%
+rename from dist/records-xyxOSPa7.js
+rename to dist/records-DVl2aNg6.js
+index a34ac210492be7fb9b5c819d8cfc4e61f5714669..74de75254ab404e76eba94d119ab66cbc42b4bcd 100644
+--- a/dist/records-xyxOSPa7.js
++++ b/dist/records-DVl2aNg6.js
+@@ -1,11 +1,11 @@
+ import { n as isActiveContentType } from "./active-content-Bo39hJ2m.js";
+ import { t as blobSizeToBytes } from "./size-BtbO-x5j.js";
+ import { blobError, isBlobResultError } from "./errors.js";
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
+-import { n as probeImage, t as jpegOrientation } from "./probe-Dtj1M8io.js";
+-import { f as sharpFromModule, h as photonFromModule, p as getBlobPhotonLoader, u as getBlobSharpModule, v as getActiveCloudflareBinding } from "./state-DegZX3zx.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
++import { n as probeImage, t as jpegOrientation } from "./probe-D5fHQJcd.js";
++import { f as sharpFromModule, h as photonFromModule, p as getBlobPhotonLoader, u as getBlobSharpModule, v as getActiveCloudflareBinding } from "./state-BadjZtFR.js";
+ import { c as isMediaFocalPoint, d as resolveImageGeometry, l as parseAspectRatio, n as defaultImageSizes, s as isMediaCropName } from "./variant-BkbQV8vV.js";
+-import { n as isMissingPeerError } from "./optional-peer-B7CL5S3s.js";
++import { n as isMissingPeerError } from "./optional-peer-ChaBCE-1.js";
+ import { r as isRecordOrFunction } from "./object-DRSmpe04.js";
+ import { t as logFailure } from "./request-log-DllKQXj7.js";
+ import { getStandardContext, installStandardContext } from "@vite-hub/runtime/internal/h3";
+@@ -162,7 +162,6 @@ function rejected(message, cause) {
+ 		...cause === void 0 ? {} : { cause }
+ 	});
+ }
+-/** Maps a point of the displayed image to the stored pixels of an image with EXIF `orientation`. */
+ function storedPoint(orientation, { height, width }, x, y) {
+ 	switch (orientation) {
+ 		case 2: return [width - x, y];
+@@ -185,7 +184,6 @@ function storedRegion(region, orientation, stored) {
+ 		width: Math.abs(x2 - x1)
+ 	};
+ }
+-/** Turns stored pixels upright. Photon's `rotate()` interpolates at any angle, so it does not turn pixels exactly. */
+ function orient(photon, image, orientation) {
+ 	const stored = {
+ 		height: image.get_height(),
+@@ -205,10 +203,6 @@ function orient(photon, image, orientation) {
+ 	for (let y = 0, target = 0; y < height; y++) for (let x = 0, at = start + y * row; x < width; x++, at += column) pixels[target++] = source[at];
+ 	return new photon.PhotonImage(new Uint8Array(pixels.buffer), width, height);
+ }
+-/**
+-* Cuts and resizes the stored pixels, then turns the small result upright. Each step frees the previous image, so
+-* WebAssembly memory holds at most two images.
+-*/
+ function encode(photon, bytes, operation) {
+ 	let image;
+ 	try {
+@@ -239,7 +233,6 @@ function encode(photon, bytes, operation) {
+ 		image.free();
+ 	}
+ }
+-/** Loads Photon from the registered loader, or from the installed package without a static import. */
+ async function loadPhoton() {
+ 	const specifier = "@cf-wasm/photon";
+ 	const load = getBlobPhotonLoader() ?? (() => import(
+@@ -341,7 +334,6 @@ function createCloudflareImagesTransformer(binding = "IMAGES") {
+ 	};
+ }
+ let sharpLoad;
+-/** Loads sharp without a static import, so Worker bundles never include it. */
+ async function loadSharp() {
+ 	const registered = getBlobSharpModule();
+ 	if (registered) return registered;
+@@ -520,7 +512,6 @@ function isFresh(record, object) {
+ 	if (record.hash === void 0 || record.contentType !== (object.contentType ?? record.contentType)) return false;
+ 	return Boolean(object.httpEtag && record.etag === object.httpEtag);
+ }
+-/** Keeps editorial fields from a record whose probed fields no longer describe the object. */
+ function editorialFields(record) {
+ 	if (!record) return {};
+ 	return {
+diff --git a/dist/runtime/signed.js b/dist/runtime/signed.js
+index 432fb2297c4378357dc8e3c687be2a0b797edbde..1f52ccff14587cafd79cff1356e8c92becd74875 100644
+--- a/dist/runtime/signed.js
++++ b/dist/runtime/signed.js
+@@ -1,4 +1,4 @@
+-import { a as rejectTooLarge, i as rejectSize, n as blobSignedRoute, s as verifyFsRequest } from "../fs-sign-Bt3Bj1Ux.js";
++import { a as rejectTooLarge, i as rejectSize, n as blobSignedRoute, s as verifyFsRequest } from "../fs-sign-Dqq8WqcG.js";
+ import { blob } from "./storage.js";
+ import { defineHandler } from "nitro/h3";
+ // src/runtime/signed.ts
+diff --git a/dist/runtime/state.d.ts b/dist/runtime/state.d.ts
+index 60b92622db239e9980cda08cf443710a608cda90..6c526b8f793342d4e0e59f508f0cf081506555e8 100644
+--- a/dist/runtime/state.d.ts
++++ b/dist/runtime/state.d.ts
+@@ -1,4 +1,4 @@
+-import { et as ResolvedBlobModuleOptions, z as BlobStorage } from "../types-xFQXmLJk.js";
++import { et as ResolvedBlobModuleOptions, z as BlobStorage } from "../types-DutZ1YJ_.js";
+ import { ViteHubContext } from "@vite-hub/runtime";
+ type CloudflareWorkerEnv = Record<string, unknown>;
+ export declare function getActiveCloudflareEnv(): CloudflareWorkerEnv | undefined;
+diff --git a/dist/runtime/state.js b/dist/runtime/state.js
+index 1149832555a5a130502d667d7e5b7aa8542831a3..9d384a605297142ac05923e4bde819cafc6ec903 100644
+--- a/dist/runtime/state.js
++++ b/dist/runtime/state.js
+@@ -1,3 +1,3 @@
+-import { S as getActiveCloudflareEnv, _ as clearActiveCloudflareEnv, a as getRequestCloudflareEnv, b as runWithActiveCloudflareEnv, c as setBlobRuntimeStorage, d as setBlobSharpModule, g as setBlobPhotonLoader, i as getNamedBlobRuntimeStorage, l as setNamedBlobRuntimeStorage, m as loadWorkerPhoton, n as getBlobRuntimeConfig, o as resolveNamedBlobRuntimeStorage, r as getBlobRuntimeStorage, s as setBlobRuntimeConfig, t as blobRuntimeEnv, v as getActiveCloudflareBinding, x as setActiveCloudflareEnv, y as installCloudflareRequestEnv } from "../state-DegZX3zx.js";
+-import { n as setBlobRequestBodyLimit } from "../host-limits-CF9NI3pr.js";
++import { S as getActiveCloudflareEnv, _ as clearActiveCloudflareEnv, a as getRequestCloudflareEnv, b as runWithActiveCloudflareEnv, c as setBlobRuntimeStorage, d as setBlobSharpModule, g as setBlobPhotonLoader, i as getNamedBlobRuntimeStorage, l as setNamedBlobRuntimeStorage, m as loadWorkerPhoton, n as getBlobRuntimeConfig, o as resolveNamedBlobRuntimeStorage, r as getBlobRuntimeStorage, s as setBlobRuntimeConfig, t as blobRuntimeEnv, v as getActiveCloudflareBinding, x as setActiveCloudflareEnv, y as installCloudflareRequestEnv } from "../state-BadjZtFR.js";
++import { n as setBlobRequestBodyLimit } from "../host-limits-BEub2aih.js";
+ export { blobRuntimeEnv, clearActiveCloudflareEnv, getActiveCloudflareBinding, getActiveCloudflareEnv, getBlobRuntimeConfig, getBlobRuntimeStorage, getNamedBlobRuntimeStorage, getRequestCloudflareEnv, installCloudflareRequestEnv, loadWorkerPhoton, resolveNamedBlobRuntimeStorage, runWithActiveCloudflareEnv, setActiveCloudflareEnv, setBlobPhotonLoader, setBlobRequestBodyLimit, setBlobRuntimeConfig, setBlobRuntimeStorage, setBlobSharpModule, setNamedBlobRuntimeStorage };
+diff --git a/dist/runtime/storage.d.ts b/dist/runtime/storage.d.ts
+index b4edbcaa740cb85605901705ba62c6cdd55676c1..323d20315e2f7ed779310ee7674e8b438713ee17 100644
+--- a/dist/runtime/storage.d.ts
++++ b/dist/runtime/storage.d.ts
+@@ -1,3 +1,3 @@
+-import { z as BlobStorage } from "../types-xFQXmLJk.js";
++import { z as BlobStorage } from "../types-DutZ1YJ_.js";
+ export declare function checkBlobStoreHealth(name: string): Promise<void>;
+ export declare const blob: BlobStorage;
+\ No newline at end of file
+diff --git a/dist/runtime/storage.js b/dist/runtime/storage.js
+index 82e30b75307f5e5427d7f8dc020b48f613f8898e..37739ec12ee6c2a29e85b2b88ec1b1e4994b26b0 100644
+--- a/dist/runtime/storage.js
++++ b/dist/runtime/storage.js
+@@ -1,9 +1,9 @@
+-import { c as createLazyBlobMedia, i as registerBlobStorageHealthCheck, l as createUploadHandler, n as checkBlobStorageHealth, o as blobStoreMode, r as createBlobStorage, s as readonlyBlobStorage, t as checkBlobDriverHealth, u as handleBlobMultipartUpload } from "../storage-CgqaMxXs.js";
++import { c as createLazyBlobMedia, i as registerBlobStorageHealthCheck, l as createUploadHandler, n as checkBlobStorageHealth, o as blobStoreMode, r as createBlobStorage, s as readonlyBlobStorage, t as checkBlobDriverHealth, u as handleBlobMultipartUpload } from "../storage-BaGZsmV7.js";
+ import { blobStoreResult, unknownBlobStoreMessage } from "../errors.js";
+-import { c as resolveRuntimeMinioBlobStore, l as resolveRuntimeVercelBlobStore, s as resolveRuntimeBlobSecrets } from "../config-DgUBbn5_.js";
+-import { n as getCloudflareDevFallback, r as getOptionalBucket, t as createDriver } from "../cloudflare-native-BQ8k4Dg-.js";
+-import { n as getBlobRuntimeConfig, o as resolveNamedBlobRuntimeStorage, t as blobRuntimeEnv } from "../state-DegZX3zx.js";
+-import { t as blobErrorDiagnostics } from "../error-diagnostics-CvIOmVGQ.js";
++import { c as resolveRuntimeMinioBlobStore, l as resolveRuntimeVercelBlobStore, s as resolveRuntimeBlobSecrets } from "../config-meU6MF9y.js";
++import { n as getCloudflareDevFallback, r as getOptionalBucket, t as createDriver } from "../cloudflare-native-k7AOBy9q.js";
++import { n as getBlobRuntimeConfig, o as resolveNamedBlobRuntimeStorage, t as blobRuntimeEnv } from "../state-BadjZtFR.js";
++import { t as blobErrorDiagnostics } from "../error-diagnostics-mrHJtLXp.js";
+ import { Diagnostic } from "nostics";
+ import { getViteHubTestMode } from "@vite-hub/runtime/internal/test-mode";
+ // src/runtime/storage.ts
+diff --git a/dist/state-DegZX3zx.js b/dist/state-BadjZtFR.js
+similarity index 97%
+rename from dist/state-DegZX3zx.js
+rename to dist/state-BadjZtFR.js
+index 37eb9c4ec14cb5f171319a8170ad3276c868c1d4..96df00b51eeb7c305023c47930b46a3ebfba2ada 100644
+--- a/dist/state-DegZX3zx.js
++++ b/dist/state-BadjZtFR.js
+@@ -1,4 +1,4 @@
+-import { a as normalizeBlobOptions, m as readEnv } from "./config-DgUBbn5_.js";
++import { a as normalizeBlobOptions, m as readEnv } from "./config-meU6MF9y.js";
+ import { setServedBlobRoute } from "./served.js";
+ import { getStandardContext } from "@vite-hub/runtime/internal/h3";
+ import { AsyncLocalStorage } from "node:async_hooks";
+@@ -46,10 +46,6 @@ function getCloudflareEnv(event, options = {}) {
+ const runtimeGlobal = globalThis;
+ const activeEnvStorage = runtimeGlobal[activeEnvStorageKey] ||= new AsyncLocalStorage();
+ const globalEnvProbe = Symbol("vitehub.cloudflare.global-env-probe");
+-/**
+-* Under the Nitro Cloudflare dev server, `cloudflare:workers` exports unenv's env proxy, which reads every key from
+-* `globalThis.__env__`. Storing that proxy in `__env__` makes it read itself, and the next read overflows the stack.
+-*/
+ function readsGlobalEnv(env) {
+ 	const scope = globalThis;
+ 	const owned = Object.hasOwn(scope, "__env__");
+diff --git a/dist/storage-CgqaMxXs.js b/dist/storage-BaGZsmV7.js
+similarity index 96%
+rename from dist/storage-CgqaMxXs.js
+rename to dist/storage-BaGZsmV7.js
+index 1134ebd53a6f9219bf7bbe49995fe6f937d92f80..948107950dbc28315c83e4639ea7a3eb8f01ca8d 100644
+--- a/dist/storage-CgqaMxXs.js
++++ b/dist/storage-BaGZsmV7.js
+@@ -3,11 +3,11 @@ import { n as vitehubOwnedPrefix } from "./owned-paths-MjjDftBn.js";
+ import { t as logFailure } from "./request-log-DllKQXj7.js";
+ import { blobError, blobHttpError, blobResult } from "./errors.js";
+ import { n as isRecord } from "./object-DRSmpe04.js";
+-import { a as ensureBlob, c as ensureMaxBytes, i as readDerivedHeader, l as eventRequest, o as ensureBlobSize, r as resolveBlobImages, s as ensureBlobType, t as createBlobMedia } from "./records-xyxOSPa7.js";
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
+-import { i as withHostPathnameLimits, t as getBlobRequestBodyLimit } from "./host-limits-CF9NI3pr.js";
+-import { a as pathnameIssue, i as normalizeBlobPath, n as assertValidPathname, r as decodePathname, t as byteRangeBounds } from "./byte-range-Dxy3zmtk.js";
+-import { r as hex, t as blobHmacKey } from "./fs-sign-Bt3Bj1Ux.js";
++import { a as ensureBlob, c as ensureMaxBytes, i as readDerivedHeader, l as eventRequest, o as ensureBlobSize, r as resolveBlobImages, s as ensureBlobType, t as createBlobMedia } from "./records-DVl2aNg6.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
++import { i as withHostPathnameLimits, t as getBlobRequestBodyLimit } from "./host-limits-BEub2aih.js";
++import { a as pathnameIssue, i as normalizeBlobPath, n as assertValidPathname, r as decodePathname, t as byteRangeBounds } from "./byte-range-O03QgzEv.js";
++import { r as hex, t as blobHmacKey } from "./fs-sign-Dqq8WqcG.js";
+ import { n as isActiveContentType, t as downloadDisposition } from "./active-content-Bo39hJ2m.js";
+ import { t as isBlob } from "./is-blob-4hsXL6gu.js";
+ import { t as blobSizeToBytes } from "./size-BtbO-x5j.js";
+@@ -109,7 +109,6 @@ function declaredLength(request) {
+ 	if (value === null || !/^\d+$/.test(value.trim())) return void 0;
+ 	return Number(value);
+ }
+-/** Rejects a request whose declared body is above `limit`, before anything reads it. */
+ function rejectDeclaredLength(request, limit) {
+ 	const declared = declaredLength(request);
+ 	if (limit === void 0 || declared === void 0 || declared <= limit) return;
+@@ -118,7 +117,6 @@ function rejectDeclaredLength(request, limit) {
+ 		message: `The request body is ${declared} bytes, which is more than the ${limit} bytes that \`ensure.maxSize\` allows.`
+ 	});
+ }
+-/** Reads the request body, and rejects it as Vercel does when it is above the request body limit of the dev server. */
+ async function readBody(request) {
+ 	const limit = getBlobRequestBodyLimit();
+ 	if (limit === void 0) return request;
+@@ -134,18 +132,11 @@ async function readBody(request) {
+ }
+ const maxPartHeaderBytes = 16384;
+ const multipartBoundary = /;\s*boundary=(?:"([^"]+)"|([^\s;]+))/i;
+-/** True when a part header block is a file of form field `formKey`, as `FormData` reads it. `formKey` is in Latin-1, like `headers`. */
+ function isFilePart(headers, formKey) {
+ 	const disposition = /^content-disposition:(.*)$/im.exec(headers)?.[1];
+ 	if (!disposition) return false;
+ 	return (/;\s*name="([^"]*)"/i.exec(disposition)?.[1] ?? /;\s*name=([^\s;"]+)/i.exec(disposition)?.[1]) === formKey && /;\s*filename\*?=/i.test(disposition);
+ }
+-/**
+-* Reads a `multipart/form-data` body and counts the file parts of `formKey` as their headers arrive. It stops and throws
+-* an H3 400 error at the first file over `maxFiles`, so the extra files are never read. It releases the body instead of
+-* canceling it: canceling the body of a `Request` built from `FormData` in the same process crashes Node.js 24 with an
+-* unhandled ERR_INVALID_STATE in undici.
+-*/
+ async function readFilesUpTo(request, formKey, maxFiles) {
+ 	const match = multipartBoundary.exec(request.headers.get("content-type") ?? "");
+ 	if (!match || !request.body) return request;
+@@ -367,10 +358,6 @@ async function signDirectUpload(storage, request, body, options, store) {
+ function cannotSign(error) {
+ 	return typeof error === "object" && error !== null && "code" in error && error.code === "BLOB_R0025";
+ }
+-/**
+-* Signs the PUT of a direct upload. Binds `maxSize` when the driver can, and signs without it when the driver cannot:
+-* `complete` checks the size anyway. Returns `undefined` when the store cannot sign an upload, such as Netlify Blobs.
+-*/
+ async function signDirectPut(storage, pathname, contentType, maxSize) {
+ 	const sign = (bindSize) => storage.sign(pathname, {
+ 		contentType,
+@@ -610,14 +597,9 @@ function selectByteRange(request, etag, size) {
+ }
+ // src/internal/edge-cache.ts
+ const maxBytes = 26214400;
+-/** Cloudflare's `caches`: a standard CacheStorage with its own `default` cache. */
+ function isCloudflareCaches(value) {
+ 	return typeof value === "object" && value !== null && "default" in value && "open" in value && typeof value.open === "function";
+ }
+-/**
+-* The Cache API of the Cloudflare location that runs the Worker, or undefined on other hosts. Deno also has `caches`,
+-* but its Cache API does not answer ranges and conditional requests.
+-*/
+ function edgeCache() {
+ 	const storage = Reflect.get(globalThis, "caches");
+ 	return isCloudflareCaches(storage) ? storage.open("vitehub-blob") : void 0;
+@@ -752,10 +734,6 @@ function assertWritablePath(pathname) {
+ function assertNoPutAccess(options) {
+ 	if (Object.hasOwn(options, "access")) throw blobErrorDiagnostics.BLOB_R0045({ message: "`access` is not a Blob put() option. One object cannot be private on its own: the store and `blob.serve` decide who may read it." });
+ }
+-/**
+-* An error response keeps the CORS headers of the `headers` option, so a page on another origin can read its status.
+-* The other headers describe the object, such as `Cache-Control`, and stay off.
+-*/
+ function blobErrorResponse(request, options, status, error, allow) {
+ 	const headers = new Headers();
+ 	for (const [name, value] of new Headers(options.headers)) if (name.startsWith("access-control-")) headers.set(name, value);
+@@ -836,7 +814,6 @@ function notModified(headers) {
+ 		status: 304
+ 	});
+ }
+-/** Only `vite dev` sets `remote: true` on a store, so the dev server warns once per store that writes change real data. */
+ function warnRemoteStore(options, store) {
+ 	if (options?.remote !== true) return;
+ 	const bucket = typeof options.bucketName === "string" && options.bucketName ? ` ${options.bucketName}` : "";
+diff --git a/dist/storage.d.ts b/dist/storage.d.ts
+index c770dedb74431cf4cd4074567e0d8b55cc1be754..c195665f3850fe1469a1afd6e7f1912003ed7549 100644
+--- a/dist/storage.d.ts
++++ b/dist/storage.d.ts
+@@ -1,4 +1,4 @@
+-import { $ as ReadonlyBlobStorage, C as BlobMultipartHandlerResult, D as BlobObject, E as BlobMultipartUpload, G as BlobUploadEvent, H as BlobStoreOptions, K as BlobUploadOptions, S as BlobMultipartHandlerOptions, d as BlobDriverMultipartUpload, g as BlobMedia, l as BlobDriverAdapter, p as BlobErrorCode, s as BlobDirectUploadStep, x as BlobMultipartEvent, z as BlobStorage } from "./types-xFQXmLJk.js";
++import { $ as ReadonlyBlobStorage, C as BlobMultipartHandlerResult, D as BlobObject, E as BlobMultipartUpload, G as BlobUploadEvent, H as BlobStoreOptions, K as BlobUploadOptions, S as BlobMultipartHandlerOptions, d as BlobDriverMultipartUpload, g as BlobMedia, l as BlobDriverAdapter, p as BlobErrorCode, s as BlobDirectUploadStep, x as BlobMultipartEvent, z as BlobStorage } from "./types-DutZ1YJ_.js";
+ import { r as BlobImagesOptions, t as BlobImageTransformer } from "./types-16MyPT4N.js";
+ import { Result } from "@vite-hub/runtime";
+ type UploadStorage = Pick<BlobStorage, "delete" | "head" | "put" | "sign">;
+diff --git a/dist/storage.js b/dist/storage.js
+index 2a92e1f0c8baa33badbce56274d6c674b83c4a79..04273d40f5f97109d29b648ea3001844ccfc6be0 100644
+--- a/dist/storage.js
++++ b/dist/storage.js
+@@ -1 +1 @@
+-export { o as blobStoreMode, t as checkBlobDriverHealth, n as checkBlobStorageHealth, r as createBlobStorage, c as createLazyBlobMedia, u as handleBlobMultipartUpload, d as handleBlobUpload, s as readonlyBlobStorage, i as registerBlobStorageHealthCheck, a as toBlobMultipartUpload } from "./storage-CgqaMxXs.js";
++export { o as blobStoreMode, t as checkBlobDriverHealth, n as checkBlobStorageHealth, r as createBlobStorage, c as createLazyBlobMedia, u as handleBlobMultipartUpload, d as handleBlobUpload, s as readonlyBlobStorage, i as registerBlobStorageHealthCheck, a as toBlobMultipartUpload } from "./storage-BaGZsmV7.js";
+diff --git a/dist/token-fsH8_ufH.js b/dist/token-CIm7RZPo.js
+similarity index 97%
+rename from dist/token-fsH8_ufH.js
+rename to dist/token-CIm7RZPo.js
+index a5c11f249951481f14bde958a7c92234ff11d47c..963e88575b874922332fb4787fc3bfccaeb2c45e 100644
+--- a/dist/token-fsH8_ufH.js
++++ b/dist/token-CIm7RZPo.js
+@@ -1,6 +1,6 @@
+ import { t as __commonJSMin } from "./rolldown-runtime-DegdyBIC.js";
+-import { n as require_dist, t as require_token_util } from "./token-util-DQBgSZSY.js";
+-import { p as require_token_error } from "./dist-CTOlMJbr.js";
++import { n as require_dist, t as require_token_util } from "./token-util-BoMX_RuH.js";
++import { p as require_token_error } from "./dist-DIOhiydY.js";
+ // ../../node_modules/.pnpm/@vercel+oidc@3.8.10/node_modules/@vercel/oidc/dist/token.js
+ var require_token = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+ 	var __defProp = Object.defineProperty;
+diff --git a/dist/token-util-DQBgSZSY.js b/dist/token-util-BoMX_RuH.js
+similarity index 99%
+rename from dist/token-util-DQBgSZSY.js
+rename to dist/token-util-BoMX_RuH.js
+index 09ff74f0ecf5e9cf35d56f8a8066136098705347..ea6d1c4fe7c4f6a08e0bbdd613c0aa848d4c1874 100644
+--- a/dist/token-util-DQBgSZSY.js
++++ b/dist/token-util-BoMX_RuH.js
+@@ -1,5 +1,5 @@
+ import { n as __require, t as __commonJSMin } from "./rolldown-runtime-DegdyBIC.js";
+-import { p as require_token_error } from "./dist-CTOlMJbr.js";
++import { p as require_token_error } from "./dist-DIOhiydY.js";
+ // ../../node_modules/.pnpm/@vercel+cli-exec@1.0.1/node_modules/@vercel/cli-exec/dist/errors.js
+ var require_errors = /* @__PURE__ */ __commonJSMin(((exports, module) => {
+ 	var __defProp = Object.defineProperty;
+diff --git a/dist/types-xFQXmLJk.d.ts b/dist/types-DutZ1YJ_.d.ts
+similarity index 98%
+rename from dist/types-xFQXmLJk.d.ts
+rename to dist/types-DutZ1YJ_.d.ts
+index 22964b7ca7cc07d678b55d4063490461d77bf264..730f0873202784b4f5d1da57f5c8fa61566f6dcc 100644
+--- a/dist/types-xFQXmLJk.d.ts
++++ b/dist/types-DutZ1YJ_.d.ts
+@@ -502,10 +502,6 @@ interface ReadonlyBlobStorage {
+  */
+ type CloudflareR2Jurisdiction = "eu" | "fedramp" | "us";
+ interface HostedBlobStoreConfig {
+-  /**
+-   * In `vite dev`, use this hosted store instead of the local `fs` store, so writes change real data. Without it,
+-   * `vite dev` never picks a hosted store from env or the host preset. An explicit `driver` is always used. Builds ignore it.
+-   */
+   remote?: boolean;
+ }
+ interface CloudflareR2BlobStoreConfig extends HostedBlobStoreConfig {
+@@ -632,7 +628,6 @@ interface BlobServeRouteOptions {
+   headers?: Record<string, string>;
+   publicBaseUrl?: string;
+   route?: string;
+-  /** A key of `blob.stores`. Defaults to `"default"`. */
+   store?: string;
+ }
+ /** Serves every object of the store to anyone who has its URL, without sign-in. */
+@@ -668,7 +663,6 @@ interface BlobServeConfig {
+   store: string;
+ }
+ interface BlobModuleBaseOptions {
+-  /** Image variants of served objects. Set `false` to always serve originals. */
+   images?: false | BlobImagesOptions;
+   serve?: false | BlobServeOptions;
+ }
+diff --git a/dist/vite.d.ts b/dist/vite.d.ts
+index cd34c82f418a5ab8febeb8701c2b2ab2bd69d3a5..3745284548650dd0d7b744a072f3becc68421f86 100644
+--- a/dist/vite.d.ts
++++ b/dist/vite.d.ts
+@@ -1,5 +1,5 @@
+ import { BlobResolutionInput, hasS3BlobEnv } from "./config.js";
+-import { et as ResolvedBlobModuleOptions, k as BlobOptions } from "./types-xFQXmLJk.js";
++import { et as ResolvedBlobModuleOptions, k as BlobOptions } from "./types-DutZ1YJ_.js";
+ import { n as ViteHubCliContributor } from "./cli-CqAJHkj_.js";
+ import { n as OperationContributionEntry } from "./operations-C90aZyPu.js";
+ import { Plugin } from "vite";
+@@ -141,7 +141,6 @@ export type BlobVitePlugin = Plugin & BlobProvisionContributingPlugin & {
+ };
+ interface InternalBlobModuleOptions {
+   importBase?: string;
+-  /** Whether the effective options still use a preset driver after application config hooks. */
+   presetDriver?: boolean | ((options: BlobOptions | undefined) => boolean);
+ }
+ export declare function hubBlob(options?: BlobOptions, internalOptions?: InternalBlobModuleOptions): BlobVitePlugin;
+diff --git a/dist/vite.js b/dist/vite.js
+index 4c8b6d0f210d355f4644457695861f0cff8b5fe1..813b49e0265688abf17c0620d59036aef20c548f 100644
+--- a/dist/vite.js
++++ b/dist/vite.js
+@@ -1,12 +1,12 @@
+-import { t as addViteHubDevPeerDevHandler } from "./dev-peer-D0vOxmrD.js";
++import { t as addViteHubDevPeerDevHandler } from "./dev-peer-CpFxuBAP.js";
+ import { n as isRecord, r as isRecordOrFunction, t as cloneRecord } from "./object-DRSmpe04.js";
+-import { C as createNoExternalAddition, D as isServerEnvironment, E as hasNitroConfigContext, I as removeViteHubDevServerFile, O as resolveNitroVercelFunctionName, P as readViteHubDevServerFile, R as writeViteHubDevServerFile, S as contributeServerEnv, T as getResolvedFeatureOptions, g as operationRpcPath, k as resolveViteHubProjectRoot, r as collectOperationContributions, w as getDeploymentHost, x as VITEHUB_SERVER_DIRS, y as invariant } from "./operations-ga11_A-q.js";
++import { C as createNoExternalAddition, D as isServerEnvironment, E as hasNitroConfigContext, I as removeViteHubDevServerFile, O as resolveNitroVercelFunctionName, P as readViteHubDevServerFile, R as writeViteHubDevServerFile, S as contributeServerEnv, T as getResolvedFeatureOptions, g as operationRpcPath, k as resolveViteHubProjectRoot, r as collectOperationContributions, w as getDeploymentHost, x as VITEHUB_SERVER_DIRS, y as invariant } from "./operations-C-Fl1QTu.js";
+ import { t as internalErrorDiagnostics } from "./error-diagnostics-CsiNo_oI.js";
+-import { a as normalizeBlobOptions, d as getHostingProvider, f as resolveHost, i as isMaskedBlobRuntimeValue, m as readEnv, n as hasS3BlobEnv, p as resolveHostPreset } from "./config-DgUBbn5_.js";
+-import { r as vercelFunctionRequestBodyBytes } from "./host-limits-CF9NI3pr.js";
++import { a as normalizeBlobOptions, d as getHostingProvider, f as resolveHost, i as isMaskedBlobRuntimeValue, m as readEnv, n as hasS3BlobEnv, p as resolveHostPreset } from "./config-meU6MF9y.js";
++import { r as vercelFunctionRequestBodyBytes } from "./host-limits-BEub2aih.js";
+ import { n as findMissingFilesSdkPeers, t as filesSdkDriverPeers } from "./files-sdk-peers-PSLRCnkq.js";
+-import { n as blobSignedRoute } from "./fs-sign-Bt3Bj1Ux.js";
+-import { t as blobErrorDiagnostics } from "./error-diagnostics-CvIOmVGQ.js";
++import { n as blobSignedRoute } from "./fs-sign-Dqq8WqcG.js";
++import { t as blobErrorDiagnostics } from "./error-diagnostics-mrHJtLXp.js";
+ import "node:module";
+ import { mkdir, readFile, writeFile } from "node:fs/promises";
+ import { resolve } from "node:path";
+@@ -1530,7 +1530,6 @@ const VERCEL_PROJECT_ENVIRONMENTS = [
+ 	"development"
+ ];
+ const CLOUDFLARE_R2_BUCKET_LIST_PER_PAGE = "1000";
+-/** Provision State category for jurisdiction/bucket identities, keyed by Blob Store name. Config never reads it, because bucket names come from Store config. */
+ const BLOB_R2_PROVISION_CATEGORY = "r2";
+ function parseRecordedR2Bucket(id) {
+ 	const [, jurisdiction, name] = /^(default|eu|fedramp|us)\/([A-Za-z0-9][\w.-]*)$/.exec(id) ?? [];
+@@ -1810,7 +1809,6 @@ function describeDevelopmentStore(store) {
+ 	if (store.driver === "cloudflare" && store.localFallback) return `Local. \`vite dev\` uses the dev runner's R2 binding, or the \`fs\` driver in ${store.localFallback.base} on Node without a binding. Miniflare requires a local R2 binding.`;
+ 	return `\`vite dev\` uses the configured \`${store.driver}\` driver.`;
+ }
+-/** Lists the Blob stores with what `vite dev` uses for each, for `vitehub inspect definitions --kind blob`. */
+ function inspectBlobStores(blob, file) {
+ 	if (!blob) return [];
+ 	return Object.entries(blob.stores ?? { default: blob.store }).map(([name, store]) => ({
+@@ -1833,10 +1831,6 @@ function serializeVirtualConfig(config) {
+ function hasFsStore(blob) {
+ 	return Object.values(blob.stores || { default: blob.store }).some((store) => store.driver === "fs");
+ }
+-/**
+-* Queue, Database, and Workflow still bundle their own host functions. They alias `@vite-hub/blob` to this
+-* contribution so Blob calls in those functions use the same generated Nitro runtime module.
+-*/
+ function createSiblingRuntimeContribution(root, blob, provider) {
+ 	if (!blob || !provider || hasFsStore(blob)) return;
+ 	const runtimeFile = resolve$1(root, generatedNitroBlobRuntime);
+@@ -1895,12 +1889,10 @@ function blobServeNitroRoute(serve) {
+ function isGeneratedNitroRegistration(value, generatedPath) {
+ 	return typeof value === "string" && (value === generatedPath || value.replaceAll("\\", "/").endsWith(`/${generatedPath}`));
+ }
+-/** True when a store uses the `fs` driver, also as the local store of `vite dev`. Its signed links need the signed route. */
+ function hasLocalStore(blob) {
+ 	if (!blob) return false;
+ 	return Object.values(blob.stores ?? { default: blob.store }).some((store) => store.driver === "fs" || store.driver === "cloudflare" && Boolean(store.localFallback));
+ }
+-/** Merges the generated Blob registrations into the Nitro config. */
+ function mergeNitroBlobConfig(value, serve, cloudflare, root, signedRoute = false) {
+ 	const nitro = cloneRecord(value);
+ 	const plugin = root ? resolve$1(root, generatedNitroBlobPlugin) : generatedNitroBlobPlugin;
+@@ -1931,10 +1923,6 @@ function mergeNitroBlobConfig(value, serve, cloudflare, root, signedRoute = fals
+ 	});
+ 	return kit.config;
+ }
+-/**
+-* `workersModule` is false in `vite dev`. The Nitro dev runner can be Node (`node-worker`), where `cloudflare:workers`
+-* does not exist. The workerd runner gives each request its bindings, so dev code reads them from the event.
+-*/
+ function renderNitroBlobPlugin(blob, cloudflare, workersModule = true, imageModule, requestBodyLimit) {
+ 	const cloudflareGlobals = cloudflare && workersModule;
+ 	return [
+@@ -1973,11 +1961,6 @@ function isPackageInstalled(root, name) {
+ 		if (dirname$1(directory) === directory) return false;
+ 	}
+ }
+-/**
+-* The image package that the generated Nitro plugin imports. An explicit `photon` transformer requires
+-* `@cf-wasm/photon` on every host. Workers never import sharp. `auto` imports sharp when the project can resolve it,
+-* and an explicit `sharp` transformer requires it.
+-*/
+ async function resolveImageModule(config, root, blob, cloudflare, provider) {
+ 	if (!blob || blob.images === false) return void 0;
+ 	const transformer = blob.images?.transformer ?? "auto";
+@@ -2139,7 +2122,6 @@ async function refreshBlobGeneratedFiles(config, root, blob, cloudflare, importB
+ 	if (!serve) return;
+ 	await writeFileIfChanged(resolve$1(root, generatedBlobServeRouteHandler), renderBlobServeRouteHandler(serve, importBase, authorizeModule));
+ }
+-/** Declares the configured store names, so `blob.store()` rejects an unknown name at compile time. */
+ function renderBlobStoreTypes(blob, importBase) {
+ 	if (!blob) return "export {}\n";
+ 	return [

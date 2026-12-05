@@ -1,0 +1,1966 @@
+diff --git a/dist/client-mT8TUaag.js b/dist/client-CSmQk-d9.js
+similarity index 96%
+rename from dist/client-mT8TUaag.js
+rename to dist/client-CSmQk-d9.js
+index cf6be312eb5c7abc25790ab944799cab66705ddb..2d6f344e0b67552ffce56662a016c4feab82d576 100644
+--- a/dist/client-mT8TUaag.js
++++ b/dist/client-CSmQk-d9.js
+@@ -1,10 +1,10 @@
+-import { _ as resolveWaitUntil, a as getQueueRuntimeEvent, d as runWithQueueRuntimeEvent, i as getQueueRuntimeConfig, l as loadQueueDefinition, n as getOrCreateQueueClient, r as getQueueRuntimeClientFactory, y as getCloudflareEnv } from "./state-C-t99I4Q.js";
+-import { n as normalizeQueueOptions } from "./config-ByKUipob.js";
+-import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, r as formatQueueOptionNames, t as readQueueTimes } from "./duration-BZKArIBP.js";
+-import { t as resolveVercelQueueRegion } from "./vercel-region-Bp3hwRBr.js";
++import { _ as resolveWaitUntil, a as getQueueRuntimeEvent, d as runWithQueueRuntimeEvent, i as getQueueRuntimeConfig, l as loadQueueDefinition, n as getOrCreateQueueClient, r as getQueueRuntimeClientFactory, y as getCloudflareEnv } from "./state-D5nsdK7l.js";
++import { n as normalizeQueueOptions } from "./config-R5VkIT1u.js";
++import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, r as formatQueueOptionNames, t as readQueueTimes } from "./duration-8jKImC9i.js";
++import { t as resolveVercelQueueRegion } from "./vercel-region-CBHIEn_u.js";
+ import { t as getCloudflareQueueBindingName } from "./cloudflare-BMc35cBD.js";
+ import { t as getVercelQueueTopicName } from "./vercel-sUJOxFBB.js";
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
+ import { getViteHubTestMode } from "@vite-hub/runtime/internal/test-mode";
+ // src/runtime/test-client.ts
+ /** The sent jobs of the current test. `vite-hub/test` reads the same list. */
+diff --git a/dist/cloudflare-client-DBgvWY0z.js b/dist/cloudflare-client-b30W8WUS.js
+similarity index 98%
+rename from dist/cloudflare-client-DBgvWY0z.js
+rename to dist/cloudflare-client-b30W8WUS.js
+index 1a3e319f667207c06bef4f81a2f53ddc3890b1b4..51c3ecd6a949ae061c5f29cb89c27fd06e517d8d 100644
+--- a/dist/cloudflare-client-DBgvWY0z.js
++++ b/dist/cloudflare-client-b30W8WUS.js
+@@ -1,7 +1,7 @@
+-import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, l as queueProviderResult, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, t as readQueueTimes, u as queueRemovedOptionsError } from "./duration-BZKArIBP.js";
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
++import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, l as queueProviderResult, m as normalizeQueueEnqueueInput, o as normalizePublicQueueIdentifier, t as readQueueTimes, u as queueRemovedOptionsError } from "./duration-8jKImC9i.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
+ import { n as getCloudflareQueueDefinitionName } from "./cloudflare-BMc35cBD.js";
+-import { i as reportQueueDeliveryError, r as isNonRetryableQueueError, t as checkQueueHandlerResponse } from "./handler-response-DKhsmxDV.js";
++import { i as reportQueueDeliveryError, r as isNonRetryableQueueError, t as checkQueueHandlerResponse } from "./handler-response-C317-4In.js";
+ import { n as queueRetryPolicy } from "./retries-BSAZru9n.js";
+ import { parseDuration } from "@vite-hub/runtime";
+ // src/providers/cloudflare.ts
+diff --git a/dist/cloudflare-resource-name-Coz5CPmn.js b/dist/cloudflare-resource-name-CDaXQw1d.js
+similarity index 99%
+rename from dist/cloudflare-resource-name-Coz5CPmn.js
+rename to dist/cloudflare-resource-name-CDaXQw1d.js
+index 651a91ded278afcac63c65f4c03dc68f0eebbad1..3591ea5b2b5c056f853f1ccda206e753aaeba2fd 100644
+--- a/dist/cloudflare-resource-name-Coz5CPmn.js
++++ b/dist/cloudflare-resource-name-CDaXQw1d.js
+@@ -1,5 +1,5 @@
+ import { r as encodeNameHex } from "./cloudflare-BMc35cBD.js";
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
+ // src/internal/cloudflare-resource-name.ts
+ const cloudflareQueueNamePrefix = "queue--";
+ const cloudflareQueueNamePattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
+diff --git a/dist/config-ByKUipob.js b/dist/config-R5VkIT1u.js
+similarity index 99%
+rename from dist/config-ByKUipob.js
+rename to dist/config-R5VkIT1u.js
+index b600f1fd29ad3ca6aa81831d6d032b07839bfe9b..c5c4f84038400a26d5da9dc300a60f31b2172072 100644
+--- a/dist/config-ByKUipob.js
++++ b/dist/config-R5VkIT1u.js
+@@ -1,5 +1,5 @@
+ import { n as isRecord } from "./object-DRSmpe04.js";
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
+ import { defu } from "defu";
+ /** Maps a host name or a Nitro preset name, such as `cloudflare-module` or `node-server`, to its ViteHub host. */
+ function hostFromNitroPreset(value) {
+diff --git a/dist/definition-Dorliu47.js b/dist/definition-B70K-OCa.js
+similarity index 99%
+rename from dist/definition-Dorliu47.js
+rename to dist/definition-B70K-OCa.js
+index 4416f16dc72b3038199425181e0f15da4576be1b..32ecbf023d747c1c8666d2a6b4e28fc67a7745ba 100644
+--- a/dist/definition-Dorliu47.js
++++ b/dist/definition-B70K-OCa.js
+@@ -1,5 +1,5 @@
+ import { n as isRecord } from "./object-DRSmpe04.js";
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
+ import { t as invalidQueueRetries } from "./retries-BSAZru9n.js";
+ import { parseDuration } from "@vite-hub/runtime";
+ // src/definition.ts
+diff --git a/dist/duration-BZKArIBP.js b/dist/duration-8jKImC9i.js
+similarity index 99%
+rename from dist/duration-BZKArIBP.js
+rename to dist/duration-8jKImC9i.js
+index a5c913b7d895b67ce9f358d515917518845944ce..83427dffa1fc7b5cc62a93a63bc5202674361df3 100644
+--- a/dist/duration-BZKArIBP.js
++++ b/dist/duration-8jKImC9i.js
+@@ -1,4 +1,4 @@
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
+ import { parseDuration, toResultError } from "@vite-hub/runtime";
+ import { runtimeErrorDiagnostics } from "@vite-hub/runtime/internal/error-diagnostics";
+ // src/enqueue.ts
+diff --git a/dist/error-diagnostics-Yj8XCiya.js b/dist/error-diagnostics-C1KBrmBs.js
+similarity index 91%
+rename from dist/error-diagnostics-Yj8XCiya.js
+rename to dist/error-diagnostics-C1KBrmBs.js
+index 62126036821cdd6560bbc0c5300af66b6dbe19f7..2402c9d9588b8dd0cf3cdcc5252529206b054869 100644
+--- a/dist/error-diagnostics-Yj8XCiya.js
++++ b/dist/error-diagnostics-C1KBrmBs.js
+@@ -3,6 +3,10 @@ import { defineErrors } from "@vite-hub/runtime";
+ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+ 	docs: "https://vitehub.dev/docs/queue/diagnostics",
+ 	codes: {
++		QUEUE_CLAIM_LOST: {
++			why: ({ queue }) => `This worker lost the claim of a running "${queue}" job, so another worker can run it. ViteHub aborted the job's signal and failed this attempt, and the attempt's staged writes are dropped.`,
++			fix: "Keep the event loop free and the jobs database reachable, so the worker renews the claim in time. Pass `job.signal` to `fetch()` and other calls, so they stop when the claim is lost. Delivery is at least once, so make side effects safe to repeat."
++		},
+ 		QUEUE_JOB_TIMEOUT: {
+ 			why: ({ queue, timeout }) => `A "${queue}" job ran longer than its timeout of ${timeout}. ViteHub aborted the job's signal and failed this attempt.`,
+ 			fix: "Make the handler finish sooner, or set a longer `timeout` in `defineQueue()`. Pass `job.signal` to `fetch()` and other calls, so they stop when the attempt times out. A handler that ignores the signal keeps running and can overlap the retry."
+@@ -25,7 +29,7 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+ 		},
+ 		QUEUE_UNSUPPORTED_OPTION: {
+ 			why: ({ options, provider }) => `The ${provider} queue provider does not support the enqueue option ${options}.`,
+-			fix: ({ options }) => options.includes("Seconds`") ? "Rename `delaySeconds` to `delay` and `retentionSeconds` to `retention`, and write the time as a duration: `{ delay: \"60s\" }` in place of `{ delaySeconds: 60 }`. `vitehub migrate` renames them." : options.includes("`id`") ? "Remove `id`. ViteHub generates the message ID. To deduplicate sends, pass `idempotencyKey` on a provider that supports it." : options.includes("`transaction`") ? "Remove `transaction`. Only `sendQueue()` and `send()` on the postgres provider accept it, because they save the job in the same Postgres database. `deferQueue()` sends after the response, when the transaction has ended." : "Remove the option for this provider. The enqueue options table on the Queue Server API page shows which provider supports each option."
++			fix: ({ options }) => options.includes("Seconds`") ? "Rename `delaySeconds` to `delay` and `retentionSeconds` to `retention`, and write the time as a duration: `{ delay: \"60s\" }` in place of `{ delaySeconds: 60 }`." : options.includes("`id`") ? "Remove `id`. ViteHub generates the message ID. To deduplicate sends, pass `idempotencyKey` on a provider that supports it." : options.includes("`transaction`") ? "Remove `transaction`. Only `sendQueue()` and `send()` on the postgres provider accept it, because they save the job in the same Postgres database. `deferQueue()` sends after the response, when the transaction has ended." : "Remove the option for this provider. The enqueue options table on the Queue Server API page shows which provider supports each option."
+ 		},
+ 		QUEUE_LOCAL_LIMIT_EXCEEDED: {
+ 			why: ({ limit, max, min, provider, value }) => ({
+@@ -51,6 +55,10 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+ 			why: "The queue name is not a valid Queue Definition name.",
+ 			fix: "Pass the name of a Queue Definition. `vitehub queue list` shows them."
+ 		},
++		QUEUE_JOBS_CURSOR_INVALID: {
++			why: "The cursor is not one that `vitehub queue jobs list` returned.",
++			fix: "Pass the `cursor` of the previous page, unchanged, or leave it out to read the newest jobs."
++		},
+ 		QUEUE_JOBS_UNAVAILABLE: {
+ 			why: ({ driver }) => `The ${driver} queue driver does not let the app read its jobs. Only the local and postgres drivers store jobs that ViteHub can list.`,
+ 			fix: "Run the app with its dev server (`nuxt dev` or `vite dev`), which runs every job in the dev server, or on a Node server with the local or postgres driver. Read hosted jobs in the Cloudflare or Vercel dashboard."
+@@ -165,7 +173,7 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+ 		},
+ 		QUEUE_INVALID_DEFINITION: {
+ 			why: ({ reason }) => reason,
+-			fix: "Pass one object with a `handler` function and the options next to it, for example `defineQueue({ handler: async ({ payload }) => { ... }, concurrency: 2 })`. Run `npx @vite-hub/codemods define-forms` to move the former `defineQueue(handler, options)` form."
++			fix: "Pass one object with a `handler` function and the options next to it, for example `defineQueue({ handler: async ({ payload }) => { ... }, concurrency: 2 })`."
+ 		},
+ 		QUEUE_INVALID_DRIVER: {
+ 			why: ({ driver }) => `\`queue.driver\` "${driver}" is not a Queue driver.`,
+@@ -197,7 +205,7 @@ const queueErrorDiagnostics = /*#__PURE__*/ defineErrors({
+ 		},
+ 		QUEUE_RENAMED_PROVIDER_KEY: {
+ 			why: ({ value }) => `\`queue.provider\` is ${value}. ViteHub renamed this key to \`driver\`, and it does not read \`provider\`, so Queue would not use the driver you chose.`,
+-			fix: ({ value }) => `Set \`queue: { driver: ${value} }\`, or run \`npx @vite-hub/codemods driver-key\` to rename it in every config file.`
++			fix: ({ value }) => `Set \`queue: { driver: ${value} }\`.`
+ 		},
+ 		QUEUE_RETRIES_LIMIT_INVALID: {
+ 			why: ({ where }) => `${where}: The Cloudflare build must read the Queue Definition from a default-exported object literal or a direct call to \`defineQueue\`. Set \`retries.limit\` to a whole number from 0 to 100 in that object. The build cannot read variables, spreads, or computed keys in \`retries\`.`,
+diff --git a/dist/handler-response-DKhsmxDV.js b/dist/handler-response-C317-4In.js
+similarity index 97%
+rename from dist/handler-response-DKhsmxDV.js
+rename to dist/handler-response-C317-4In.js
+index c139fc257ef23a3b9be33998d32d4e2740b9b64b..364fc2d2d982a2899d6489a124aa5a269da11246 100644
+--- a/dist/handler-response-DKhsmxDV.js
++++ b/dist/handler-response-C317-4In.js
+@@ -1,8 +1,9 @@
+-import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-BZKArIBP.js";
++import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-8jKImC9i.js";
+ import { getViteHubErrorShape } from "@vite-hub/runtime";
+ import { toResponse } from "@vite-hub/runtime/internal/response";
+ // src/internal/delivery-error.ts
+ const retryableQueueCodes = /* @__PURE__ */ new Set([
++	"QUEUE_CLAIM_LOST",
+ 	"QUEUE_JOB_TIMEOUT",
+ 	"QUEUE_PROVIDER_FAILED",
+ 	"QUEUE_PROVIDER_INVALID_RESPONSE"
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 4924d9762761a48a68bcd71174aff83b5ef1a19b..be4db8bf61cdb29c6b3000774012d474f2e14147 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,4 +1,4 @@
+-import { A as QueueJob, B as QueueSendResult, C as QueueDefinitionOptions, D as QueueEnqueueOptions, E as QueueDriverOptions, F as QueuePayload, G as VercelQueueCallbackOptions, H as ResolvedLocalQueueOptions, I as QueueRegistry, J as VercelQueueRetryDirective, K as VercelQueueClient, L as QueueRetries, M as QueueModuleDriverOptions, N as QueueName, O as QueueErrorCode, P as QueueOptions, Q as VercelQueueSendResult, R as QueueRetryBackoff, S as QueueDefinition, T as QueueDriver, U as ResolvedQueueOptions, V as QueueTransaction, W as VercelQueueBatchSendResult, X as VercelQueueSendBatchMessage, Y as VercelQueueRetryHandler, Z as VercelQueueSendBatchOptions, _ as NodeQueueDriver, a as CloudflareQueueMessageBatch, b as PostgresQueueErrorCode, c as LocalQueueClient, g as NamedQueueClient, i as CloudflareQueueMessage, j as QueueJobStore, k as QueueHandler, l as LocalQueueDriverOptions, m as LocalQueueSendBatchMessage, n as CloudflareQueueClient, o as CloudflareQueueSendBatchItem, p as LocalQueueRules, q as VercelQueueErrorCode, r as CloudflareQueueErrorCode, s as DiscoveredQueueDefinition, t as CloudflareQueueBatchHandlerOptions, u as LocalQueueErrorCode, v as PostgresQueueClient, w as QueueDefinitionRegistry, x as QueueClient, y as PostgresQueueDriverOptions, z as QueueRetryDeadResult } from "./types-rZHAtkK0.js";
++import { A as QueueJob, B as QueueSendResult, C as QueueDefinitionOptions, D as QueueEnqueueOptions, E as QueueDriverOptions, F as QueuePayload, G as VercelQueueCallbackOptions, H as ResolvedLocalQueueOptions, I as QueueRegistry, J as VercelQueueRetryDirective, K as VercelQueueClient, L as QueueRetries, M as QueueModuleDriverOptions, N as QueueName, O as QueueErrorCode, P as QueueOptions, Q as VercelQueueSendResult, R as QueueRetryBackoff, S as QueueDefinition, T as QueueDriver, U as ResolvedQueueOptions, V as QueueTransaction, W as VercelQueueBatchSendResult, X as VercelQueueSendBatchMessage, Y as VercelQueueRetryHandler, Z as VercelQueueSendBatchOptions, _ as NodeQueueDriver, a as CloudflareQueueMessageBatch, b as PostgresQueueErrorCode, c as LocalQueueClient, g as NamedQueueClient, i as CloudflareQueueMessage, j as QueueJobStore, k as QueueHandler, l as LocalQueueDriverOptions, m as LocalQueueSendBatchMessage, n as CloudflareQueueClient, o as CloudflareQueueSendBatchItem, p as LocalQueueRules, q as VercelQueueErrorCode, r as CloudflareQueueErrorCode, s as DiscoveredQueueDefinition, t as CloudflareQueueBatchHandlerOptions, u as LocalQueueErrorCode, v as PostgresQueueClient, w as QueueDefinitionRegistry, x as QueueClient, y as PostgresQueueDriverOptions, z as QueueRetryDeadResult } from "./types-DRve9hVn.js";
+ import { Result } from "@vite-hub/runtime";
+ /**
+  * Defines a Queue from one object: `defineQueue({ handler, concurrency })`. The handler receives one object,
+diff --git a/dist/index.js b/dist/index.js
+index 22ca0c13d31476938ee715cda96df23331f7bb07..16c43034e9de88f87a4725c03a5edd663795dfe9 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,7 +1,7 @@
+-import { t as defineQueue } from "./definition-Dorliu47.js";
+-import { p as createQueueMessageId } from "./duration-BZKArIBP.js";
+-import { a as useQueue, i as sendQueue, n as dynamicQueue, t as deferQueue } from "./client-mT8TUaag.js";
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
++import { t as defineQueue } from "./definition-B70K-OCa.js";
++import { p as createQueueMessageId } from "./duration-8jKImC9i.js";
++import { a as useQueue, i as sendQueue, n as dynamicQueue, t as deferQueue } from "./client-CSmQk-d9.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
+ // src/runtime/create-client.ts
+ async function createQueueClient(options) {
+ 	if (options.driver === void 0 && Object.hasOwn(options, "provider")) {
+diff --git a/dist/internal/runtime/cloudflare-client.d.ts b/dist/internal/runtime/cloudflare-client.d.ts
+index 954aa72b5317813a39fef371b0304db50585ead5..3b429889557775f5c630b751bc211f536f43b672 100644
+--- a/dist/internal/runtime/cloudflare-client.d.ts
++++ b/dist/internal/runtime/cloudflare-client.d.ts
+@@ -1,2 +1,2 @@
+-import { E as QueueDriverOptions, x as QueueClient } from "../../types-rZHAtkK0.js";
++import { E as QueueDriverOptions, x as QueueClient } from "../../types-DRve9hVn.js";
+ export declare function createCloudflareQueueRuntimeClient(options: QueueDriverOptions): Promise<QueueClient>;
+\ No newline at end of file
+diff --git a/dist/internal/runtime/cloudflare-client.js b/dist/internal/runtime/cloudflare-client.js
+index b798d91df1d80807011f451070dff1d84fc72763..68d89810c117c7824d54e3309b5e1b88d0994b68 100644
+--- a/dist/internal/runtime/cloudflare-client.js
++++ b/dist/internal/runtime/cloudflare-client.js
+@@ -1 +1 @@
+-export { t as createCloudflareQueueRuntimeClient } from "../../cloudflare-client-DBgvWY0z.js";
++export { t as createCloudflareQueueRuntimeClient } from "../../cloudflare-client-b30W8WUS.js";
+diff --git a/dist/internal/runtime/cloudflare-vite.d.ts b/dist/internal/runtime/cloudflare-vite.d.ts
+index 75826d1be25480b90af426322607f3ea420b2951..10e11b09d626e3c9dc4a82501b1bb4e656b07d09 100644
+--- a/dist/internal/runtime/cloudflare-vite.d.ts
++++ b/dist/internal/runtime/cloudflare-vite.d.ts
+@@ -1,4 +1,4 @@
+-import { U as ResolvedQueueOptions, a as CloudflareQueueMessageBatch, w as QueueDefinitionRegistry } from "../../types-rZHAtkK0.js";
++import { U as ResolvedQueueOptions, a as CloudflareQueueMessageBatch, w as QueueDefinitionRegistry } from "../../types-DRve9hVn.js";
+ type CloudflareWorkerEnv = Record<string, unknown>;
+ interface CloudflareWorkerExecutionContext {
+   waitUntil?: (promise: Promise<unknown>) => void;
+diff --git a/dist/internal/runtime/cloudflare-vite.js b/dist/internal/runtime/cloudflare-vite.js
+index ced2e7e3fbb1b189a54fc5faa5355960ddb26776..3459bad2114f4919d998e6da2ded1ea003744a7b 100644
+--- a/dist/internal/runtime/cloudflare-vite.js
++++ b/dist/internal/runtime/cloudflare-vite.js
+@@ -1,11 +1,11 @@
+ import { t as internalErrorDiagnostics } from "../../error-diagnostics-CsiNo_oI.js";
+-import { n as normalizeQueueOptions } from "../../config-ByKUipob.js";
++import { n as normalizeQueueOptions } from "../../config-R5VkIT1u.js";
+ import { n as getCloudflareQueueDefinitionName } from "../../cloudflare-BMc35cBD.js";
+-import { t as getCloudflareQueueName } from "../../cloudflare-resource-name-Coz5CPmn.js";
+-import { n as createCloudflareQueueBatchHandler, t as createCloudflareQueueRuntimeClient } from "../../cloudflare-client-DBgvWY0z.js";
+-import { t as runQueueHandler } from "../../run-handler-COXFYL5z.js";
+-import { d as runWithQueueRuntimeEvent, f as setQueueRuntimeConfig, g as createCloudflareRuntimeEvent, h as setQueueRuntimeRegistry, l as loadQueueDefinition, v as runWithActiveCloudflareEnv } from "../../state-C-t99I4Q.js";
+-import { t as queueErrorDiagnostics } from "../../error-diagnostics-Yj8XCiya.js";
++import { t as getCloudflareQueueName } from "../../cloudflare-resource-name-CDaXQw1d.js";
++import { n as createCloudflareQueueBatchHandler, t as createCloudflareQueueRuntimeClient } from "../../cloudflare-client-b30W8WUS.js";
++import { t as runQueueHandler } from "../../run-handler-DW_pyYXM.js";
++import { d as runWithQueueRuntimeEvent, f as setQueueRuntimeConfig, g as createCloudflareRuntimeEvent, h as setQueueRuntimeRegistry, l as loadQueueDefinition, v as runWithActiveCloudflareEnv } from "../../state-D5nsdK7l.js";
++import { t as queueErrorDiagnostics } from "../../error-diagnostics-C1KBrmBs.js";
+ // ../internal/src/runtime/app.ts
+ function resolveAppFetch(label, app) {
+ 	if (!app) return;
+diff --git a/dist/internal/runtime/local-client.d.ts b/dist/internal/runtime/local-client.d.ts
+index 8074e98f258d0913e14df2b13ee79106d3ca936e..319878de90ff4748938a078c66194b876b566257 100644
+--- a/dist/internal/runtime/local-client.d.ts
++++ b/dist/internal/runtime/local-client.d.ts
+@@ -1,6 +1,6 @@
+-import { t as LocalQueueEngine } from "../../local-DUh8sGn-.js";
+-import { h as LocalQueueStatus, x as QueueClient } from "../../types-rZHAtkK0.js";
+-import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-BPs6OsRv.js";
++import { t as LocalQueueEngine } from "../../local-DhTg_ayH.js";
++import { h as LocalQueueStatus, x as QueueClient } from "../../types-DRve9hVn.js";
++import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-DWxhLmZF.js";
+ export declare function createLocalQueueRuntimeClient(options: QueueRuntimeDriverOptions): Promise<QueueClient>;
+ /**
+  * Starts delivery of the stored jobs when the server starts, so jobs from before a restart run without a new send.
+diff --git a/dist/internal/runtime/local-client.js b/dist/internal/runtime/local-client.js
+index 4580a16cfea20d5ba0138b92708edd75b5e7d98c..c96d780a37961aa83af60ac0b32bcf49d81b0647 100644
+--- a/dist/internal/runtime/local-client.js
++++ b/dist/internal/runtime/local-client.js
+@@ -1,7 +1,7 @@
+-import { t as defaultLocalQueueBase } from "../../config-ByKUipob.js";
+-import { i as localQueueDeliveryRules, n as createLocalQueueEngine, t as createLocalQueueClient } from "../../local-5pcvR1RC.js";
+-import { l as loadQueueDefinition, u as missingQueueDefinitionError } from "../../state-C-t99I4Q.js";
+-import { t as queueErrorDiagnostics } from "../../error-diagnostics-Yj8XCiya.js";
++import { t as defaultLocalQueueBase } from "../../config-R5VkIT1u.js";
++import { i as localQueueDeliveryRules, n as createLocalQueueEngine, t as createLocalQueueClient } from "../../local-D_Zr_y-q.js";
++import { l as loadQueueDefinition, u as missingQueueDefinitionError } from "../../state-D5nsdK7l.js";
++import { t as queueErrorDiagnostics } from "../../error-diagnostics-C1KBrmBs.js";
+ import { resolve } from "pathe";
+ // src/internal/runtime/local-client.ts
+ const engines = /* @__PURE__ */ new Map();
+diff --git a/dist/internal/runtime/postgres-client.d.ts b/dist/internal/runtime/postgres-client.d.ts
+index 88613f71344dfbdeb56d744339212312ca394bb1..7fd33de1f0c94b2b5a3382827c934965678e1197 100644
+--- a/dist/internal/runtime/postgres-client.d.ts
++++ b/dist/internal/runtime/postgres-client.d.ts
+@@ -1,6 +1,6 @@
+-import { x as QueueClient } from "../../types-rZHAtkK0.js";
+-import "../../local-DUh8sGn-.js";
+-import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-BPs6OsRv.js";
++import { x as QueueClient } from "../../types-DRve9hVn.js";
++import "../../local-DhTg_ayH.js";
++import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-DWxhLmZF.js";
+ import postgres from "postgres";
+ /** A postgres.js client. */
+ type PostgresQueueSql = postgres.Sql;
+diff --git a/dist/internal/runtime/postgres-client.js b/dist/internal/runtime/postgres-client.js
+index 8d760d6e2c0cae519f089c62438cc56e906f968d..7ae64e907da1c80cad2ad90420c57edda0f9559b 100644
+--- a/dist/internal/runtime/postgres-client.js
++++ b/dist/internal/runtime/postgres-client.js
+@@ -1,13 +1,13 @@
+-import { i as queueWorkersVariable, r as postgresQueueUrlVariable } from "../../config-ByKUipob.js";
++import { i as queueWorkersVariable, r as postgresQueueUrlVariable } from "../../config-R5VkIT1u.js";
+ import { t as invariant } from "../../invariant-CmdvZ3vp.js";
+-import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, l as queueProviderResult, m as normalizeQueueEnqueueInput, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "../../duration-BZKArIBP.js";
+-import { t as queueErrorDiagnostics } from "../../error-diagnostics-Yj8XCiya.js";
+-import { i as reportQueueDeliveryError, n as createQueueDeliveryErrorReport, r as isNonRetryableQueueError } from "../../handler-response-DKhsmxDV.js";
++import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, i as isQueueError, l as queueProviderResult, m as normalizeQueueEnqueueInput, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "../../duration-8jKImC9i.js";
++import { t as queueErrorDiagnostics } from "../../error-diagnostics-C1KBrmBs.js";
++import { i as reportQueueDeliveryError, n as createQueueDeliveryErrorReport, r as isNonRetryableQueueError } from "../../handler-response-C317-4In.js";
++import { a as decodeQueueJobsCursor, i as localQueueDeliveryRules, o as encodeQueueJobsCursor, r as delayMs, s as queueJobsLimit } from "../../local-D_Zr_y-q.js";
+ import { n as isRecord, r as isRecordOrFunction } from "../../object-DRSmpe04.js";
+ import { n as queueRetryPolicy } from "../../retries-BSAZru9n.js";
+-import { n as runQueueJob } from "../../run-handler-COXFYL5z.js";
+-import { i as localQueueDeliveryRules, r as delayMs } from "../../local-5pcvR1RC.js";
+-import { c as listQueueDefinitionNames, l as loadQueueDefinition, m as setQueueRuntimeJobStore, u as missingQueueDefinitionError } from "../../state-C-t99I4Q.js";
++import { n as runQueueJob } from "../../run-handler-DW_pyYXM.js";
++import { c as listQueueDefinitionNames, l as loadQueueDefinition, m as setQueueRuntimeJobStore, u as missingQueueDefinitionError } from "../../state-D5nsdK7l.js";
+ import { hostname } from "node:os";
+ import { randomUUID } from "node:crypto";
+ import postgres from "postgres";
+@@ -34,8 +34,15 @@ function postgresTransactionQuery(transaction) {
+ 		return new Promise((resolve, reject) => pending.then(resolve, reject)).then(readRows);
+ 	};
+ }
+-const listLimit = 1e3;
+ const identifier = /^[a-z_][a-z\d_]{0,62}$/;
++const uuidPattern = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
++const cursorTimestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-](?:0\d|1[0-5]):[0-5]\d)$/;
++function isCursorTimestamp(timestamp) {
++	if (!cursorTimestampPattern.test(timestamp) || timestamp.startsWith("0000-")) return false;
++	const wallTime = timestamp.slice(0, 19);
++	const date = /* @__PURE__ */ new Date(`${wallTime}Z`);
++	return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 19) === wallTime;
++}
+ /** Returns `true` for a postgres.js client, such as the `$client` of a Postgres Database. */
+ function isPostgresQueueSql(value) {
+ 	return typeof value === "function" && [
+@@ -217,16 +224,10 @@ function createPostgresQueueEngine(options) {
+ 		});
+ 		running.set(row.id, delivery);
+ 	}
+-	async function pruneDead(queue) {
+-		await sql`delete from ${t} where id in (
+-      select id from ${t} where queue = ${queue} and status = 'dead' order by failed_at desc offset ${100}
+-    )`;
+-	}
+ 	async function markDead(row, error, reason) {
+ 		if (!(await sql`update ${t} set status = 'dead', last_error = ${JSON.stringify(error)}::text::jsonb, failed_at = now(), locked_by = null,
+       locked_until = null, updated_at = now() where id = ${row.id} and locked_by = ${workerId} and attempts = ${row.attempts}`).count) return;
+ 		console.error(`[vitehub:queue] The postgres provider stopped delivery of a "${row.queue}" job ${reason}. The job stays in ${base}.`);
+-		await pruneDead(row.queue);
+ 	}
+ 	function retryPolicy(definition) {
+ 		const policy = queueRetryPolicy(definition?.retries);
+@@ -245,13 +246,14 @@ function createPostgresQueueEngine(options) {
+ 			return;
+ 		}
+ 		let handling = true;
++		const claim = new AbortController();
+ 		const renew = setInterval(() => {
+ 			sql`update ${t} set locked_until = now() + make_interval(secs => ${lockSeconds}), updated_at = now()
+         where id = ${row.id} and locked_by = ${workerId} and attempts = ${row.attempts}`.then((result) => {
+ 				if (!result.count && handling) {
+ 					clearInterval(renew);
+ 					renewals.delete(renew);
+-					console.warn(`[vitehub:queue] The postgres provider lost the claim of a "${row.queue}" job ${row.message_id}. Another delivery may be running.`);
++					claim.abort(queueErrorDiagnostics.QUEUE_CLAIM_LOST({ queue: row.queue }));
+ 				}
+ 			}).catch((error) => {
+ 				console.error(`[vitehub:queue] The postgres provider cannot renew the claim of a "${row.queue}" job.`, error);
+@@ -267,7 +269,7 @@ function createPostgresQueueEngine(options) {
+ 				attempts: row.attempts,
+ 				id: row.message_id,
+ 				payload: row.no_payload ? void 0 : row.payload
+-			}, row.queue);
++			}, row.queue, claim.signal);
+ 		} catch (error) {
+ 			failure = { error };
+ 		} finally {
+@@ -417,12 +419,27 @@ function createPostgresQueueEngine(options) {
+ 				...row.no_payload ? {} : { payload: row.payload }
+ 			};
+ 		},
+-		async jobs(filter = {}) {
++		async jobs(filter) {
++			return (await this.jobsPage(filter)).jobs;
++		},
++		async jobsPage(filter = {}) {
++			const after = filter.cursor === void 0 ? void 0 : decodeQueueJobsCursor(filter.cursor);
++			if (after && (!isCursorTimestamp(after.at) || !uuidPattern.test(after.id))) throw queueErrorDiagnostics.QUEUE_JOBS_CURSOR_INVALID();
++			const limit = queueJobsLimit(filter.limit);
+ 			await ensureTable();
+ 			const state = filter.state === "running" ? sql` and status = 'running' and locked_until >= now()` : filter.state === "pending" ? sql` and (status = 'pending' or (status = 'running' and locked_until < now()))` : filter.state === "dead" ? sql` and status = 'dead'` : sql``;
+-			return (await sql`select ${columns} from ${t}
+-        where true${filter.queue === void 0 ? sql`` : sql` and queue = ${filter.queue}`}${state}
+-        order by created_at desc limit ${listLimit}`).map(toJobSummary);
++			const rows = await sql`select ${columns} from ${t}
++        where true${filter.queue === void 0 ? sql`` : sql` and queue = ${filter.queue}`}${state}${after ? sql` and (created_at, id) < (${after.at}::text::timestamptz, ${after.id}::uuid)` : sql``}
++        order by ${t}.created_at desc, ${t}.id desc limit ${limit + 1}`;
++			const page = rows.slice(0, limit);
++			const last = page.at(-1);
++			return {
++				...rows.length > limit && last ? { cursor: encodeQueueJobsCursor({
++					at: last.created_at,
++					id: last.id
++				}) } : {},
++				jobs: page.map(toJobSummary)
++			};
+ 		},
+ 		provider: "postgres",
+ 		async retry(id) {
+@@ -500,7 +517,6 @@ function createPostgresQueueEngine(options) {
+ 			for (const { queue, ...counts } of rows) queues[queue] = counts;
+ 			return {
+ 				base,
+-				deadLimit: 100,
+ 				durability: "shared",
+ 				queues
+ 			};
+diff --git a/dist/internal/runtime/state.d.ts b/dist/internal/runtime/state.d.ts
+index de78c08d6713c2c1c87a9f0fec9dc6f2fdd2d968..280d7c4c788c9a811639f5609486f9309c980939 100644
+--- a/dist/internal/runtime/state.d.ts
++++ b/dist/internal/runtime/state.d.ts
+@@ -1,5 +1,5 @@
+-import { S as QueueDefinition, j as QueueJobStore, w as QueueDefinitionRegistry, x as QueueClient } from "../../types-rZHAtkK0.js";
+-import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-BPs6OsRv.js";
++import { S as QueueDefinition, j as QueueJobStore, w as QueueDefinitionRegistry, x as QueueClient } from "../../types-DRve9hVn.js";
++import { n as QueueRuntimeOptions, t as QueueRuntimeDriverOptions } from "../../types-DWxhLmZF.js";
+ export type QueueRuntimeClientFactory = (options: QueueRuntimeDriverOptions) => QueueClient | Promise<QueueClient>;
+ export declare function missingQueueDefinitionError(queue: string): Error;
+ export declare function setQueueRuntimeConfig(config: false | QueueRuntimeOptions | undefined, createClient?: QueueRuntimeClientFactory): void;
+diff --git a/dist/internal/runtime/state.js b/dist/internal/runtime/state.js
+index fc3add09e0d963762130c0fd1ba1b2488e920bd9..0572b91b21f06673e30a6c3892e8fefb6c79f290 100644
+--- a/dist/internal/runtime/state.js
++++ b/dist/internal/runtime/state.js
+@@ -1 +1 @@
+-export { t as enterQueueRuntimeEvent, n as getOrCreateQueueClient, r as getQueueRuntimeClientFactory, i as getQueueRuntimeConfig, a as getQueueRuntimeEvent, o as getQueueRuntimeJobStore, s as getQueueRuntimeJobWorkers, c as listQueueDefinitionNames, l as loadQueueDefinition, u as missingQueueDefinitionError, d as runWithQueueRuntimeEvent, f as setQueueRuntimeConfig, p as setQueueRuntimeEventDefaults, m as setQueueRuntimeJobStore, h as setQueueRuntimeRegistry } from "../../state-C-t99I4Q.js";
++export { t as enterQueueRuntimeEvent, n as getOrCreateQueueClient, r as getQueueRuntimeClientFactory, i as getQueueRuntimeConfig, a as getQueueRuntimeEvent, o as getQueueRuntimeJobStore, s as getQueueRuntimeJobWorkers, c as listQueueDefinitionNames, l as loadQueueDefinition, u as missingQueueDefinitionError, d as runWithQueueRuntimeEvent, f as setQueueRuntimeConfig, p as setQueueRuntimeEventDefaults, m as setQueueRuntimeJobStore, h as setQueueRuntimeRegistry } from "../../state-D5nsdK7l.js";
+diff --git a/dist/internal/runtime/vercel-client.d.ts b/dist/internal/runtime/vercel-client.d.ts
+index 1904807009f4d486c8a9f7478073a114f389e383..048f41f1d1ab1c93194ec757222f32a2412c7569 100644
+--- a/dist/internal/runtime/vercel-client.d.ts
++++ b/dist/internal/runtime/vercel-client.d.ts
+@@ -1,2 +1,2 @@
+-import { E as QueueDriverOptions, x as QueueClient } from "../../types-rZHAtkK0.js";
++import { E as QueueDriverOptions, x as QueueClient } from "../../types-DRve9hVn.js";
+ export declare function createVercelQueueRuntimeClient(options: QueueDriverOptions): Promise<QueueClient>;
+\ No newline at end of file
+diff --git a/dist/internal/runtime/vercel-client.js b/dist/internal/runtime/vercel-client.js
+index c9b0ff1477242da39ab347fd1cbf528f34d1dc93..89ea4bd70e8c3f88b1b7c5f1ff9ecf550a6d6218 100644
+--- a/dist/internal/runtime/vercel-client.js
++++ b/dist/internal/runtime/vercel-client.js
+@@ -1,7 +1,7 @@
+ import { n as isRecord } from "../../object-DRSmpe04.js";
+-import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, l as queueProviderResult, m as normalizeQueueEnqueueInput, p as createQueueMessageId, t as readQueueTimes } from "../../duration-BZKArIBP.js";
+-import { t as queueErrorDiagnostics } from "../../error-diagnostics-Yj8XCiya.js";
+-import { t as resolveVercelQueueRegion } from "../../vercel-region-Bp3hwRBr.js";
++import { c as queueBatchOptionsError, d as queueUnsupportedOptionsError, l as queueProviderResult, m as normalizeQueueEnqueueInput, p as createQueueMessageId, t as readQueueTimes } from "../../duration-8jKImC9i.js";
++import { t as queueErrorDiagnostics } from "../../error-diagnostics-C1KBrmBs.js";
++import { t as resolveVercelQueueRegion } from "../../vercel-region-CBHIEn_u.js";
+ // src/providers/vercel.ts
+ function invalidVercelSendResponse(cause) {
+ 	return [queueErrorDiagnostics.QUEUE_PROVIDER_INVALID_RESPONSE({ cause }), void 0];
+diff --git a/dist/internal/runtime/worker-client.d.ts b/dist/internal/runtime/worker-client.d.ts
+index 8cd9ba3d32dc7c0afafee9ea8facc0d122bd419d..f81ab645f4d8926ed6e450867d0e32a06a6e5ed3 100644
+--- a/dist/internal/runtime/worker-client.d.ts
++++ b/dist/internal/runtime/worker-client.d.ts
+@@ -1,4 +1,4 @@
+-import { x as QueueClient } from "../../types-rZHAtkK0.js";
+-import { t as QueueRuntimeDriverOptions } from "../../types-BPs6OsRv.js";
++import { x as QueueClient } from "../../types-DRve9hVn.js";
++import { t as QueueRuntimeDriverOptions } from "../../types-DWxhLmZF.js";
+ /** Worker package conditions keep the Node driver and its optional peer outside the build graph. */
+ export declare function createPostgresQueueRuntimeClient(options: QueueRuntimeDriverOptions): Promise<QueueClient>;
+\ No newline at end of file
+diff --git a/dist/internal/runtime/worker-client.js b/dist/internal/runtime/worker-client.js
+index 1e15aaaae72dced200624050b2f1ccba59008fa0..510115bff224501d6730dc203fb259b43bbc446a 100644
+--- a/dist/internal/runtime/worker-client.js
++++ b/dist/internal/runtime/worker-client.js
+@@ -1,4 +1,4 @@
+-import { t as queueErrorDiagnostics } from "../../error-diagnostics-Yj8XCiya.js";
++import { t as queueErrorDiagnostics } from "../../error-diagnostics-C1KBrmBs.js";
+ // src/internal/runtime/worker-client.ts
+ /** Worker package conditions keep the Node driver and its optional peer outside the build graph. */
+ async function createPostgresQueueRuntimeClient(options) {
+diff --git a/dist/jobs-limit-CxtXbzrK.js b/dist/jobs-limit-CxtXbzrK.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..364afb0bd326aa232bc1d0856b77b33288dbbe1c
+--- /dev/null
++++ b/dist/jobs-limit-CxtXbzrK.js
+@@ -0,0 +1,500 @@
++const DEFAULT_CONFIG = {
++	lang: void 0,
++	message: void 0,
++	abortEarly: void 0,
++	abortPipeEarly: void 0
++};
++/**
++* Returns the global configuration.
++*
++* @param config The config to merge.
++*
++* @returns The configuration.
++*/
++/* @__NO_SIDE_EFFECTS__ */
++function getGlobalConfig(config$1) {
++	if (!config$1 && true) return DEFAULT_CONFIG;
++	return {
++		lang: config$1?.lang ?? void 0,
++		message: config$1?.message,
++		abortEarly: config$1?.abortEarly ?? void 0,
++		abortPipeEarly: config$1?.abortPipeEarly ?? void 0
++	};
++}
++/**
++* Stringifies an unknown input to a literal or type string.
++*
++* @param input The unknown input.
++*
++* @returns A literal or type string.
++*
++* @internal
++*/
++/* @__NO_SIDE_EFFECTS__ */
++function _stringify(input) {
++	const type = typeof input;
++	if (type === "string") return `"${input}"`;
++	if (type === "number" || type === "bigint" || type === "boolean") return `${input}`;
++	if (type === "object" || type === "function") return (input && Object.getPrototypeOf(input)?.constructor?.name) ?? "null";
++	return type;
++}
++/**
++* Adds an issue to the dataset.
++*
++* @param context The issue context.
++* @param label The issue label.
++* @param dataset The input dataset.
++* @param config The configuration.
++* @param other The optional props.
++*
++* @internal
++*/
++function _addIssue(context, label, dataset, config$1, other) {
++	const input = other && "input" in other ? other.input : dataset.value;
++	const expected = other?.expected ?? context.expects ?? null;
++	const received = other?.received ?? /* @__PURE__ */ _stringify(input);
++	const issue = {
++		kind: context.kind,
++		type: context.type,
++		input,
++		expected,
++		received,
++		message: `Invalid ${label}: ${expected ? `Expected ${expected} but r` : "R"}eceived ${received}`,
++		requirement: context.requirement,
++		path: other?.path,
++		issues: other?.issues,
++		lang: config$1.lang,
++		abortEarly: config$1.abortEarly,
++		abortPipeEarly: config$1.abortPipeEarly
++	};
++	const isSchema = context.kind === "schema";
++	const message$1 = other?.message ?? context.message ?? (context.reference, issue.lang, void 0) ?? (isSchema ? (issue.lang, void 0) : null) ?? config$1.message ?? (issue.lang, void 0);
++	if (message$1 !== void 0) issue.message = typeof message$1 === "function" ? message$1(issue) : message$1;
++	if (isSchema) dataset.typed = false;
++	if (dataset.issues) dataset.issues.push(issue);
++	else dataset.issues = [issue];
++}
++/**
++* Compares two values using the SameValueZero algorithm, which treats `NaN`
++* as equal to itself unlike `===`.
++*
++* @param value1 The first value.
++* @param value2 The second value.
++*
++* @returns Whether the values are equal.
++*
++* @internal
++*/
++/* @__NO_SIDE_EFFECTS__ */
++function _isSameValueZero(value1, value2) {
++	return value1 === value2 || Number.isNaN(value1) && Number.isNaN(value2);
++}
++/**
++* Joins multiple `expects` values with the given separator.
++*
++* @param values The `expects` values.
++* @param separator The separator.
++*
++* @returns The joined `expects` property.
++*
++* @internal
++*/
++/* @__NO_SIDE_EFFECTS__ */
++function _joinExpects(values$1, separator) {
++	const list = [...new Set(values$1)];
++	if (list.length > 1) return `(${list.join(` ${separator} `)})`;
++	return list[0] ?? "never";
++}
++/**
++* Eagerly creates and attaches the Standard Schema properties of a schema.
++*
++* Hint: The contextual `this` type includes the standard properties that are
++* attached before the schema is returned.
++*
++* @param schema The schema to attach standard properties to.
++*
++* @returns The schema with standard properties attached.
++*
++* @internal
++*/
++function _standardSchema(schema) {
++	schema["~standard"] = {
++		version: 1,
++		vendor: "valibot",
++		validate: (value$1) => schema["~run"]({ value: value$1 }, /* @__PURE__ */ getGlobalConfig())
++	};
++	return schema;
++}
++/**
++* A Valibot error with useful information.
++*/
++var ValiError = class extends Error {
++	/**
++	* Creates a Valibot error with useful information.
++	*
++	* @param issues The error issues.
++	*/
++	constructor(issues) {
++		super(issues[0].message);
++		this.name = "ValiError";
++		this.issues = issues;
++	}
++};
++/* @__NO_SIDE_EFFECTS__ */
++function check(requirement, message$1) {
++	return {
++		kind: "validation",
++		type: "check",
++		reference: check,
++		async: false,
++		expects: null,
++		requirement,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			if (dataset.typed && !this.requirement(dataset.value)) _addIssue(this, "input", dataset, config$1);
++			return dataset;
++		}
++	};
++}
++/**
++* Creates a description metadata action.
++*
++* @param description_ The description text.
++*
++* @returns A description action.
++*/
++/* @__NO_SIDE_EFFECTS__ */
++function description(description_) {
++	return {
++		kind: "metadata",
++		type: "description",
++		reference: description,
++		description: description_
++	};
++}
++/* @__NO_SIDE_EFFECTS__ */
++function integer(message$1) {
++	return {
++		kind: "validation",
++		type: "integer",
++		reference: integer,
++		async: false,
++		expects: null,
++		requirement: Number.isInteger,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			if (dataset.typed && !this.requirement(dataset.value)) _addIssue(this, "integer", dataset, config$1);
++			return dataset;
++		}
++	};
++}
++/* @__NO_SIDE_EFFECTS__ */
++function maxLength(requirement, message$1) {
++	return {
++		kind: "validation",
++		type: "max_length",
++		reference: maxLength,
++		async: false,
++		expects: `<=${requirement}`,
++		requirement,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			if (dataset.typed && dataset.value.length > this.requirement) _addIssue(this, "length", dataset, config$1, { received: `${dataset.value.length}` });
++			return dataset;
++		}
++	};
++}
++/* @__NO_SIDE_EFFECTS__ */
++function maxValue(requirement, message$1) {
++	return {
++		kind: "validation",
++		type: "max_value",
++		reference: maxValue,
++		async: false,
++		expects: `<=${requirement instanceof Date ? requirement.toJSON() : /* @__PURE__ */ _stringify(requirement)}`,
++		requirement,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			if (dataset.typed && !(dataset.value <= this.requirement)) _addIssue(this, "value", dataset, config$1, { received: dataset.value instanceof Date ? dataset.value.toJSON() : /* @__PURE__ */ _stringify(dataset.value) });
++			return dataset;
++		}
++	};
++}
++/* @__NO_SIDE_EFFECTS__ */
++function minLength(requirement, message$1) {
++	return {
++		kind: "validation",
++		type: "min_length",
++		reference: minLength,
++		async: false,
++		expects: `>=${requirement}`,
++		requirement,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			if (dataset.typed && dataset.value.length < this.requirement) _addIssue(this, "length", dataset, config$1, { received: `${dataset.value.length}` });
++			return dataset;
++		}
++	};
++}
++/* @__NO_SIDE_EFFECTS__ */
++function minValue(requirement, message$1) {
++	return {
++		kind: "validation",
++		type: "min_value",
++		reference: minValue,
++		async: false,
++		expects: `>=${requirement instanceof Date ? requirement.toJSON() : /* @__PURE__ */ _stringify(requirement)}`,
++		requirement,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			if (dataset.typed && !(dataset.value >= this.requirement)) _addIssue(this, "value", dataset, config$1, { received: dataset.value instanceof Date ? dataset.value.toJSON() : /* @__PURE__ */ _stringify(dataset.value) });
++			return dataset;
++		}
++	};
++}
++/**
++* Returns the fallback value of the schema.
++*
++* @param schema The schema to get it from.
++* @param dataset The output dataset if available.
++* @param config The config if available.
++*
++* @returns The fallback value.
++*/
++/* @__NO_SIDE_EFFECTS__ */
++function getFallback(schema, dataset, config$1) {
++	return typeof schema.fallback === "function" ? schema.fallback(dataset, config$1) : schema.fallback;
++}
++/**
++* Returns the default value of the schema.
++*
++* @param schema The schema to get it from.
++* @param dataset The input dataset if available.
++* @param config The config if available.
++*
++* @returns The default value.
++*/
++/* @__NO_SIDE_EFFECTS__ */
++function getDefault(schema, dataset, config$1) {
++	return typeof schema.default === "function" ? schema.default(dataset, config$1) : schema.default;
++}
++/* @__NO_SIDE_EFFECTS__ */
++function literal(literal_, message$1) {
++	return _standardSchema({
++		kind: "schema",
++		type: "literal",
++		reference: literal,
++		expects: /* @__PURE__ */ _stringify(literal_),
++		async: false,
++		literal: literal_,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			if (/* @__PURE__ */ _isSameValueZero(dataset.value, this.literal)) dataset.typed = true;
++			else _addIssue(this, "type", dataset, config$1);
++			return dataset;
++		}
++	});
++}
++/* @__NO_SIDE_EFFECTS__ */
++function number(message$1) {
++	return _standardSchema({
++		kind: "schema",
++		type: "number",
++		reference: number,
++		expects: "number",
++		async: false,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			if (typeof dataset.value === "number" && !isNaN(dataset.value)) dataset.typed = true;
++			else _addIssue(this, "type", dataset, config$1);
++			return dataset;
++		}
++	});
++}
++/* @__NO_SIDE_EFFECTS__ */
++function optional(wrapped, default_) {
++	return _standardSchema({
++		kind: "schema",
++		type: "optional",
++		reference: optional,
++		expects: `(${wrapped.expects} | undefined)`,
++		async: false,
++		wrapped,
++		default: default_,
++		"~run"(dataset, config$1) {
++			if (dataset.value === void 0) {
++				if (this.default !== void 0) dataset.value = /* @__PURE__ */ getDefault(this, dataset, config$1);
++				if (dataset.value === void 0) {
++					dataset.typed = true;
++					return dataset;
++				}
++			}
++			return this.wrapped["~run"](dataset, config$1);
++		}
++	});
++}
++/* @__NO_SIDE_EFFECTS__ */
++function picklist(options, message$1) {
++	return _standardSchema({
++		kind: "schema",
++		type: "picklist",
++		reference: picklist,
++		expects: /* @__PURE__ */ _joinExpects(options.map(_stringify), "|"),
++		async: false,
++		options,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			if (this.options.includes(dataset.value)) dataset.typed = true;
++			else _addIssue(this, "type", dataset, config$1);
++			return dataset;
++		}
++	});
++}
++/* @__NO_SIDE_EFFECTS__ */
++function strictObject(entries$1, message$1) {
++	return _standardSchema({
++		kind: "schema",
++		type: "strict_object",
++		reference: strictObject,
++		expects: "Object",
++		async: false,
++		entries: entries$1,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			const input = dataset.value;
++			if (input && typeof input === "object") {
++				dataset.typed = true;
++				dataset.value = {};
++				for (const key in this.entries) {
++					const valueSchema = this.entries[key];
++					if (key in input || (valueSchema.type === "exact_optional" || valueSchema.type === "optional" || valueSchema.type === "nullish") && valueSchema.default !== void 0) {
++						const value$1 = key in input ? input[key] : /* @__PURE__ */ getDefault(valueSchema);
++						const valueDataset = valueSchema["~run"]({ value: value$1 }, config$1);
++						if (valueDataset.issues) {
++							const pathItem = {
++								type: "object",
++								origin: "value",
++								input,
++								key,
++								value: value$1
++							};
++							for (const issue of valueDataset.issues) {
++								if (issue.path) issue.path.unshift(pathItem);
++								else issue.path = [pathItem];
++								dataset.issues?.push(issue);
++							}
++							if (!dataset.issues) dataset.issues = valueDataset.issues;
++							if (config$1.abortEarly) {
++								dataset.typed = false;
++								break;
++							}
++						}
++						if (!valueDataset.typed) dataset.typed = false;
++						dataset.value[key] = valueDataset.value;
++					} else if (valueSchema.fallback !== void 0) dataset.value[key] = /* @__PURE__ */ getFallback(valueSchema);
++					else if (valueSchema.type !== "exact_optional" && valueSchema.type !== "optional" && valueSchema.type !== "nullish") {
++						_addIssue(this, "key", dataset, config$1, {
++							input: void 0,
++							expected: `"${key}"`,
++							path: [{
++								type: "object",
++								origin: "key",
++								input,
++								key,
++								value: input[key]
++							}]
++						});
++						if (config$1.abortEarly) break;
++					}
++				}
++				if (!dataset.issues || !config$1.abortEarly) {
++					for (const key in input) if (!Object.prototype.hasOwnProperty.call(this.entries, key)) {
++						_addIssue(this, "key", dataset, config$1, {
++							input: key,
++							expected: "never",
++							path: [{
++								type: "object",
++								origin: "key",
++								input,
++								key,
++								value: input[key]
++							}]
++						});
++						break;
++					}
++				}
++			} else _addIssue(this, "type", dataset, config$1);
++			return dataset;
++		}
++	});
++}
++/* @__NO_SIDE_EFFECTS__ */
++function string(message$1) {
++	return _standardSchema({
++		kind: "schema",
++		type: "string",
++		reference: string,
++		expects: "string",
++		async: false,
++		message: message$1,
++		"~run"(dataset, config$1) {
++			if (typeof dataset.value === "string") dataset.typed = true;
++			else _addIssue(this, "type", dataset, config$1);
++			return dataset;
++		}
++	});
++}
++/**
++* Creates a unknown schema.
++*
++* @returns A unknown schema.
++*/
++/* @__NO_SIDE_EFFECTS__ */
++function unknown() {
++	return _standardSchema({
++		kind: "schema",
++		type: "unknown",
++		reference: unknown,
++		expects: "unknown",
++		async: false,
++		"~run"(dataset) {
++			dataset.typed = true;
++			return dataset;
++		}
++	});
++}
++/**
++* Parses an unknown input based on a schema.
++*
++* @param schema The schema to be used.
++* @param input The input to be parsed.
++* @param config The parse configuration.
++*
++* @returns The parsed input.
++*/
++function parse(schema, input, config$1) {
++	const dataset = schema["~run"]({ value: input }, /* @__PURE__ */ getGlobalConfig(config$1));
++	if (dataset.issues) throw new ValiError(dataset.issues);
++	return dataset.value;
++}
++/* @__NO_SIDE_EFFECTS__ */
++function pipe(...pipe$1) {
++	return _standardSchema({
++		...pipe$1[0],
++		pipe: pipe$1,
++		"~run"(dataset, config$1) {
++			for (const item of pipe$1) if (item.kind !== "metadata") {
++				if (dataset.issues && (item.kind === "schema" || item.kind === "transformation")) {
++					dataset.typed = false;
++					break;
++				}
++				if (!dataset.issues || !config$1.abortEarly && !config$1.abortPipeEarly) dataset = item["~run"](dataset, config$1);
++			}
++			return dataset;
++		}
++	});
++}
++// src/internal/jobs-limit.ts
++/** The largest page of `jobs()` and `vitehub queue jobs list`. */
++const queueJobsMaxLimit = 1e3;
++export { unknown as _, literal as a, minLength as c, optional as d, parse as f, string as g, strictObject as h, integer as i, minValue as l, pipe as m, check as n, maxLength as o, picklist as p, description as r, maxValue as s, queueJobsMaxLimit as t, number as u };
+diff --git a/dist/local-5pcvR1RC.js b/dist/local-D_Zr_y-q.js
+similarity index 89%
+rename from dist/local-5pcvR1RC.js
+rename to dist/local-D_Zr_y-q.js
+index cd1fbc0405c8a7076c6c557f83a7e4f59bc2c222..ff9cde46e719b79d702cc12659296d0a560f4c4f 100644
+--- a/dist/local-5pcvR1RC.js
++++ b/dist/local-D_Zr_y-q.js
+@@ -1,11 +1,31 @@
+-import { a as localUnsupportedEnqueueOptions, c as queueBatchOptionsError, d as queueUnsupportedOptionsError, f as vercelUnsupportedEnqueueOptions, l as queueProviderResult, m as normalizeQueueEnqueueInput, n as cloudflareUnsupportedEnqueueOptions, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "./duration-BZKArIBP.js";
+-import { i as reportQueueDeliveryError, n as createQueueDeliveryErrorReport, r as isNonRetryableQueueError } from "./handler-response-DKhsmxDV.js";
++import { a as localUnsupportedEnqueueOptions, c as queueBatchOptionsError, d as queueUnsupportedOptionsError, f as vercelUnsupportedEnqueueOptions, l as queueProviderResult, m as normalizeQueueEnqueueInput, n as cloudflareUnsupportedEnqueueOptions, p as createQueueMessageId, s as postgresUnsupportedEnqueueOptions, t as readQueueTimes } from "./duration-8jKImC9i.js";
++import { i as reportQueueDeliveryError, n as createQueueDeliveryErrorReport, r as isNonRetryableQueueError } from "./handler-response-C317-4In.js";
++import { c as minLength, f as parse, g as string, h as strictObject, m as pipe, o as maxLength, t as queueJobsMaxLimit } from "./jobs-limit-CxtXbzrK.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
+ import { n as queueRetryPolicy } from "./retries-BSAZru9n.js";
+-import { n as runQueueJob } from "./run-handler-COXFYL5z.js";
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
++import { n as runQueueJob } from "./run-handler-DW_pyYXM.js";
+ import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+ import { join, resolve } from "pathe";
+ import { randomUUID } from "node:crypto";
++// src/internal/jobs-cursor.ts
++const cursorSchema = strictObject({
++	at: pipe(string(), minLength(1), maxLength(64)),
++	id: pipe(string(), minLength(1), maxLength(512))
++});
++function encodeQueueJobsCursor(position) {
++	return Buffer.from(JSON.stringify(position)).toString("base64url");
++}
++function decodeQueueJobsCursor(cursor) {
++	try {
++		return parse(cursorSchema, JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")));
++	} catch {
++		throw queueErrorDiagnostics.QUEUE_JOBS_CURSOR_INVALID();
++	}
++}
++/** Reads `limit`: at most `queueJobsMaxLimit`, and `queueJobsMaxLimit` when it is not set. */
++function queueJobsLimit(limit) {
++	return Math.min(Math.max(Math.trunc(limit ?? 1e3), 1), queueJobsMaxLimit);
++}
+ const maxTimerDelay = 2 ** 31 - 1;
+ const storeRetryMaxMs = 3e4;
+ function storeRetryDelayMs(failures) {
+@@ -456,9 +476,29 @@ function createLocalQueueEngine(options) {
+ 				...await readPayload(job)
+ 			};
+ 		},
+-		async jobs() {
++		async jobs(filter) {
++			return (await this.jobsPage(filter)).jobs;
++		},
++		async jobsPage(filter = {}) {
++			const after = filter.cursor === void 0 ? void 0 : decodeQueueJobsCursor(filter.cursor);
++			const afterTime = after === void 0 ? 0 : Number(after.at);
++			if (after && (!Number.isFinite(afterTime) || String(afterTime) !== after.at)) throw queueErrorDiagnostics.QUEUE_JOBS_CURSOR_INVALID();
+ 			await this.start();
+-			return [...jobs.values()].filter((job) => job.state !== "done" && !writingKeys.has(job.key)).sort((a, b) => b.enqueuedAt - a.enqueuedAt).map((job) => toJobSummary(job, attemptInFlight(job)));
++			const limit = queueJobsLimit(filter.limit);
++			const isAfterCursor = (job) => after === void 0 || job.enqueuedAt < afterTime || job.enqueuedAt === afterTime && job.key < after.id;
++			const matches = [...jobs.values()].filter((job) => job.state !== "done" && !writingKeys.has(job.key) && isAfterCursor(job) && (filter.queue === void 0 || job.queue === filter.queue)).sort((a, b) => b.enqueuedAt - a.enqueuedAt || (a.key < b.key ? 1 : -1)).map((job) => ({
++				job,
++				summary: toJobSummary(job, attemptInFlight(job))
++			})).filter(({ summary }) => filter.state === void 0 || summary.state === filter.state);
++			const page = matches.slice(0, limit);
++			const last = page.at(-1);
++			return {
++				...matches.length > limit && last ? { cursor: encodeQueueJobsCursor({
++					at: String(last.job.enqueuedAt),
++					id: last.job.key
++				}) } : {},
++				jobs: page.map(({ summary }) => summary)
++			};
+ 		},
+ 		async retry(id) {
+ 			await this.start();
+@@ -606,4 +646,4 @@ function createLocalQueueClient(engine, queue) {
+ 		}
+ 	};
+ }
+-export { localQueueDeliveryRules as i, createLocalQueueEngine as n, delayMs as r, createLocalQueueClient as t };
++export { decodeQueueJobsCursor as a, localQueueDeliveryRules as i, createLocalQueueEngine as n, encodeQueueJobsCursor as o, delayMs as r, queueJobsLimit as s, createLocalQueueClient as t };
+diff --git a/dist/local-DUh8sGn-.d.ts b/dist/local-DhTg_ayH.d.ts
+similarity index 93%
+rename from dist/local-DUh8sGn-.d.ts
+rename to dist/local-DhTg_ayH.d.ts
+index 0c845d8d024d7b5ecbdf4c84e53cafe7d11b4529..383f94c9a706631872146de23b2055269ac72c74 100644
+--- a/dist/local-DUh8sGn-.d.ts
++++ b/dist/local-DhTg_ayH.d.ts
+@@ -1,4 +1,4 @@
+-import { j as QueueJobStore } from "./types-rZHAtkK0.js";
++import { j as QueueJobStore } from "./types-DRve9hVn.js";
+ /** One job for the engine. `vite dev` and the clients read `delay` and `retention` into seconds first. */
+ interface LocalQueueEntry {
+   delaySeconds?: number;
+diff --git a/dist/operations-BSouq47k.js b/dist/operations-CRgLxN5l.js
+similarity index 92%
+rename from dist/operations-BSouq47k.js
+rename to dist/operations-CRgLxN5l.js
+index 2ace4027e24a6953cd275d54150a4a1306989790..e5d2dc7f69476a04dab6d1f472f9ebb2eba26225 100644
+--- a/dist/operations-BSouq47k.js
++++ b/dist/operations-CRgLxN5l.js
+@@ -1,8 +1,8 @@
+ import { t as redactInspectionText } from "./inspect-CwdWUhPj.js";
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
+-import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-BZKArIBP.js";
+-import { c as listQueueDefinitionNames, i as getQueueRuntimeConfig, o as getQueueRuntimeJobStore, s as getQueueRuntimeJobWorkers } from "./state-C-t99I4Q.js";
+-import { n as dynamicQueue } from "./client-mT8TUaag.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
++import { i as isQueueError, o as normalizePublicQueueIdentifier } from "./duration-8jKImC9i.js";
++import { c as listQueueDefinitionNames, i as getQueueRuntimeConfig, o as getQueueRuntimeJobStore, s as getQueueRuntimeJobWorkers } from "./state-D5nsdK7l.js";
++import { n as dynamicQueue } from "./client-CSmQk-d9.js";
+ import { runtimeErrorDiagnostics } from "@vite-hub/runtime/internal/error-diagnostics";
+ // src/runtime/operations.ts
+ const statuses = {
+@@ -10,6 +10,7 @@ const statuses = {
+ 	QUEUE_DEFINITION_NOT_FOUND: 404,
+ 	QUEUE_DISABLED: 409,
+ 	QUEUE_JOB_DUPLICATE: 409,
++	QUEUE_JOBS_CURSOR_INVALID: 400,
+ 	QUEUE_JOBS_UNAVAILABLE: 409,
+ 	QUEUE_JOB_NOT_FOUND: 404,
+ 	QUEUE_JOB_RUNNING: 409,
+@@ -51,7 +52,7 @@ async function listQueues() {
+ 				})),
+ 				storage: {
+ 					base: status.base,
+-					deadLimit: status.deadLimit,
++					...status.deadLimit === void 0 ? {} : { deadLimit: status.deadLimit },
+ 					durability: status.durability
+ 				},
+ 				...workers === void 0 ? {} : { workers }
+@@ -98,10 +99,12 @@ function jobNotFound() {
+ }
+ async function listQueueJobs(input) {
+ 	const engine = await localJobs();
+-	const jobs = (await engine.jobs(input)).filter((job) => (input.queue === void 0 || job.queue === input.queue) && (input.state === void 0 || job.state === input.state));
++	const page = await engine.jobsPage(input).catch((error) => {
++		throw failure(error);
++	});
+ 	return {
+ 		base: engine.base,
+-		jobs,
++		...page,
+ 		provider: engine.provider,
+ 		rules: engine.rules.rules
+ 	};
+diff --git a/dist/operations.d.ts b/dist/operations.d.ts
+index fcf2eef0619e6ba48a78661946e58eafad7ab05f..d230fbb23b432f8b712b13b45e9a6c0f598e84ac 100644
+--- a/dist/operations.d.ts
++++ b/dist/operations.d.ts
+@@ -1,6 +1,6 @@
+ import { t as AnyOperation } from "./operations-DSslh_vK.js";
+-import "./local-DUh8sGn-.js";
+-import { T as QueueDriver, d as LocalQueueJob, f as LocalQueueJobDetail, h as LocalQueueStatus, j as QueueJobStore, p as LocalQueueRules, z as QueueRetryDeadResult } from "./types-rZHAtkK0.js";
++import "./local-DhTg_ayH.js";
++import { T as QueueDriver, d as LocalQueueJob, f as LocalQueueJobDetail, h as LocalQueueStatus, j as QueueJobStore, p as LocalQueueRules, z as QueueRetryDeadResult } from "./types-DRve9hVn.js";
+ interface QueueListResult {
+   /** `undefined` when the runtime has not installed a Queue configuration. */
+   provider?: QueueDriver;
+@@ -13,7 +13,7 @@ interface QueueListResult {
+    */
+   storage?: {
+     base: string;
+-    deadLimit: number;
++    deadLimit?: number;
+     durability: LocalQueueStatus["durability"];
+   };
+   /** `dead`, `pending`, and `running` are job counts of the local and postgres providers. Hosted providers do not report a backlog. */
+@@ -27,16 +27,19 @@ interface QueueListResult {
+   workers?: boolean;
+ }
+ interface QueueJobsListInput {
++  /** The `cursor` of the previous page. Without it, the list starts with the newest job. */
++  cursor?: string;
++  /** Jobs in one page, 1 to 1,000. Defaults to 1,000. */
++  limit?: number;
+   queue?: string;
+   state?: LocalQueueJob["state"];
+ }
+ interface QueueJobsListResult {
+   /** Absolute directory of the local provider, or the Postgres table and database, without the password. */
+   base: string;
+-  /**
+-   * Stored jobs, newest first. Completed jobs are deleted, so the list has pending, running, and dead jobs. The
+-   * postgres provider lists at most 1,000 jobs.
+-   */
++  /** Pass it as `cursor` to read the next page. Missing on the last page. */
++  cursor?: string;
++  /** One page of stored jobs, newest first. Completed jobs are deleted, so the list has pending, running, and dead jobs. */
+   jobs: LocalQueueJob[];
+   provider: QueueJobStore["provider"];
+   /** The provider whose delivery rules the jobs follow. */
+diff --git a/dist/operations.js b/dist/operations.js
+index 3c443669f18d3e90e0619dbc7c7a6e325347f2f1..2ad47cfabf2a5f97de9d5a7bcd3e5bf701a4018c 100644
+--- a/dist/operations.js
++++ b/dist/operations.js
+@@ -1,3 +1,4 @@
++import { _ as unknown, a as literal, c as minLength, d as optional, g as string, h as strictObject, i as integer, l as minValue, m as pipe, n as check, p as picklist, r as description, s as maxValue, t as queueJobsMaxLimit, u as number } from "./jobs-limit-CxtXbzrK.js";
+ import { r as isRecordOrFunction } from "./object-DRSmpe04.js";
+ import { t as internalErrorDiagnostics } from "./error-diagnostics-CsiNo_oI.js";
+ import { toJsonSchema } from "@valibot/to-json-schema";
+@@ -137,395 +138,8 @@ function table(rows) {
+ 	const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => row[column].length)));
+ 	return rows.map((row) => row.map((cell, column) => column === row.length - 1 ? cell : cell.padEnd(widths[column])).join("  ")).join("\n");
+ }
+-const DEFAULT_CONFIG = {
+-	lang: void 0,
+-	message: void 0,
+-	abortEarly: void 0,
+-	abortPipeEarly: void 0
+-};
+-/**
+-* Returns the global configuration.
+-*
+-* @param config The config to merge.
+-*
+-* @returns The configuration.
+-*/
+-/* @__NO_SIDE_EFFECTS__ */
+-function getGlobalConfig(config$1) {
+-	if (!config$1 && true) return DEFAULT_CONFIG;
+-	return {
+-		lang: config$1?.lang ?? void 0,
+-		message: config$1?.message,
+-		abortEarly: config$1?.abortEarly ?? void 0,
+-		abortPipeEarly: config$1?.abortPipeEarly ?? void 0
+-	};
+-}
+-/**
+-* Stringifies an unknown input to a literal or type string.
+-*
+-* @param input The unknown input.
+-*
+-* @returns A literal or type string.
+-*
+-* @internal
+-*/
+-/* @__NO_SIDE_EFFECTS__ */
+-function _stringify(input) {
+-	const type = typeof input;
+-	if (type === "string") return `"${input}"`;
+-	if (type === "number" || type === "bigint" || type === "boolean") return `${input}`;
+-	if (type === "object" || type === "function") return (input && Object.getPrototypeOf(input)?.constructor?.name) ?? "null";
+-	return type;
+-}
+-/**
+-* Adds an issue to the dataset.
+-*
+-* @param context The issue context.
+-* @param label The issue label.
+-* @param dataset The input dataset.
+-* @param config The configuration.
+-* @param other The optional props.
+-*
+-* @internal
+-*/
+-function _addIssue(context, label, dataset, config$1, other) {
+-	const input = other && "input" in other ? other.input : dataset.value;
+-	const expected = other?.expected ?? context.expects ?? null;
+-	const received = other?.received ?? /* @__PURE__ */ _stringify(input);
+-	const issue = {
+-		kind: context.kind,
+-		type: context.type,
+-		input,
+-		expected,
+-		received,
+-		message: `Invalid ${label}: ${expected ? `Expected ${expected} but r` : "R"}eceived ${received}`,
+-		requirement: context.requirement,
+-		path: other?.path,
+-		issues: other?.issues,
+-		lang: config$1.lang,
+-		abortEarly: config$1.abortEarly,
+-		abortPipeEarly: config$1.abortPipeEarly
+-	};
+-	const isSchema = context.kind === "schema";
+-	const message$1 = other?.message ?? context.message ?? (context.reference, issue.lang, void 0) ?? (isSchema ? (issue.lang, void 0) : null) ?? config$1.message ?? (issue.lang, void 0);
+-	if (message$1 !== void 0) issue.message = typeof message$1 === "function" ? message$1(issue) : message$1;
+-	if (isSchema) dataset.typed = false;
+-	if (dataset.issues) dataset.issues.push(issue);
+-	else dataset.issues = [issue];
+-}
+-/**
+-* Compares two values using the SameValueZero algorithm, which treats `NaN`
+-* as equal to itself unlike `===`.
+-*
+-* @param value1 The first value.
+-* @param value2 The second value.
+-*
+-* @returns Whether the values are equal.
+-*
+-* @internal
+-*/
+-/* @__NO_SIDE_EFFECTS__ */
+-function _isSameValueZero(value1, value2) {
+-	return value1 === value2 || Number.isNaN(value1) && Number.isNaN(value2);
+-}
+-/**
+-* Joins multiple `expects` values with the given separator.
+-*
+-* @param values The `expects` values.
+-* @param separator The separator.
+-*
+-* @returns The joined `expects` property.
+-*
+-* @internal
+-*/
+-/* @__NO_SIDE_EFFECTS__ */
+-function _joinExpects(values$1, separator) {
+-	const list = [...new Set(values$1)];
+-	if (list.length > 1) return `(${list.join(` ${separator} `)})`;
+-	return list[0] ?? "never";
+-}
+-/**
+-* Eagerly creates and attaches the Standard Schema properties of a schema.
+-*
+-* Hint: The contextual `this` type includes the standard properties that are
+-* attached before the schema is returned.
+-*
+-* @param schema The schema to attach standard properties to.
+-*
+-* @returns The schema with standard properties attached.
+-*
+-* @internal
+-*/
+-function _standardSchema(schema) {
+-	schema["~standard"] = {
+-		version: 1,
+-		vendor: "valibot",
+-		validate: (value$1) => schema["~run"]({ value: value$1 }, /* @__PURE__ */ getGlobalConfig())
+-	};
+-	return schema;
+-}
+-/* @__NO_SIDE_EFFECTS__ */
+-function check(requirement, message$1) {
+-	return {
+-		kind: "validation",
+-		type: "check",
+-		reference: check,
+-		async: false,
+-		expects: null,
+-		requirement,
+-		message: message$1,
+-		"~run"(dataset, config$1) {
+-			if (dataset.typed && !this.requirement(dataset.value)) _addIssue(this, "input", dataset, config$1);
+-			return dataset;
+-		}
+-	};
+-}
+-/**
+-* Creates a description metadata action.
+-*
+-* @param description_ The description text.
+-*
+-* @returns A description action.
+-*/
+-/* @__NO_SIDE_EFFECTS__ */
+-function description(description_) {
+-	return {
+-		kind: "metadata",
+-		type: "description",
+-		reference: description,
+-		description: description_
+-	};
+-}
+-/* @__NO_SIDE_EFFECTS__ */
+-function minLength(requirement, message$1) {
+-	return {
+-		kind: "validation",
+-		type: "min_length",
+-		reference: minLength,
+-		async: false,
+-		expects: `>=${requirement}`,
+-		requirement,
+-		message: message$1,
+-		"~run"(dataset, config$1) {
+-			if (dataset.typed && dataset.value.length < this.requirement) _addIssue(this, "length", dataset, config$1, { received: `${dataset.value.length}` });
+-			return dataset;
+-		}
+-	};
+-}
+-/**
+-* Returns the fallback value of the schema.
+-*
+-* @param schema The schema to get it from.
+-* @param dataset The output dataset if available.
+-* @param config The config if available.
+-*
+-* @returns The fallback value.
+-*/
+-/* @__NO_SIDE_EFFECTS__ */
+-function getFallback(schema, dataset, config$1) {
+-	return typeof schema.fallback === "function" ? schema.fallback(dataset, config$1) : schema.fallback;
+-}
+-/**
+-* Returns the default value of the schema.
+-*
+-* @param schema The schema to get it from.
+-* @param dataset The input dataset if available.
+-* @param config The config if available.
+-*
+-* @returns The default value.
+-*/
+-/* @__NO_SIDE_EFFECTS__ */
+-function getDefault(schema, dataset, config$1) {
+-	return typeof schema.default === "function" ? schema.default(dataset, config$1) : schema.default;
+-}
+-/* @__NO_SIDE_EFFECTS__ */
+-function literal(literal_, message$1) {
+-	return _standardSchema({
+-		kind: "schema",
+-		type: "literal",
+-		reference: literal,
+-		expects: /* @__PURE__ */ _stringify(literal_),
+-		async: false,
+-		literal: literal_,
+-		message: message$1,
+-		"~run"(dataset, config$1) {
+-			if (/* @__PURE__ */ _isSameValueZero(dataset.value, this.literal)) dataset.typed = true;
+-			else _addIssue(this, "type", dataset, config$1);
+-			return dataset;
+-		}
+-	});
+-}
+-/* @__NO_SIDE_EFFECTS__ */
+-function optional(wrapped, default_) {
+-	return _standardSchema({
+-		kind: "schema",
+-		type: "optional",
+-		reference: optional,
+-		expects: `(${wrapped.expects} | undefined)`,
+-		async: false,
+-		wrapped,
+-		default: default_,
+-		"~run"(dataset, config$1) {
+-			if (dataset.value === void 0) {
+-				if (this.default !== void 0) dataset.value = /* @__PURE__ */ getDefault(this, dataset, config$1);
+-				if (dataset.value === void 0) {
+-					dataset.typed = true;
+-					return dataset;
+-				}
+-			}
+-			return this.wrapped["~run"](dataset, config$1);
+-		}
+-	});
+-}
+-/* @__NO_SIDE_EFFECTS__ */
+-function picklist(options, message$1) {
+-	return _standardSchema({
+-		kind: "schema",
+-		type: "picklist",
+-		reference: picklist,
+-		expects: /* @__PURE__ */ _joinExpects(options.map(_stringify), "|"),
+-		async: false,
+-		options,
+-		message: message$1,
+-		"~run"(dataset, config$1) {
+-			if (this.options.includes(dataset.value)) dataset.typed = true;
+-			else _addIssue(this, "type", dataset, config$1);
+-			return dataset;
+-		}
+-	});
+-}
+-/* @__NO_SIDE_EFFECTS__ */
+-function strictObject(entries$1, message$1) {
+-	return _standardSchema({
+-		kind: "schema",
+-		type: "strict_object",
+-		reference: strictObject,
+-		expects: "Object",
+-		async: false,
+-		entries: entries$1,
+-		message: message$1,
+-		"~run"(dataset, config$1) {
+-			const input = dataset.value;
+-			if (input && typeof input === "object") {
+-				dataset.typed = true;
+-				dataset.value = {};
+-				for (const key in this.entries) {
+-					const valueSchema = this.entries[key];
+-					if (key in input || (valueSchema.type === "exact_optional" || valueSchema.type === "optional" || valueSchema.type === "nullish") && valueSchema.default !== void 0) {
+-						const value$1 = key in input ? input[key] : /* @__PURE__ */ getDefault(valueSchema);
+-						const valueDataset = valueSchema["~run"]({ value: value$1 }, config$1);
+-						if (valueDataset.issues) {
+-							const pathItem = {
+-								type: "object",
+-								origin: "value",
+-								input,
+-								key,
+-								value: value$1
+-							};
+-							for (const issue of valueDataset.issues) {
+-								if (issue.path) issue.path.unshift(pathItem);
+-								else issue.path = [pathItem];
+-								dataset.issues?.push(issue);
+-							}
+-							if (!dataset.issues) dataset.issues = valueDataset.issues;
+-							if (config$1.abortEarly) {
+-								dataset.typed = false;
+-								break;
+-							}
+-						}
+-						if (!valueDataset.typed) dataset.typed = false;
+-						dataset.value[key] = valueDataset.value;
+-					} else if (valueSchema.fallback !== void 0) dataset.value[key] = /* @__PURE__ */ getFallback(valueSchema);
+-					else if (valueSchema.type !== "exact_optional" && valueSchema.type !== "optional" && valueSchema.type !== "nullish") {
+-						_addIssue(this, "key", dataset, config$1, {
+-							input: void 0,
+-							expected: `"${key}"`,
+-							path: [{
+-								type: "object",
+-								origin: "key",
+-								input,
+-								key,
+-								value: input[key]
+-							}]
+-						});
+-						if (config$1.abortEarly) break;
+-					}
+-				}
+-				if (!dataset.issues || !config$1.abortEarly) {
+-					for (const key in input) if (!Object.prototype.hasOwnProperty.call(this.entries, key)) {
+-						_addIssue(this, "key", dataset, config$1, {
+-							input: key,
+-							expected: "never",
+-							path: [{
+-								type: "object",
+-								origin: "key",
+-								input,
+-								key,
+-								value: input[key]
+-							}]
+-						});
+-						break;
+-					}
+-				}
+-			} else _addIssue(this, "type", dataset, config$1);
+-			return dataset;
+-		}
+-	});
+-}
+-/* @__NO_SIDE_EFFECTS__ */
+-function string(message$1) {
+-	return _standardSchema({
+-		kind: "schema",
+-		type: "string",
+-		reference: string,
+-		expects: "string",
+-		async: false,
+-		message: message$1,
+-		"~run"(dataset, config$1) {
+-			if (typeof dataset.value === "string") dataset.typed = true;
+-			else _addIssue(this, "type", dataset, config$1);
+-			return dataset;
+-		}
+-	});
+-}
+-/**
+-* Creates a unknown schema.
+-*
+-* @returns A unknown schema.
+-*/
+-/* @__NO_SIDE_EFFECTS__ */
+-function unknown() {
+-	return _standardSchema({
+-		kind: "schema",
+-		type: "unknown",
+-		reference: unknown,
+-		expects: "unknown",
+-		async: false,
+-		"~run"(dataset) {
+-			dataset.typed = true;
+-			return dataset;
+-		}
+-	});
+-}
+-/* @__NO_SIDE_EFFECTS__ */
+-function pipe(...pipe$1) {
+-	return _standardSchema({
+-		...pipe$1[0],
+-		pipe: pipe$1,
+-		"~run"(dataset, config$1) {
+-			for (const item of pipe$1) if (item.kind !== "metadata") {
+-				if (dataset.issues && (item.kind === "schema" || item.kind === "transformation")) {
+-					dataset.typed = false;
+-					break;
+-				}
+-				if (!dataset.issues || !config$1.abortEarly && !config$1.abortPipeEarly) dataset = item["~run"](dataset, config$1);
+-			}
+-			return dataset;
+-		}
+-	});
+-}
+ // src/operations.ts
+-const runtime = () => import("./operations-BSouq47k.js");
++const runtime = () => import("./operations-CRgLxN5l.js");
+ function defineQueueOperation(definition) {
+ 	return defineOperation({
+ 		...definition,
+@@ -536,7 +150,7 @@ function defineQueueOperation(definition) {
+ const list = defineQueueOperation({
+ 	cli: { namespace: "queue" },
+ 	description: "List the Queue Definitions of the app and the provider that sends their jobs. The local and postgres providers also report where they store jobs and the job counts.",
+-	input: /* @__PURE__ */ strictObject({}),
++	input: strictObject({}),
+ 	kind: "read",
+ 	name: "queue.list",
+ 	run: async () => (await runtime()).listQueues()
+@@ -547,19 +161,19 @@ const send = defineQueueOperation({
+ 		positional: ["queue", "payload"]
+ 	},
+ 	description: "Send one job to a Queue Definition. The payload is a JSON value.",
+-	input: /* @__PURE__ */ strictObject({
+-		delay: /* @__PURE__ */ optional(/* @__PURE__ */ pipe(/* @__PURE__ */ string(), /* @__PURE__ */ minLength(1), /* @__PURE__ */ description("Time before delivery, such as 1m or 30s."))),
+-		idempotencyKey: /* @__PURE__ */ optional(/* @__PURE__ */ pipe(/* @__PURE__ */ string(), /* @__PURE__ */ minLength(1))),
+-		payload: /* @__PURE__ */ unknown(),
+-		queue: /* @__PURE__ */ pipe(/* @__PURE__ */ string(), /* @__PURE__ */ minLength(1))
++	input: strictObject({
++		delay: optional(pipe(string(), minLength(1), description("Time before delivery, such as 1m or 30s."))),
++		idempotencyKey: optional(pipe(string(), minLength(1))),
++		payload: unknown(),
++		queue: pipe(string(), minLength(1))
+ 	}),
+ 	invoke: true,
+ 	kind: "write",
+ 	name: "queue.send",
+ 	run: async (input) => (await runtime()).sendToQueue(input)
+ });
+-const queueName = /* @__PURE__ */ pipe(/* @__PURE__ */ string(), /* @__PURE__ */ minLength(1));
+-const jobId = /* @__PURE__ */ pipe(/* @__PURE__ */ string(), /* @__PURE__ */ minLength(1));
++const queueName = pipe(string(), minLength(1));
++const jobId = pipe(string(), minLength(1));
+ function nextTime(job) {
+ 	if (job.state === "dead") return job.failedAt ?? "-";
+ 	return job.state === "running" ? "now" : job.availableAt;
+@@ -581,7 +195,7 @@ function formatJobs(result) {
+ 		String(job.attempts),
+ 		nextTime(job),
+ 		job.error?.message ?? "-"
+-	])])}\n`;
++	])])}\n${result.cursor ? `Keep any --queue and --state filters unchanged.\nNext page: --cursor ${result.cursor}\n` : ""}`;
+ }
+ function formatJob({ job }) {
+ 	return [
+@@ -607,10 +221,12 @@ const jobsList = defineQueueOperation({
+ 		format: formatJobs,
+ 		namespace: "queue"
+ 	},
+-	description: "List the stored Queue jobs, newest first: pending, running, and dead jobs, from the local or postgres provider. In `vite dev` every job runs in the dev server, so this lists them for any provider.",
+-	input: /* @__PURE__ */ strictObject({
+-		queue: /* @__PURE__ */ optional(queueName),
+-		state: /* @__PURE__ */ optional(/* @__PURE__ */ picklist([
++	description: "List the stored Queue jobs, newest first: pending, running, and dead jobs, from the local or postgres provider. A page has at most 1,000 jobs. When more jobs exist, pass the result's `cursor` and keep any `queue` and `state` filters unchanged to read the next page. In `vite dev` every job runs in the dev server, so this lists them for any provider.",
++	input: strictObject({
++		cursor: optional(pipe(string(), description("The `cursor` of the previous page."))),
++		limit: optional(pipe(number(), integer(), minValue(1), maxValue(queueJobsMaxLimit), description("Page size, from 1 to 1000. Default: 1000."))),
++		queue: optional(queueName),
++		state: optional(picklist([
+ 			"dead",
+ 			"pending",
+ 			"running"
+@@ -628,7 +244,7 @@ const jobsShow = defineQueueOperation({
+ 		positional: ["id"]
+ 	},
+ 	description: "Show one stored Queue job by message ID, with its payload, attempts, and last error.",
+-	input: /* @__PURE__ */ strictObject({ id: jobId }),
++	input: strictObject({ id: jobId }),
+ 	kind: "read",
+ 	name: "queue.jobs-show",
+ 	run: async (input) => (await runtime()).showQueueJob(input.id)
+@@ -657,11 +273,11 @@ const queueOperations = [
+ 			positional: ["id"]
+ 		},
+ 		description: "Run a stored Queue job now, by message ID. A dead job gets a new set of attempts. With `queue` and `state: dead` instead of an ID, every dead job of that queue runs again, in batches of 500, and a dead job whose idempotency key a newer job holds is skipped. The call returns before the handlers end.",
+-		input: /* @__PURE__ */ pipe(/* @__PURE__ */ strictObject({
+-			id: /* @__PURE__ */ optional(jobId),
+-			queue: /* @__PURE__ */ optional(queueName),
+-			state: /* @__PURE__ */ optional(/* @__PURE__ */ pipe(/* @__PURE__ */ literal("dead"), /* @__PURE__ */ description("With `queue`: retry every dead job of that queue.")))
+-		}), /* @__PURE__ */ check((input) => input.id === void 0 ? input.queue !== void 0 && input.state === "dead" : input.queue === void 0 && input.state === void 0, "Pass a job `id`, or `queue` with `state: \"dead\"`.")),
++		input: pipe(strictObject({
++			id: optional(jobId),
++			queue: optional(queueName),
++			state: optional(pipe(literal("dead"), description("With `queue`: retry every dead job of that queue.")))
++		}), check((input) => input.id === void 0 ? input.queue !== void 0 && input.state === "dead" : input.queue === void 0 && input.state === void 0, "Pass a job `id`, or `queue` with `state: \"dead\"`.")),
+ 		invoke: true,
+ 		kind: "write",
+ 		name: "queue.jobs-retry",
+@@ -674,9 +290,9 @@ const queueOperations = [
+ 			namespace: "queue"
+ 		},
+ 		description: "Remove the stored Queue jobs that match, pending and dead. Running jobs stay.",
+-		input: /* @__PURE__ */ strictObject({
+-			queue: /* @__PURE__ */ optional(queueName),
+-			state: /* @__PURE__ */ optional(/* @__PURE__ */ picklist(["dead", "pending"]))
++		input: strictObject({
++			queue: optional(queueName),
++			state: optional(picklist(["dead", "pending"]))
+ 		}),
+ 		kind: "destructive",
+ 		name: "queue.jobs-clear",
+diff --git a/dist/run-handler-COXFYL5z.js b/dist/run-handler-DW_pyYXM.js
+similarity index 75%
+rename from dist/run-handler-COXFYL5z.js
+rename to dist/run-handler-DW_pyYXM.js
+index fff98b9e34c2d8a3767749e039e9c5dd8488c0cf..680a6398b68e4b3d8ddee48d2616d20eba663268 100644
+--- a/dist/run-handler-COXFYL5z.js
++++ b/dist/run-handler-DW_pyYXM.js
+@@ -1,5 +1,5 @@
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
+-import { t as checkQueueHandlerResponse } from "./handler-response-DKhsmxDV.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
++import { t as checkQueueHandlerResponse } from "./handler-response-C317-4In.js";
+ import { parseDuration } from "@vite-hub/runtime";
+ import { runInRunScopes } from "@vite-hub/runtime/internal/run-scope";
+ // src/internal/run-handler.ts
+@@ -9,18 +9,20 @@ const maxTimerDelay = 2147483647;
+ * Runs one attempt of a Queue handler inside the run scopes and checks its HTTP response there, so a failed status or a
+ * timeout drops the writes that the attempt staged, such as Workspace writes. When the Definition's `timeout` passes,
+ * `job.signal` aborts and the attempt fails with `QUEUE_JOB_TIMEOUT`, so the provider frees the slot and retries the
+-* job. A handler that ignores the signal keeps running in the background.
++* job. When `claim` aborts, because the provider lost the job's claim to another worker, `job.signal` aborts with its
++* reason and the attempt fails the same way. A handler that ignores the signal keeps running in the background.
+ */
+-async function runQueueJob(definition, job, queue) {
++async function runQueueJob(definition, job, queue, claim) {
+ 	await runInRunScopes(async () => {
+-		checkQueueHandlerResponse(await runWithTimeout(definition, job, queue));
++		checkQueueHandlerResponse(await runWithTimeout(definition, job, queue, claim));
+ 	});
+ }
+ /** Runs one attempt of a Queue handler inside the run scopes, with its timeout. Returns what the handler returned. */
+ function runQueueHandler(definition, job, queue) {
+ 	return runInRunScopes(() => runWithTimeout(definition, job, queue));
+ }
+-async function runWithTimeout(definition, job, queue) {
++async function runWithTimeout(definition, job, queue, claim) {
++	claim?.throwIfAborted();
+ 	const timeout = definition.timeout ?? defaultQueueTimeout;
+ 	const deadline = performance.now() + Math.ceil(parseDuration(timeout, "timeout"));
+ 	const controller = new AbortController();
+@@ -43,6 +45,12 @@ async function runWithTimeout(definition, job, queue) {
+ 		};
+ 		arm();
+ 	});
++	const lost = new Promise((_resolve, reject) => {
++		claim?.addEventListener("abort", () => {
++			controller.abort(claim.reason);
++			reject(claim.reason);
++		}, { once: true });
++	});
+ 	const run = (async () => {
+ 		const result = await definition.handler({
+ 			...job,
+@@ -53,7 +61,11 @@ async function runWithTimeout(definition, job, queue) {
+ 		return result;
+ 	})();
+ 	try {
+-		return await Promise.race([run, expired]);
++		return await Promise.race([
++			run,
++			expired,
++			lost
++		]);
+ 	} finally {
+ 		clearTimeout(timer);
+ 	}
+diff --git a/dist/runtime/hosted.d.ts b/dist/runtime/hosted.d.ts
+index c28ae8a0187663f81b79d77dc7779a559b9d99c0..83a54b45b127ad6692a7c7774d1cd093ed39d2c3 100644
+--- a/dist/runtime/hosted.d.ts
++++ b/dist/runtime/hosted.d.ts
+@@ -1,4 +1,4 @@
+-import { S as QueueDefinition } from "../types-rZHAtkK0.js";
++import { S as QueueDefinition } from "../types-DRve9hVn.js";
+ export declare const hostedVercelWaitUntil: (promise: Promise<unknown>) => void | undefined;
+ /** Handle one Vercel Queue delivery. The generated consumer route is a Fetchable module that passes its Request here. */
+ export declare function handleHostedVercelQueueCallback(request: Request, name: string, definition: QueueDefinition): Promise<Response>;
+\ No newline at end of file
+diff --git a/dist/runtime/hosted.js b/dist/runtime/hosted.js
+index 26d5c0b577ec569aa5d137e9f3d35e2d166530f8..a00b5f24c4a09df0df565cd4c40b706ac21679db 100644
+--- a/dist/runtime/hosted.js
++++ b/dist/runtime/hosted.js
+@@ -1,8 +1,8 @@
+-import { t as queueErrorDiagnostics } from "../error-diagnostics-Yj8XCiya.js";
+-import { i as reportQueueDeliveryError, r as isNonRetryableQueueError } from "../handler-response-DKhsmxDV.js";
++import { t as queueErrorDiagnostics } from "../error-diagnostics-C1KBrmBs.js";
++import { i as reportQueueDeliveryError, r as isNonRetryableQueueError } from "../handler-response-C317-4In.js";
+ import { n as queueRetryPolicy } from "../retries-BSAZru9n.js";
+-import { n as runQueueJob } from "../run-handler-COXFYL5z.js";
+-import { r as loadQueueClient } from "../client-mT8TUaag.js";
++import { n as runQueueJob } from "../run-handler-DW_pyYXM.js";
++import { r as loadQueueClient } from "../client-CSmQk-d9.js";
+ import { waitUntil } from "@vercel/functions";
+ // src/runtime/hosted.ts
+ const hostedVercelWaitUntil = waitUntil;
+diff --git a/dist/scan-module-3HfnrGbT.js b/dist/scan-module-Dt-y-O1S.js
+similarity index 97%
+rename from dist/scan-module-3HfnrGbT.js
+rename to dist/scan-module-Dt-y-O1S.js
+index 08e89abda1607d735047a14439e4755ae84d2e20..53336c0b31724e28ad2b95e7734614cf580be5af 100644
+--- a/dist/scan-module-3HfnrGbT.js
++++ b/dist/scan-module-Dt-y-O1S.js
+@@ -156,16 +156,11 @@ function objectProperties(object) {
+ function findProperty(object, name) {
+ 	return objectProperties(object).findLast((property) => property.key === name);
+ }
+-/** The value of a template literal without substitutions. */
+ function staticTemplate(node) {
+ 	if (node.expressions.length) return dynamic;
+ 	return node.quasis[0]?.value.cooked ?? dynamic;
+ }
+ const escapePattern = /\\(u\{[^}]*\}?|u[\s\S]{0,4}|x[\s\S]{0,2}|0\d|[\s\S])/g;
+-/**
+-* True when a string literal has an escape that strict mode code rejects. The parser recovers from some bad escapes
+-* and accepts legacy octal escapes, so the scanner checks them again.
+-*/
+ function hasInvalidEscape(raw) {
+ 	for (const [, escape = ""] of raw.matchAll(escapePattern)) if (escape.startsWith("u{")) {
+ 		const code = escape.slice(2, -1);
+@@ -232,7 +227,6 @@ function staticString(node) {
+ function isLineTerminator(char) {
+ 	return char === "\n" || char === "\r" || char === "\u2028" || char === "\u2029";
+ }
+-/** Comments, JSX text, and string, template, and regular expression literals, sorted by position. Templates are not split. */
+ function literalSpans(module) {
+ 	const spans = module.comments.map((comment) => ({
+ 		end: comment.end,
+diff --git a/dist/state-C-t99I4Q.js b/dist/state-D5nsdK7l.js
+similarity index 96%
+rename from dist/state-C-t99I4Q.js
+rename to dist/state-D5nsdK7l.js
+index 7525867f6ac6ebb328d5df71e76d31512e0381fd..4494b5bee3176e4e016dd3f8c89267e12af03bdc 100644
+--- a/dist/state-C-t99I4Q.js
++++ b/dist/state-D5nsdK7l.js
+@@ -1,5 +1,5 @@
+ import { n as isRecord } from "./object-DRSmpe04.js";
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
+ import { AsyncLocalStorage } from "node:async_hooks";
+ // ../internal/src/runtime/cloudflare-env-lookup.ts
+ /** The key of the AsyncLocalStorage store on `globalThis`. Every bundled copy of this module shares the store. */
+@@ -45,10 +45,6 @@ function getCloudflareEnv(event, options = {}) {
+ const runtimeGlobal = globalThis;
+ const activeEnvStorage = runtimeGlobal[activeEnvStorageKey] ||= new AsyncLocalStorage();
+ const globalEnvProbe = Symbol("vitehub.cloudflare.global-env-probe");
+-/**
+-* Under the Nitro Cloudflare dev server, `cloudflare:workers` exports unenv's env proxy, which reads every key from
+-* `globalThis.__env__`. Storing that proxy in `__env__` makes it read itself, and the next read overflows the stack.
+-*/
+ function readsGlobalEnv(env) {
+ 	const scope = globalThis;
+ 	const owned = Object.hasOwn(scope, "__env__");
+diff --git a/dist/types-rZHAtkK0.d.ts b/dist/types-DRve9hVn.d.ts
+similarity index 95%
+rename from dist/types-rZHAtkK0.d.ts
+rename to dist/types-DRve9hVn.d.ts
+index 8eadf28d7e0c7b8d4c34ba809906b410f4497805..840c290585a5101c4ca86b71b40c37a3bba000f9 100644
+--- a/dist/types-rZHAtkK0.d.ts
++++ b/dist/types-DRve9hVn.d.ts
+@@ -205,7 +205,11 @@ interface QueueJob<TPayload = unknown> {
+   /** Delivery metadata of the provider, when it gives some. */
+   metadata?: unknown;
+   payload: TPayload;
+-  /** Aborts when ViteHub enforces the attempt's `timeout`. A host can stop the attempt first. Pass it to `fetch()` and other calls. */
++  /**
++   * Aborts when ViteHub enforces the attempt's `timeout` (`QUEUE_JOB_TIMEOUT`), or when the postgres provider finds that
++   * another worker took the job's claim (`QUEUE_CLAIM_LOST`). A host can stop the attempt first. Pass it to `fetch()`
++   * and other calls.
++   */
+   signal: AbortSignal;
+ }
+ type QueueHandler<TPayload = unknown, TResult = unknown> = (job: QueueJob<TPayload>) => TResult;
+@@ -422,8 +426,8 @@ interface LocalQueueDeliveryRules {
+ interface LocalQueueStatus {
+   /** Absolute directory of the local provider, or the Postgres table and database, without the password. */
+   base: string;
+-  /** Dead jobs kept per Queue Definition. Older dead jobs are deleted. */
+-  deadLimit: number;
++  /** The local provider only: dead jobs kept per Queue Definition. Older dead jobs are deleted. The postgres provider keeps them all. */
++  deadLimit?: number;
+   /**
+    * `single-host`: the jobs survive a restart of this host. Another host or a new container does not see them.
+    * `shared`: the postgres provider keeps the jobs in Postgres, and every instance of the app takes jobs from it.
+@@ -461,9 +465,19 @@ interface LocalQueueJobDetail extends LocalQueueJob {
+ }
+ /** Which jobs `jobs()` lists. */
+ interface QueueJobsFilter {
++  /** The `cursor` of the previous page. Without it, the list starts with the newest job. */
++  cursor?: string;
++  /** Jobs in one page, 1 to 1,000. Defaults to 1,000. */
++  limit?: number;
+   queue?: string;
+   state?: LocalQueueJob["state"];
+ }
++/** One page of stored jobs, newest first. */
++interface QueueJobsPage {
++  /** Pass it as `cursor` to read the next page. Missing on the last page. */
++  cursor?: string;
++  jobs: LocalQueueJob[];
++}
+ /** Which jobs `clear()` removes. Running jobs always stay. */
+ interface LocalQueueClearFilter {
+   queue?: string;
+@@ -486,8 +500,13 @@ interface QueueJobStore {
+   clear: (filter?: LocalQueueClearFilter) => Promise<number>;
+   /** The newest stored job with this message ID, with its payload. */
+   job: (id: string) => Promise<LocalQueueJobDetail | undefined>;
+-  /** The stored jobs, newest first. The postgres provider applies `filter` and returns at most 1,000 jobs. */
++  /** The first page of `jobsPage(filter)`: at most 1,000 stored jobs, newest first. */
+   jobs: (filter?: QueueJobsFilter) => Promise<LocalQueueJob[]>;
++  /**
++   * One page of the stored jobs that match `filter`, newest first. Jobs created at the same time keep one stable order
++   * across pages. `cursor` is missing on the last page.
++   */
++  jobsPage: (filter?: QueueJobsFilter) => Promise<QueueJobsPage>;
+   readonly provider: "local" | "postgres";
+   /**
+    * Runs the newest stored job with this message ID now. A dead job gets a new set of attempts. A pending job keeps
+diff --git a/dist/types-BPs6OsRv.d.ts b/dist/types-DWxhLmZF.d.ts
+similarity index 93%
+rename from dist/types-BPs6OsRv.d.ts
+rename to dist/types-DWxhLmZF.d.ts
+index 4b218d04508dafade9e0ea3c6372ce19b849bef6..d57832cd7e2c9214ef1525b15f57c7f9ec3dd455 100644
+--- a/dist/types-BPs6OsRv.d.ts
++++ b/dist/types-DWxhLmZF.d.ts
+@@ -1,4 +1,4 @@
+-import { E as QueueDriverOptions, U as ResolvedQueueOptions } from "./types-rZHAtkK0.js";
++import { E as QueueDriverOptions, U as ResolvedQueueOptions } from "./types-DRve9hVn.js";
+ interface QueueDevelopmentOptions {
+   development?: boolean;
+ }
+diff --git a/dist/vercel-region-Bp3hwRBr.js b/dist/vercel-region-CBHIEn_u.js
+similarity index 93%
+rename from dist/vercel-region-Bp3hwRBr.js
+rename to dist/vercel-region-CBHIEn_u.js
+index 66620732437754887aab5eb25604f6daae751bf9..12eb27a37150f0ce0b40a0fb674dafacecc33f0f 100644
+--- a/dist/vercel-region-Bp3hwRBr.js
++++ b/dist/vercel-region-CBHIEn_u.js
+@@ -1,4 +1,4 @@
+-import { a as getQueueRuntimeEvent } from "./state-C-t99I4Q.js";
++import { a as getQueueRuntimeEvent } from "./state-D5nsdK7l.js";
+ // src/internal/vercel-region.ts
+ function readHeader(headers, name) {
+ 	const get = headers?.get;
+diff --git a/dist/vite.d.ts b/dist/vite.d.ts
+index 0e91e469f9e872abeece4ad03fe6b8d59cefe9df..1013e884925a1917f07266fc7adce0bf1c852410 100644
+--- a/dist/vite.d.ts
++++ b/dist/vite.d.ts
+@@ -1,4 +1,4 @@
+-import { P as QueueOptions, s as DiscoveredQueueDefinition } from "./types-rZHAtkK0.js";
++import { P as QueueOptions, s as DiscoveredQueueDefinition } from "./types-DRve9hVn.js";
+ import { n as OperationContributionEntry, r as ViteHubCliContributor } from "./operations-DSslh_vK.js";
+ import { Plugin, UserConfig } from "vite";
+ /** The host that ViteHub builds for: the `host` option of `vitehub()` and the value of `VITEHUB_HOST`. */
+diff --git a/dist/vite.js b/dist/vite.js
+index f4f7fdd521a45e2ed33b29aae33fc3e5ce090b39..fd3cfc5f06d2c81c51c9f1fa995fa7cb926651c7 100644
+--- a/dist/vite.js
++++ b/dist/vite.js
+@@ -1,13 +1,13 @@
+ import { t as invariant } from "./invariant-CmdvZ3vp.js";
+ import { t as internalErrorDiagnostics } from "./error-diagnostics-CsiNo_oI.js";
+ import { n as isRecord, r as isRecordOrFunction, t as cloneRecord } from "./object-DRSmpe04.js";
+-import { a as getHostingProvider, i as queueWorkersVariable, n as normalizeQueueOptions, o as resolveHost, r as postgresQueueUrlVariable, s as resolveHostPreset, t as defaultLocalQueueBase } from "./config-ByKUipob.js";
+-import { t as queueErrorDiagnostics } from "./error-diagnostics-Yj8XCiya.js";
++import { a as getHostingProvider, i as queueWorkersVariable, n as normalizeQueueOptions, o as resolveHost, r as postgresQueueUrlVariable, s as resolveHostPreset, t as defaultLocalQueueBase } from "./config-R5VkIT1u.js";
++import { t as queueErrorDiagnostics } from "./error-diagnostics-C1KBrmBs.js";
+ import { n as listSourceTreeFiles } from "./source-files-DrAH1-c8.js";
+-import { n as isQueueMaxBatchSize } from "./definition-Dorliu47.js";
++import { n as isQueueMaxBatchSize } from "./definition-B70K-OCa.js";
+ import { t as getCloudflareQueueBindingName } from "./cloudflare-BMc35cBD.js";
+ import { t as getVercelQueueTopicName } from "./vercel-sUJOxFBB.js";
+-import { t as getCloudflareQueueName } from "./cloudflare-resource-name-Coz5CPmn.js";
++import { t as getCloudflareQueueName } from "./cloudflare-resource-name-CDaXQw1d.js";
+ import { n as summarizeDefinitions } from "./inspect-CwdWUhPj.js";
+ import { createRequire } from "node:module";
+ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+@@ -1506,7 +1506,7 @@ function readQueueConsumerOptions(file, { argumentExpression, defaultExportExpre
+ async function createCloudflareQueueBindings(definitions, namePrefix = "") {
+ 	if (!definitions.length) return;
+ 	createCloudflareQueueDefinitionNames(definitions, namePrefix);
+-	const scanner = await import("./scan-module-3HfnrGbT.js");
++	const scanner = await import("./scan-module-Dt-y-O1S.js");
+ 	return {
+ 		consumers: definitions.map((definition) => {
+ 			return {

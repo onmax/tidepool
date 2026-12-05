@@ -15,10 +15,9 @@ app=$(cd "$(dirname "$0")/.." && pwd)
 work=${PATCH_WORK:-$HOME/.t3/nuxt-fyi-ocean/patch}
 cd "$app"
 
-# Installed package name and version pairs, from the pnpm store layout.
+# Installed package name and version pairs, from the lockfile.
 mapfile -t installed < <(
-  find node_modules/.pnpm -maxdepth 1 -mindepth 1 -printf '%f\n' |
-    sed -nE 's/^(@vite-hub\+[^@]+|vite-hub)@([0-9][^_]*)(_.*)?$/\1 \2/p' | sed 's/+/\//' | sort -u
+  sed -nE "s/^  '?((@vite-hub\/[^@]+)|vite-hub)@([0-9][^':(]*)'?:\$/\1 \3/p" pnpm-lock.yaml | sort -u
 )
 
 patched=()
@@ -26,7 +25,7 @@ for entry in "${installed[@]}"; do
   read -r name version <<<"$entry"
   pkg_src=$(grep -l "\"name\": \"$name\"" "$src"/packages/*/package.json 2>/dev/null | head -1 | xargs -r dirname || true)
   [[ -n "$pkg_src" && -d "$pkg_src/dist" ]] || { echo "skip $name: no build in $src"; continue; }
-  installed_dir=$(find node_modules/.pnpm -maxdepth 1 -name "$(echo "$name" | sed 's/\//+/')@$version*" | head -1)/node_modules/$name
+  installed_dir=$(find node_modules/.pnpm -maxdepth 1 -name "${name//\//+}@$version*" | head -1)/node_modules/$name
   if diff -rq "$pkg_src/dist" "$installed_dir/dist" >/dev/null 2>&1; then
     echo "skip $name@$version: dist is the same"
     continue

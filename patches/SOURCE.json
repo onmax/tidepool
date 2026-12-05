@@ -1,0 +1,17 @@
+{
+  "combinedCommit": "6b925c2d773d41281f87e31b8b786e5f047f18f0",
+  "baseCommit": "6b925c2d773d41281f87e31b8b786e5f047f18f0",
+  "units": [],
+  "patched": [
+    "vite-hub@0.8.0",
+    "@vite-hub/blob@0.8.0",
+    "@vite-hub/cli@0.8.0",
+    "@vite-hub/database@0.8.0",
+    "@vite-hub/env@0.8.0",
+    "@vite-hub/queue@0.8.0",
+    "@vite-hub/rate-limit@0.8.0",
+    "@vite-hub/runtime@0.8.0",
+    "@vite-hub/schedule@0.8.0",
+    "@vite-hub/source@0.8.0"
+  ]
+}

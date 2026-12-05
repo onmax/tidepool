@@ -1,0 +1,433 @@
+diff --git a/dist/core-GyRLduZ-.js b/dist/core-DvhLgGg5.js
+similarity index 99%
+rename from dist/core-GyRLduZ-.js
+rename to dist/core-DvhLgGg5.js
+index 1375dc72ac7bc21dd09c2f8872b2c83a2786b71b..1e44e779fc16389013d9ecc06ba73bd88b338fdb 100644
+--- a/dist/core-GyRLduZ-.js
++++ b/dist/core-DvhLgGg5.js
+@@ -1,6 +1,6 @@
+ import { i as isRuntimeObject } from "./runtime-type-BfINeF9v.js";
+-import { t as ViteHubError } from "./errors-C_JeRuSV.js";
+-import { t as runtimeErrorDiagnostics } from "./error-diagnostics-DUsqK10A.js";
++import { t as ViteHubError } from "./errors-DxJ6B6AQ.js";
++import { t as runtimeErrorDiagnostics } from "./error-diagnostics-ELeXyGDj.js";
+ // src/internal/trace-attributes.ts
+ const contentAttributeKeys = /* @__PURE__ */ new Set([
+ 	"args",
+diff --git a/dist/error-diagnostics-BRIUt1Ot.d.ts b/dist/error-diagnostics-BVGIrFh2.d.ts
+similarity index 70%
+rename from dist/error-diagnostics-BRIUt1Ot.d.ts
+rename to dist/error-diagnostics-BVGIrFh2.d.ts
+index 0e60c529d4699fe84f963537aed3d241bc278eb7..d2fe8097cbc38c2bf3507f45ca2e62305ac654ca 100644
+--- a/dist/error-diagnostics-BRIUt1Ot.d.ts
++++ b/dist/error-diagnostics-BVGIrFh2.d.ts
+@@ -11,7 +11,7 @@ interface RuntimeCodeDefinition {
+   why: (params: RuntimeCodeParams) => string;
+   fix?: string | ((params: RuntimeCodeParams) => string);
+ }
+-type RuntimeErrorCode = "RUNTIME_R0001" | "RUNTIME_R0002" | "RUNTIME_R0003" | "RUNTIME_R0004" | "RUNTIME_R0005" | "RUNTIME_R0006" | "RUNTIME_R0007" | "RUNTIME_R0009" | "RUNTIME_R0010" | "RUNTIME_R0011" | "RUNTIME_R0015" | "RUNTIME_R0016" | "RUNTIME_R0017" | "RUNTIME_R0018" | "RUNTIME_CONSOLE_PATH_INVALID" | "RUNTIME_CONSOLE_PROJECT_URL_INVALID" | "RUNTIME_DURATION_INVALID" | "RUNTIME_EVENT_LOOP_WARNING_INVALID" | "RUNTIME_EXECUTION_BUDGET_AMOUNT_INVALID" | "RUNTIME_EXECUTION_BUDGET_EXCEEDED" | "RUNTIME_EXECUTION_BUDGET_LIMIT_INVALID" | "RUNTIME_HIDDEN_ERROR" | "RUNTIME_PUBLIC_URL_INVALID" | "RUNTIME_SERIALIZED_RESPONSE_INVALID";
++type RuntimeErrorCode = "RUNTIME_R0001" | "RUNTIME_R0002" | "RUNTIME_R0003" | "RUNTIME_R0004" | "RUNTIME_R0005" | "RUNTIME_R0006" | "RUNTIME_R0007" | "RUNTIME_R0009" | "RUNTIME_R0010" | "RUNTIME_R0011" | "RUNTIME_R0015" | "RUNTIME_R0016" | "RUNTIME_R0017" | "RUNTIME_R0018" | "RUNTIME_CONSOLE_PATH_INVALID" | "RUNTIME_CONSOLE_PROJECT_URL_INVALID" | "RUNTIME_CONSOLE_URL_INVALID" | "RUNTIME_DURATION_INVALID" | "RUNTIME_EVENT_LOOP_WARNING_INVALID" | "RUNTIME_EXECUTION_BUDGET_AMOUNT_INVALID" | "RUNTIME_EXECUTION_BUDGET_EXCEEDED" | "RUNTIME_EXECUTION_BUDGET_LIMIT_INVALID" | "RUNTIME_HIDDEN_ERROR" | "RUNTIME_PUBLIC_URL_INVALID" | "RUNTIME_SERIALIZED_RESPONSE_INVALID";
+ declare const codes: Record<RuntimeErrorCode, RuntimeCodeDefinition>;
+ declare const runtimeErrorDiagnostics: Diagnostics<typeof codes, []>;
+ export { runtimeErrorDiagnostics as t };
+\ No newline at end of file
+diff --git a/dist/error-diagnostics-DUsqK10A.js b/dist/error-diagnostics-ELeXyGDj.js
+similarity index 94%
+rename from dist/error-diagnostics-DUsqK10A.js
+rename to dist/error-diagnostics-ELeXyGDj.js
+index 417d55c78045eefd51e3efe0629bdcf079504375..8cb33d1147826383ffa38ce4a8ed322351007d8e 100644
+--- a/dist/error-diagnostics-DUsqK10A.js
++++ b/dist/error-diagnostics-ELeXyGDj.js
+@@ -60,6 +60,10 @@ const codes = {
+ 		why: ({ value }) => `${value} is not a project URL. Use the https:// origin of the app, with its base path if it has one.`,
+ 		fix: "Pass `hostedConsoleUrl()` the `https://` origin of the app, or `http://localhost` in development, with its base path and without a user name or password."
+ 	},
++	RUNTIME_CONSOLE_URL_INVALID: {
++		why: () => "`VITEHUB_CONSOLE_URL` must be an https origin without a path, or an http origin on localhost.",
++		fix: "Set `VITEHUB_CONSOLE_URL` on the server to the origin of your ViteHub Console, such as `https://console.example.com`, with no path, query, or user name. Then restart or deploy the server."
++	},
+ 	RUNTIME_DURATION_INVALID: {
+ 		why: ({ option, value }) => `${option ? `\`${option}\`` : "The value"} is ${value}, which is not a duration. A duration is a string with a number of 0 or more and a unit, such as "30s", "5m", or "1 day".`,
+ 		fix: ({ suggestion, unit = "milliseconds", value }) => suggestion ? `Write the time as a string with a unit: ${value} ${unit} is ${suggestion}.` : "Write a number of 0 or more and one unit: `ms`, `s`, `m`, `h`, `d`, or `w`, or a long name such as `minutes` or `days`. For example `\"30s\"`, `\"5m\"`, or `\"1 day\"`."
+diff --git a/dist/errors-C_JeRuSV.js b/dist/errors-DxJ6B6AQ.js
+similarity index 99%
+rename from dist/errors-C_JeRuSV.js
+rename to dist/errors-DxJ6B6AQ.js
+index 5cf50515fa74019fa93d0fb205d18bbf16b79ad2..e567f2713bad98e573571441f2376e0a3b4bb378 100644
+--- a/dist/errors-C_JeRuSV.js
++++ b/dist/errors-DxJ6B6AQ.js
+@@ -1,4 +1,4 @@
+-import { t as runtimeErrorDiagnostics } from "./error-diagnostics-DUsqK10A.js";
++import { t as runtimeErrorDiagnostics } from "./error-diagnostics-ELeXyGDj.js";
+ // src/errors.ts
+ const MAX_DETAIL_DEPTH = 8;
+ const MAX_DETAIL_ENTRIES = 128;
+diff --git a/dist/event-loop.js b/dist/event-loop.js
+index a823c6231153fbcbccb3b0a6bfa592db3fd470a5..2620321fd3b4002274473223a0426fc6704f6f78 100644
+--- a/dist/event-loop.js
++++ b/dist/event-loop.js
+@@ -1,4 +1,4 @@
+-import { t as runtimeErrorDiagnostics } from "./error-diagnostics-DUsqK10A.js";
++import { t as runtimeErrorDiagnostics } from "./error-diagnostics-ELeXyGDj.js";
+ import { Worker } from "node:worker_threads";
+ // src/event-loop.ts
+ const defaultEventLoopWarningMs = 1e4;
+diff --git a/dist/hosted-console-_LZJ2HrD.js b/dist/hosted-console-Dfieb1DV.js
+similarity index 97%
+rename from dist/hosted-console-_LZJ2HrD.js
+rename to dist/hosted-console-Dfieb1DV.js
+index 3ec3b30038617101813c37f1abb37ae5917814ed..e8a613085a46e3975b4f0168dd0018b423af7dec 100644
+--- a/dist/hosted-console-_LZJ2HrD.js
++++ b/dist/hosted-console-Dfieb1DV.js
+@@ -1,5 +1,5 @@
+-import { t as runtimeErrorDiagnostics } from "./error-diagnostics-DUsqK10A.js";
+-import { u as configuredConsoleOrigin } from "./public-url-BwXBKf2M.js";
++import { t as runtimeErrorDiagnostics } from "./error-diagnostics-ELeXyGDj.js";
++import { u as configuredConsoleOrigin } from "./public-url-Cpdc3Rju.js";
+ // src/hosted-console.ts
+ const loopbackHosts = /* @__PURE__ */ new Set([
+ 	"localhost",
+diff --git a/dist/index-LUwwwCsX.d.ts b/dist/index-Bsn0DTdC.d.ts
+similarity index 97%
+rename from dist/index-LUwwwCsX.d.ts
+rename to dist/index-Bsn0DTdC.d.ts
+index 68c4f066c96e53854bf8c0f8d212ebffb99ebb08..c72659f9ea043a15b675c2f00a0e15db68fdd804 100644
+--- a/dist/index-LUwwwCsX.d.ts
++++ b/dist/index-Bsn0DTdC.d.ts
+@@ -100,10 +100,10 @@ interface LeaseRecord {
+ /** A lease that this caller holds. */
+ interface Lease extends LeaseRecord {
+   /**
+-   * Moves the end of the lease to `ttl` seconds from now. The default is the TTL of `acquire()`. Resolves `false` when
+-   * the lease expired or another caller holds it now. An expired lease stays ended, also when no other caller took the
+-   * key. On `true`, `expiresAt` has the new end. On an error, the store can have the new end or the old one, and
+-   * `expiresAt` keeps the old one, so a renew that shortens the lease must not trust `expiresAt` after an error.
++   * Moves the end of the lease to `ttl` seconds from now. The default is the TTL of `acquire()`. A renew never moves the
++   * end earlier. Use `release()` to end early. Resolves `false` when the lease expired or another caller holds it now.
++   * An expired lease stays ended, also when no other caller took the key. On `true`, `expiresAt` has the new end. On an
++   * error, the store can have the new end or the old one, and `expiresAt` keeps the old one.
+    */
+   renew(options?: {
+     ttl?: number;
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 5ac88d92e0932a691e1625ce49ccb91edebb92be..11719820f2dddac7ecb573d183d642e7308d5a6e 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,5 +1,5 @@
+ import { A as RuntimeWaitUntil, B as TraceEventLogOptions, C as PolicyDecision, D as RuntimeCapabilityHandle, E as RuntimeCapabilities, F as TraceContext, G as TraceStepStatus, H as TracePayloadVisibility, I as TraceEvent, J as createRuntimeContext, K as TraceStepView, L as TraceEventContentPolicy, M as TraceActivityContext, N as TraceActivityOwner, O as RuntimeContextInput, P as TraceActivityPhase, Q as deriveTraceRuns, R as TraceEventLog, S as PolicyContext, T as RunLifecycleHooks, U as TraceRunStatus, V as TraceEventPayload, W as TraceRunView, X as createTraceEventLog, Z as defineCapability, _ as MaybeResolvable, a as AnonymousAccessAuthorizationContext, at as normalizeExecutionAuthority, b as OpenTelemetrySpanView, c as ApprovalRequest, d as CapabilityHandle, dt as ViteHubContext, et as getCapability, f as CapabilityPolicy, ft as ViteHubRuntime, g as MaybePromise, h as ExecutionContext, i as AccessAuthorizeResult, it as noExecutionAuthority, j as RuntimeWaitUntilController, k as RuntimeHostContext, l as ApprovalState, m as ExecutionAuthority, n as AccessAuthorize, nt as isExecutionAuthority, o as AnonymousAccessAuthorize, ot as resolveCapabilityPolicy, p as CreatedRuntimeContext, pt as ViteHubStandardProps, q as createExecutionContext, r as AccessAuthorizeOption, s as ApprovalDecision, t as AccessAuthorizationContext, tt as hasCapability, u as CapabilityDefinition, ut as unknownExecutionAuthority, v as OpenTelemetryLogRecordView, w as Resolvable, x as OpenTelemetrySpanViewOptions, y as OpenTelemetrySpanEventView, z as TraceEventLogEntry } from "./core-auTkK4iZ.js";
+-import { $ as toResultError, A as normalizeRuntimeDiagnosticError, B as LeaseRecord, C as RuntimeResourceObservation, D as RuntimeResourceUnit, E as RuntimeResourceSupport, F as instanceIdEnv, G as createSqlLeaseStore, H as LeaseSqlParam, I as Lease, J as ErrorCodes, K as DefineErrorsOptions, L as LeaseAcquireOptions, M as DurationUnit, N as parseDuration, O as formatRuntimeDiagnosticError, P as getInstanceId, Q as defineErrors, R as LeaseErrorCode, S as RuntimeResourceInspector, T as RuntimeResourceSnapshot, U as LeaseStore, V as LeaseSqlClient, W as createMemoryLeaseStore, X as Result, Y as ErrorHandle, Z as ResultError, _ as RuntimeDiagnosticError, a as RuntimeName, b as RuntimeDiagnosticLevel, d as ViteHubErrorDetail, f as ViteHubErrorDetails, g as isViteHubError, h as getViteHubErrorShape, i as RuntimeContextOptions, j as Duration, k as isRuntimeDiagnostic, m as ViteHubErrorShape, n as getHostBinding, o as getRuntimeContext, p as ViteHubErrorOptions, q as ErrorCatalog, r as RequestRuntimeContext, s as getStandardContext, t as HostBindingErrorCode, u as ViteHubError, v as RuntimeDiagnosticErrorOptions, w as RuntimeResourceScope, x as RuntimeDiagnosticReporter, y as RuntimeDiagnosticEvent, z as LeaseOperation } from "./index-LUwwwCsX.js";
++import { $ as toResultError, A as normalizeRuntimeDiagnosticError, B as LeaseRecord, C as RuntimeResourceObservation, D as RuntimeResourceUnit, E as RuntimeResourceSupport, F as instanceIdEnv, G as createSqlLeaseStore, H as LeaseSqlParam, I as Lease, J as ErrorCodes, K as DefineErrorsOptions, L as LeaseAcquireOptions, M as DurationUnit, N as parseDuration, O as formatRuntimeDiagnosticError, P as getInstanceId, Q as defineErrors, R as LeaseErrorCode, S as RuntimeResourceInspector, T as RuntimeResourceSnapshot, U as LeaseStore, V as LeaseSqlClient, W as createMemoryLeaseStore, X as Result, Y as ErrorHandle, Z as ResultError, _ as RuntimeDiagnosticError, a as RuntimeName, b as RuntimeDiagnosticLevel, d as ViteHubErrorDetail, f as ViteHubErrorDetails, g as isViteHubError, h as getViteHubErrorShape, i as RuntimeContextOptions, j as Duration, k as isRuntimeDiagnostic, m as ViteHubErrorShape, n as getHostBinding, o as getRuntimeContext, p as ViteHubErrorOptions, q as ErrorCatalog, r as RequestRuntimeContext, s as getStandardContext, t as HostBindingErrorCode, u as ViteHubError, v as RuntimeDiagnosticErrorOptions, w as RuntimeResourceScope, x as RuntimeDiagnosticReporter, y as RuntimeDiagnosticEvent, z as LeaseOperation } from "./index-Bsn0DTdC.js";
+ import { t as hostedConsoleUrl } from "./hosted-console-DInG3Xl9.js";
+ import { c as resolvePublicUrl, t as PublicUrlConfig } from "./public-url-BgFZOzaT.js";
+ import { a as ExecutionBudgetOptions, i as ExecutionBudgetLimits, n as ExecutionBudgetCounter, o as ExecutionBudgetSnapshot, r as ExecutionBudgetExceededError, s as ExecutionBudgetUsage, t as ExecutionBudget } from "./execution-budget-Bv7h0-5V.js";
+diff --git a/dist/index.js b/dist/index.js
+index 5398338c841516a46ab03d58d6c9fbd3433909db..793c9f32c853950d9ac9452846415a8f9eec01c5 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,8 +1,8 @@
+-import { s as resolvePublicUrl } from "./public-url-BwXBKf2M.js";
+-import { n as getViteHubErrorShape, r as isViteHubError, t as ViteHubError } from "./errors-C_JeRuSV.js";
+-import { a as defineCapability, c as getCapability, f as noExecutionAuthority, i as createTraceEventLog, l as hasCapability, m as resolveCapabilityPolicy, n as createRuntimeContext, o as deriveTraceRuns, p as normalizeExecutionAuthority, t as createExecutionContext, u as isExecutionAuthority, v as unknownExecutionAuthority } from "./core-GyRLduZ-.js";
+-import { d as createMemoryLeaseStore, f as createSqlLeaseStore, g as instanceIdEnv, h as getInstanceId, i as getStandardContext, l as getHostBinding, m as toResultError, p as defineErrors, r as getRuntimeContext, u as parseDuration } from "./request-context-D0nnF8Ab.js";
+-import { c as isRuntimeDiagnostic, l as normalizeRuntimeDiagnosticError, o as toResponse, s as formatRuntimeDiagnosticError } from "./response-CAMpH8XT.js";
+-import { t as hostedConsoleUrl } from "./hosted-console-_LZJ2HrD.js";
++import { s as resolvePublicUrl } from "./public-url-Cpdc3Rju.js";
++import { n as getViteHubErrorShape, r as isViteHubError, t as ViteHubError } from "./errors-DxJ6B6AQ.js";
++import { a as defineCapability, c as getCapability, f as noExecutionAuthority, i as createTraceEventLog, l as hasCapability, m as resolveCapabilityPolicy, n as createRuntimeContext, o as deriveTraceRuns, p as normalizeExecutionAuthority, t as createExecutionContext, u as isExecutionAuthority, v as unknownExecutionAuthority } from "./core-DvhLgGg5.js";
++import { d as createMemoryLeaseStore, f as createSqlLeaseStore, g as instanceIdEnv, h as getInstanceId, i as getStandardContext, l as getHostBinding, m as toResultError, p as defineErrors, r as getRuntimeContext, u as parseDuration } from "./request-context-CmZOW6Q1.js";
++import { c as isRuntimeDiagnostic, l as normalizeRuntimeDiagnosticError, o as toResponse, s as formatRuntimeDiagnosticError } from "./response-BdBaJ09F.js";
++import { t as hostedConsoleUrl } from "./hosted-console-Dfieb1DV.js";
+ import { t as detectHost } from "./detect-host-Du9saPsM.js";
+ export { ViteHubError, createExecutionContext, createMemoryLeaseStore, createRuntimeContext, createSqlLeaseStore, createTraceEventLog, defineCapability, defineErrors, deriveTraceRuns, detectHost, formatRuntimeDiagnosticError, getCapability, getHostBinding, getInstanceId, getRuntimeContext, getStandardContext, getViteHubErrorShape, hasCapability, hostedConsoleUrl, instanceIdEnv, isExecutionAuthority, isRuntimeDiagnostic, isViteHubError, noExecutionAuthority, normalizeExecutionAuthority, normalizeRuntimeDiagnosticError, parseDuration, resolveCapabilityPolicy, resolvePublicUrl, toResponse, toResultError, unknownExecutionAuthority };
+diff --git a/dist/internal/console.d.ts b/dist/internal/console.d.ts
+index a7caab5eb3496f2956e3079f3301efe11198416d..829e9ac2524faa53ac293ab5742d914d0a30d0e4 100644
+--- a/dist/internal/console.d.ts
++++ b/dist/internal/console.d.ts
+@@ -2,9 +2,11 @@ import { n as normalizeConsolePath, r as normalizeConsoleProjectUrl, t as hosted
+ import { i as consoleInvocationUrl } from "../public-url-BgFZOzaT.js";
+ /** The origin of the hosted Console. */
+ export declare const hostedConsoleOrigin = "https://console.vitehub.dev";
++/** The origin of a Console URL, or `undefined` when it is not an `https:` origin or a loopback `http:` origin. */
++export declare function parseConsoleOrigin(value: unknown): string | undefined;
+ /**
+  * The origin of the ViteHub Console that opens this app: `vitehub({ console: { url } })` of a self-hosted Console, else
+- * the hosted Console.
++ * `VITEHUB_CONSOLE_URL` on the server, else the hosted Console.
+  */
+ export declare function configuredConsoleOrigin(): string;
+ export declare function encodeRouteSegment(value: string): string;
+diff --git a/dist/internal/console.js b/dist/internal/console.js
+index ab097aa5b4285a6cb668ee431c25f605a0e5b847..7b1b9ae5a1e9616b813216049b7a49c798835cc7 100644
+--- a/dist/internal/console.js
++++ b/dist/internal/console.js
+@@ -1,3 +1,3 @@
+-import { n as normalizeConsolePath, r as normalizeConsoleProjectUrl, t as hostedConsoleUrl } from "../hosted-console-_LZJ2HrD.js";
+-import { c as decodeRouteSegment, d as hostedConsoleOrigin, l as encodeRouteSegment, r as consoleInvocationUrl, u as configuredConsoleOrigin } from "../public-url-BwXBKf2M.js";
+-export { configuredConsoleOrigin, consoleInvocationUrl, decodeRouteSegment, encodeRouteSegment, hostedConsoleOrigin, hostedConsoleUrl, normalizeConsolePath, normalizeConsoleProjectUrl };
++import { n as normalizeConsolePath, r as normalizeConsoleProjectUrl, t as hostedConsoleUrl } from "../hosted-console-Dfieb1DV.js";
++import { c as decodeRouteSegment, d as hostedConsoleOrigin, f as parseConsoleOrigin, l as encodeRouteSegment, r as consoleInvocationUrl, u as configuredConsoleOrigin } from "../public-url-Cpdc3Rju.js";
++export { configuredConsoleOrigin, consoleInvocationUrl, decodeRouteSegment, encodeRouteSegment, hostedConsoleOrigin, hostedConsoleUrl, normalizeConsolePath, normalizeConsoleProjectUrl, parseConsoleOrigin };
+diff --git a/dist/internal/context.js b/dist/internal/context.js
+index 3de5d335a7a62bfb28dae0581c8a8a5107353f77..ea690cedb7a2c50ec527dc2f276b47884a864d04 100644
+--- a/dist/internal/context.js
++++ b/dist/internal/context.js
+@@ -1 +1 @@
+-export { r as createRuntimeWaitUntilController, d as isResolvable, h as resolveRuntimeValue } from "../core-GyRLduZ-.js";
++export { r as createRuntimeWaitUntilController, d as isResolvable, h as resolveRuntimeValue } from "../core-DvhLgGg5.js";
+diff --git a/dist/internal/drain.js b/dist/internal/drain.js
+index d706b609e42152bf9a26c7f8e858e0a3498fbf35..0b8ec2ef1bdab4d6f272b51051e50197da5b9878 100644
+--- a/dist/internal/drain.js
++++ b/dist/internal/drain.js
+@@ -1,4 +1,4 @@
+-import { t as runtimeErrorDiagnostics } from "../error-diagnostics-DUsqK10A.js";
++import { t as runtimeErrorDiagnostics } from "../error-diagnostics-ELeXyGDj.js";
+ // src/internal/drain-process.ts
+ /** Check whether a process still exists without confusing access denial for exit. */
+ function isProcessRunning(pid) {
+diff --git a/dist/internal/error-diagnostics.d.ts b/dist/internal/error-diagnostics.d.ts
+index 5e9194580b25ef8989f213f524a7298a5f53fdb6..c60af4435ff567c286be2ac96fa5c7319bedbef9 100644
+--- a/dist/internal/error-diagnostics.d.ts
++++ b/dist/internal/error-diagnostics.d.ts
+@@ -1,2 +1,2 @@
+-import { t as runtimeErrorDiagnostics } from "../error-diagnostics-BRIUt1Ot.js";
++import { t as runtimeErrorDiagnostics } from "../error-diagnostics-BVGIrFh2.js";
+ export { runtimeErrorDiagnostics };
+\ No newline at end of file
+diff --git a/dist/internal/error-diagnostics.js b/dist/internal/error-diagnostics.js
+index 7116c3127640bafc9797d86ddbdd80a86bf550b8..ccff62344e8ba2ce9ec58d5d65826ffd1429bca7 100644
+--- a/dist/internal/error-diagnostics.js
++++ b/dist/internal/error-diagnostics.js
+@@ -1 +1 @@
+-export { t as runtimeErrorDiagnostics } from "../error-diagnostics-DUsqK10A.js";
++export { t as runtimeErrorDiagnostics } from "../error-diagnostics-ELeXyGDj.js";
+diff --git a/dist/internal/execution-budget.js b/dist/internal/execution-budget.js
+index 1910bb20dde1c4a4a4d3a1c6d905abe200a517c7..79133f34a3cd40d01654d280ef40936b05c75211 100644
+--- a/dist/internal/execution-budget.js
++++ b/dist/internal/execution-budget.js
+@@ -1,4 +1,4 @@
+-import { t as runtimeErrorDiagnostics } from "../error-diagnostics-DUsqK10A.js";
++import { t as runtimeErrorDiagnostics } from "../error-diagnostics-ELeXyGDj.js";
+ // src/execution-budget.ts
+ function executionBudgetExceededError(counter, limit) {
+ 	return Object.assign(runtimeErrorDiagnostics.RUNTIME_EXECUTION_BUDGET_EXCEEDED({ counter }), {
+diff --git a/dist/internal/grant.js b/dist/internal/grant.js
+index 7faea61e570f23f8dbbf4bf3403cc1d7c750c9d2..324b66c443a4fd99604efb7f965b003576f643cf 100644
+--- a/dist/internal/grant.js
++++ b/dist/internal/grant.js
+@@ -1,4 +1,4 @@
+-import { t as ViteHubError } from "../errors-C_JeRuSV.js";
++import { t as ViteHubError } from "../errors-DxJ6B6AQ.js";
+ import { i as isRuntimeObject } from "../runtime-type-BfINeF9v.js";
+ // src/internal/grant.ts
+ /**
+diff --git a/dist/internal/h3.d.ts b/dist/internal/h3.d.ts
+index cc92626840533e5d064f317c949eece8aa2c943f..6c633c6d30a46c9afff9ad2295ff6efe20bab82e 100644
+--- a/dist/internal/h3.d.ts
++++ b/dist/internal/h3.d.ts
+@@ -1,4 +1,4 @@
+-import { c as installRequestStandardContext, i as RuntimeContextOptions, l as sendPreparedResponse, r as RequestRuntimeContext } from "../index-LUwwwCsX.js";
++import { c as installRequestStandardContext, i as RuntimeContextOptions, l as sendPreparedResponse, r as RequestRuntimeContext } from "../index-Bsn0DTdC.js";
+ import { dt as ViteHubContext, ft as ViteHubRuntime, pt as ViteHubStandardProps } from "../core-auTkK4iZ.js";
+ import { EventHandlerRequest } from "h3";
+ declare module "h3" {
+diff --git a/dist/internal/h3.js b/dist/internal/h3.js
+index c866034eea702e11b2515d0c584a4beee5269f88..72ce05f023ba41415c4f1fe0bae00a787cc4d799 100644
+--- a/dist/internal/h3.js
++++ b/dist/internal/h3.js
+@@ -1,6 +1,6 @@
+-import { _ as ownValue, f as activeEnvStorageKey, g as ownObject, h as getCloudflareEnv, p as cloudflareOwners } from "../public-url-BwXBKf2M.js";
+-import { t as runtimeErrorDiagnostics } from "../error-diagnostics-DUsqK10A.js";
+-import { a as installRequestStandardContext, c as sendPreparedResponse, i as getStandardContext$1, n as firstAddress, o as isHostRequest, s as requestAddressPaths, t as createStandardRuntimeContext } from "../request-context-D0nnF8Ab.js";
++import { _ as ownObject, g as getCloudflareEnv, m as cloudflareOwners, p as activeEnvStorageKey, v as ownValue } from "../public-url-Cpdc3Rju.js";
++import { t as runtimeErrorDiagnostics } from "../error-diagnostics-ELeXyGDj.js";
++import { a as installRequestStandardContext, c as sendPreparedResponse, i as getStandardContext$1, n as firstAddress, o as isHostRequest, s as requestAddressPaths, t as createStandardRuntimeContext } from "../request-context-CmZOW6Q1.js";
+ import { AsyncLocalStorage } from "node:async_hooks";
+ // ../internal/dist/runtime/cloudflare-env.js
+ const runtimeGlobal = globalThis;
+diff --git a/dist/internal/node.d.ts b/dist/internal/node.d.ts
+index 01c5419ea8f474a3ea17c5bde39a0e2f836efe3f..293ed2df9ee4bfab9386a0777528796dab1a991e 100644
+--- a/dist/internal/node.d.ts
++++ b/dist/internal/node.d.ts
+@@ -1,4 +1,4 @@
+-import { S as RuntimeResourceInspector } from "../index-LUwwwCsX.js";
++import { S as RuntimeResourceInspector } from "../index-Bsn0DTdC.js";
+ type ReadText = (path: string, options?: {
+   signal?: AbortSignal;
+ }) => Promise<string>;
+diff --git a/dist/internal/node.js b/dist/internal/node.js
+index 06e8ce92701de43ee4a1e85bc9abe2e20a799a69..28c8435852f555613908773ba7f25ec76f217ad9 100644
+--- a/dist/internal/node.js
++++ b/dist/internal/node.js
+@@ -1,4 +1,4 @@
+-import { t as runtimeErrorDiagnostics } from "../error-diagnostics-DUsqK10A.js";
++import { t as runtimeErrorDiagnostics } from "../error-diagnostics-ELeXyGDj.js";
+ import { AsyncLocalStorage } from "node:async_hooks";
+ import { readFile } from "node:fs/promises";
+ import { join } from "node:path";
+diff --git a/dist/internal/public-url.js b/dist/internal/public-url.js
+index fcfece63c1353e3aa0902125bd1b0e803c31e81d..d34581787684575d0181e437cc7bc1ecb7383d82 100644
+--- a/dist/internal/public-url.js
++++ b/dist/internal/public-url.js
+@@ -1 +1 @@
+-export { t as configuredAppOrigin, n as configuredPublicOrigins, i as parsePublicOrigin, a as registerPublicUrlAgentName, o as resetPublicUrlAgentNames } from "../public-url-BwXBKf2M.js";
++export { t as configuredAppOrigin, n as configuredPublicOrigins, i as parsePublicOrigin, a as registerPublicUrlAgentName, o as resetPublicUrlAgentNames } from "../public-url-Cpdc3Rju.js";
+diff --git a/dist/internal/response.js b/dist/internal/response.js
+index 055b4fcf46275c9e9e011375a55db54586772cc0..77f347265c4361c8f4e106e80daa9298670541ad 100644
+--- a/dist/internal/response.js
++++ b/dist/internal/response.js
+@@ -1 +1 @@
+-export { t as deserializeResponse, n as isRequest, r as isResponse, i as isSerializedResponse, a as serializeResponse, o as toResponse } from "../response-CAMpH8XT.js";
++export { t as deserializeResponse, n as isRequest, r as isResponse, i as isSerializedResponse, a as serializeResponse, o as toResponse } from "../response-BdBaJ09F.js";
+diff --git a/dist/internal/runtime-type.d.ts b/dist/internal/runtime-type.d.ts
+index e2027245aa7c19cbd6f21a7abb6d0f0b1c6b1bc3..07b220f83d34fcce945eebe1d7e8ae01ea36fb0c 100644
+--- a/dist/internal/runtime-type.d.ts
++++ b/dist/internal/runtime-type.d.ts
+@@ -1,4 +1,4 @@
+-import { t as runtimeErrorDiagnostics } from "../error-diagnostics-BRIUt1Ot.js";
++import { t as runtimeErrorDiagnostics } from "../error-diagnostics-BVGIrFh2.js";
+ type RuntimeTypeMap = {
+   bigint: bigint;
+   boolean: boolean;
+diff --git a/dist/internal/runtime-type.js b/dist/internal/runtime-type.js
+index 041c19a1f6eeeab178155c40e35f195ff3d375c3..c3587dddb8b04b63a100d91147c22afc765558e0 100644
+--- a/dist/internal/runtime-type.js
++++ b/dist/internal/runtime-type.js
+@@ -1,3 +1,3 @@
+-import { t as runtimeErrorDiagnostics } from "../error-diagnostics-DUsqK10A.js";
++import { t as runtimeErrorDiagnostics } from "../error-diagnostics-ELeXyGDj.js";
+ import { a as isRuntimeResponse, i as isRuntimeObject, n as hasRuntimeType, r as isNativeError, t as asUnknownBoundary } from "../runtime-type-BfINeF9v.js";
+ export { asUnknownBoundary, hasRuntimeType, isNativeError, isRuntimeObject, isRuntimeResponse, runtimeErrorDiagnostics };
+diff --git a/dist/internal/trace.d.ts b/dist/internal/trace.d.ts
+index 912957d6c76484bbb99dfc78659fe05986678bc4..9476325ebea7e6e2a62fb07220bb8a4a8dfaf3e7 100644
+--- a/dist/internal/trace.d.ts
++++ b/dist/internal/trace.d.ts
+@@ -1,4 +1,4 @@
+ import { $ as emitTraceEvent, ct as traceEventsToOpenTelemetryLogRecords, lt as traceEventsToOpenTelemetrySpans } from "../core-auTkK4iZ.js";
+-import "../index-LUwwwCsX.js";
++import "../index-Bsn0DTdC.js";
+ export declare function isTraceContentAttributeKey(key: string): boolean;
+ export { emitTraceEvent, traceEventsToOpenTelemetryLogRecords, traceEventsToOpenTelemetrySpans };
+\ No newline at end of file
+diff --git a/dist/internal/trace.js b/dist/internal/trace.js
+index 5dc465e4a23ce73547d25056b934bb2c1015396f..54d3deb0d2ae9c23821cd73c3ad19960faaa7d0c 100644
+--- a/dist/internal/trace.js
++++ b/dist/internal/trace.js
+@@ -1 +1 @@
+-export { s as emitTraceEvent, y as isTraceContentAttributeKey, g as traceEventsToOpenTelemetryLogRecords, _ as traceEventsToOpenTelemetrySpans } from "../core-GyRLduZ-.js";
++export { s as emitTraceEvent, y as isTraceContentAttributeKey, g as traceEventsToOpenTelemetryLogRecords, _ as traceEventsToOpenTelemetrySpans } from "../core-DvhLgGg5.js";
+diff --git a/dist/public-url-BwXBKf2M.js b/dist/public-url-Cpdc3Rju.js
+similarity index 81%
+rename from dist/public-url-BwXBKf2M.js
+rename to dist/public-url-Cpdc3Rju.js
+index e67d49f606ab2003b6c5e0fab84c64ca61e032b3..707aa2a0ae741ec12180ec74c4a399d2a8bf9812 100644
+--- a/dist/public-url-BwXBKf2M.js
++++ b/dist/public-url-Cpdc3Rju.js
+@@ -1,4 +1,4 @@
+-import { t as runtimeErrorDiagnostics } from "./error-diagnostics-DUsqK10A.js";
++import { t as runtimeErrorDiagnostics } from "./error-diagnostics-ELeXyGDj.js";
+ // ../internal/dist/runtime/cloudflare-env-lookup.js
+ /** The key of the AsyncLocalStorage store on `globalThis`. Every bundled copy of this module shares the store. */
+ const activeEnvStorageKey = Symbol.for("vitehub.cloudflare.env-storage");
+@@ -39,12 +39,34 @@ function getCloudflareEnv(event, options = {}) {
+ // src/hosted-console-origin.ts
+ /** The origin of the hosted Console. */
+ const hostedConsoleOrigin = "https://console.vitehub.dev";
++const consoleUrlEnv = "VITEHUB_CONSOLE_URL";
++const loopbackConsoleHosts = /* @__PURE__ */ new Set([
++	"localhost",
++	"127.0.0.1",
++	"[::1]"
++]);
++/** The origin of a Console URL, or `undefined` when it is not an `https:` origin or a loopback `http:` origin. */
++function parseConsoleOrigin(value) {
++	if (typeof value !== "string" || !URL.canParse(value)) return void 0;
++	const url = new URL(value);
++	if (!(url.protocol === "https:" || url.protocol === "http:" && loopbackConsoleHosts.has(url.hostname)) || url.username || url.password || url.pathname !== "/" || url.search || url.hash || value.includes("@")) return void 0;
++	return url.origin;
++}
++function runtimeConsoleOrigin() {
++	const cloudflareValue = getCloudflareEnv(void 0)?.[consoleUrlEnv];
++	const value = typeof cloudflareValue === "string" ? cloudflareValue : globalThis.process?.env?.[consoleUrlEnv];
++	if (value === void 0) return void 0;
++	const origin = parseConsoleOrigin(value.trim());
++	if (!origin) throw runtimeErrorDiagnostics.RUNTIME_CONSOLE_URL_INVALID();
++	return origin;
++}
+ /**
+ * The origin of the ViteHub Console that opens this app: `vitehub({ console: { url } })` of a self-hosted Console, else
+-* the hosted Console.
++* `VITEHUB_CONSOLE_URL` on the server, else the hosted Console.
+ */
+ function configuredConsoleOrigin() {
+-	return typeof __VITEHUB_CONSOLE_URL__ === "string" ? __VITEHUB_CONSOLE_URL__ : hostedConsoleOrigin;
++	if (typeof __VITEHUB_CONSOLE_URL__ === "string") return __VITEHUB_CONSOLE_URL__;
++	return runtimeConsoleOrigin() ?? "https://console.vitehub.dev";
+ }
+ // src/route-segment.ts
+ const plainSegment = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+@@ -151,4 +173,4 @@ function consoleInvocationUrl(origin, agentName, invocationId) {
+ 	const path = `/agents/${encodeRouteSegment(agentName)}/invocations/${encodeURIComponent(invocationId)}`;
+ 	return `${configuredConsoleOrigin()}/open?project=${encodeURIComponent(project)}&path=${encodeURIComponent(path)}`;
+ }
+-export { ownValue as _, registerPublicUrlAgentName as a, decodeRouteSegment as c, hostedConsoleOrigin as d, activeEnvStorageKey as f, ownObject as g, getCloudflareEnv as h, parsePublicOrigin as i, encodeRouteSegment as l, getActiveCloudflareEnv as m, configuredPublicOrigins as n, resetPublicUrlAgentNames as o, cloudflareOwners as p, consoleInvocationUrl as r, resolvePublicUrl as s, configuredAppOrigin as t, configuredConsoleOrigin as u };
++export { ownObject as _, registerPublicUrlAgentName as a, decodeRouteSegment as c, hostedConsoleOrigin as d, parseConsoleOrigin as f, getCloudflareEnv as g, getActiveCloudflareEnv as h, parsePublicOrigin as i, encodeRouteSegment as l, cloudflareOwners as m, configuredPublicOrigins as n, resetPublicUrlAgentNames as o, activeEnvStorageKey as p, consoleInvocationUrl as r, resolvePublicUrl as s, configuredAppOrigin as t, configuredConsoleOrigin as u, ownValue as v };
+diff --git a/dist/request-context-D0nnF8Ab.js b/dist/request-context-CmZOW6Q1.js
+similarity index 97%
+rename from dist/request-context-D0nnF8Ab.js
+rename to dist/request-context-CmZOW6Q1.js
+index 76f6446807047b3f633fb68ca04e818102660740..6103f9f31271dace2ca4fa85286643bb3b8fd414 100644
+--- a/dist/request-context-D0nnF8Ab.js
++++ b/dist/request-context-CmZOW6Q1.js
+@@ -1,7 +1,7 @@
+-import { t as runtimeErrorDiagnostics } from "./error-diagnostics-DUsqK10A.js";
+-import { h as getCloudflareEnv, m as getActiveCloudflareEnv } from "./public-url-BwXBKf2M.js";
+-import { n as createRuntimeContext } from "./core-GyRLduZ-.js";
+-import { c as isRuntimeDiagnostic } from "./response-CAMpH8XT.js";
++import { t as runtimeErrorDiagnostics } from "./error-diagnostics-ELeXyGDj.js";
++import { g as getCloudflareEnv, h as getActiveCloudflareEnv } from "./public-url-Cpdc3Rju.js";
++import { n as createRuntimeContext } from "./core-DvhLgGg5.js";
++import { c as isRuntimeDiagnostic } from "./response-BdBaJ09F.js";
+ import { Diagnostic, defineDiagnostics } from "nostics";
+ // src/instance.ts
+ /** The environment variable that names this server instance. */
+@@ -209,7 +209,7 @@ function createMemoryLeaseStore() {
+ 			const now = Date.now();
+ 			const entry = live(key, now);
+ 			if (entry?.id !== id) return void 0;
+-			entry.expiresAt = now + ttlMs;
++			entry.expiresAt = Math.max(entry.expiresAt, now + ttlMs);
+ 			return entry.expiresAt;
+ 		},
+ 		async release(key, id) {
+@@ -303,13 +303,13 @@ function createSqlLeaseStore(client) {
+ 		async renew(key, id, ttlMs) {
+ 			const [row] = await run(() => client.dialect === "postgresql" ? query(`with held as (select "key", id, expires_at from ${table} where "key" = ? and id = ? for update),
+              checked as materialized (select "key", id, expires_at, ${now} as checked_at from held)
+-             update ${table} set expires_at = checked.checked_at + cast(? as bigint) from checked
++             update ${table} set expires_at = greatest(checked.expires_at, checked.checked_at + cast(? as bigint)) from checked
+              where ${table}."key" = checked."key" and ${table}.id = checked.id and checked.expires_at > checked.checked_at
+              returning ${table}.expires_at`, [
+ 				key,
+ 				id,
+ 				ttlMs
+-			]) : query(`update ${table} set expires_at = ${now} + cast(? as bigint) where "key" = ? and id = ? and expires_at > ${now} returning expires_at`, [
++			]) : query(`update ${table} set expires_at = max(expires_at, ${now} + cast(? as bigint)) where "key" = ? and id = ? and expires_at > ${now} returning expires_at`, [
+ 				ttlMs,
+ 				key,
+ 				id
+diff --git a/dist/response-CAMpH8XT.js b/dist/response-BdBaJ09F.js
+similarity index 99%
+rename from dist/response-CAMpH8XT.js
+rename to dist/response-BdBaJ09F.js
+index 671006e50a0de05de950e28db2dc57c96afcc9ef..d32684a0b53fb074296296f7632cd2d0faee921d 100644
+--- a/dist/response-CAMpH8XT.js
++++ b/dist/response-BdBaJ09F.js
+@@ -1,6 +1,6 @@
+ import { i as isRuntimeObject, r as isNativeError } from "./runtime-type-BfINeF9v.js";
+-import { n as getViteHubErrorShape } from "./errors-C_JeRuSV.js";
+-import { t as runtimeErrorDiagnostics } from "./error-diagnostics-DUsqK10A.js";
++import { n as getViteHubErrorShape } from "./errors-DxJ6B6AQ.js";
++import { t as runtimeErrorDiagnostics } from "./error-diagnostics-ELeXyGDj.js";
+ import { Diagnostic, formatDiagnostic } from "nostics";
+ // src/diagnostics.ts
+ /**

@@ -10,3 +10,14 @@ minimumReleaseAgeExclude:
   - h3@2.0.8
   - vite-hub
   - '@vite-hub/*'
+patchedDependencies:
+  '@vite-hub/blob@0.8.0': patches/@vite-hub__blob@0.8.0.patch
+  '@vite-hub/cli@0.8.0': patches/@vite-hub__cli@0.8.0.patch
+  '@vite-hub/database@0.8.0': patches/@vite-hub__database@0.8.0.patch
+  '@vite-hub/env@0.8.0': patches/@vite-hub__env@0.8.0.patch
+  '@vite-hub/queue@0.8.0': patches/@vite-hub__queue@0.8.0.patch
+  '@vite-hub/rate-limit@0.8.0': patches/@vite-hub__rate-limit@0.8.0.patch
+  '@vite-hub/runtime@0.8.0': patches/@vite-hub__runtime@0.8.0.patch
+  '@vite-hub/schedule@0.8.0': patches/@vite-hub__schedule@0.8.0.patch
+  '@vite-hub/source@0.8.0': patches/@vite-hub__source@0.8.0.patch
+  vite-hub@0.8.0: patches/vite-hub@0.8.0.patch
