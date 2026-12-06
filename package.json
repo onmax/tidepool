@@ -26,6 +26,7 @@
     "@vite-hub/daemon": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/daemon@c8e8865",
     "@vite-hub/database": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/database@c8e8865",
     "@vite-hub/forms": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/forms@c8e8865",
+    "@vite-hub/kv": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/kv@c8e8865",
     "@vite-hub/queue": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/queue@c8e8865",
     "@vite-hub/rate-limit": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/rate-limit@c8e8865",
     "@vite-hub/schedule": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/schedule@c8e8865",
