@@ -16,6 +16,7 @@
     "db:migrate": "vitehub database migrate"
   },
   "dependencies": {
+    "@chat-adapter/discord": "^4.45.0",
     "@nuxt/image": "^2.2.0",
     "@vite-hub/agent": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/agent@c8e8865",
     "@vite-hub/blob": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/blob@c8e8865",
