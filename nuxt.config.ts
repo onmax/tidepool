@@ -1,5 +1,6 @@
-// The host comes from DEPLOY_HOST (node, cloudflare or vercel). Node is the default.
-const host = (process.env.DEPLOY_HOST ?? 'node') as 'node' | 'cloudflare' | 'vercel'
+// The host comes from DEPLOY_HOST (node, cloudflare or vercel), then VITEHUB_HOST, which the
+// Vercel Daemon image build sets. Node is the default.
+const host = (process.env.DEPLOY_HOST ?? process.env.VITEHUB_HOST ?? 'node') as 'node' | 'cloudflare' | 'vercel'
 
 // The read APIs tolerate a few seconds of staleness, so let the CDN absorb the repeat
 // traffic.
