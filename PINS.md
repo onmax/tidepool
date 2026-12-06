@@ -2,29 +2,30 @@
 
 The app installs every `vite-hub` and `@vite-hub/*` package from one pkg.pr.new build of the ViteHub branch `preview/combined`. `package.json` pins the direct dependencies, and the `overrides` in `pnpm-workspace.yaml` pin the packages that ViteHub installs for itself.
 
-- Combined commit: `e12f67ba65367e53a9ea238a376223e24f2ae053` (`@e12f67b`)
-- Base: `origin/main` at `749c3eb81f32`
+- Combined commit: `eea466b02e8d56a22a59561f74eb8024ee1e3f2b` (`@eea466b`)
+- Base: `origin/main` at `0c970f613d4f`
 
 | PR | Branch | Head |
 | --- | --- | --- |
-| vite-hub/vitehub#6296 | `feat/daemon` | `d9e5c61` |
-| vite-hub/vitehub#6328 | `feat/daemon-cloudflare` | `1129956` |
-| vite-hub/vitehub#6331 | `feat/daemon-vercel` | `2bcd1a1` |
-| vite-hub/vitehub#6326 | `feat/v7-queue-idempotency-cf` | `5f941b6` |
-| vite-hub/vitehub#6322 | `feat/browser-extensions` | `2224286` (its own commit only, cherry-picked: its base #6313 is merged) |
-| vite-hub/vitehub#6325 | `feat/v12-schedule-cf-runs` | `c4a2255` |
-| vite-hub/vitehub#6349 | `fix/browser-cloudflare-viewport` | `6755bfd` |
-| vite-hub/vitehub#6348 | `feat/forms-submit-result` | `92f2c9e` |
-| vite-hub/vitehub#6347 | `fix/queue-postgres-database-driver` | `8573859` |
-| vite-hub/vitehub#6337 | `feat/channels-idempotency-key` | `63464ef` |
-| vite-hub/vitehub#6338 | `feat/channels-send-interval` | `7b63a06` |
-| vite-hub/vitehub#6336 | `fix/schedule-run-timeout` | `721bf33` |
-| vite-hub/vitehub#6340 | `fix/env-push-new-worker` | `e788479` |
-| vite-hub/vitehub#6352 | `fix/forms-unstored-no-table` | `029c384` |
+| vite-hub/vitehub#6328 | `feat/daemon-cloudflare` | `c4a9676` |
+| vite-hub/vitehub#6326 | `feat/v7-queue-idempotency-cf` | `3f67245` |
+| vite-hub/vitehub#6322 | `feat/browser-extensions` | `fc9c325` (its own commits only: its base #6313 is merged) |
+| vite-hub/vitehub#6347 | `fix/queue-postgres-database-driver` | `a05e0e3` |
+| vite-hub/vitehub#6348 | `feat/forms-submit-result` | `0caa79a` |
+| vite-hub/vitehub#6351 | `fix/dev-postgres-migrate-on-start` | `c615f41` |
+| vite-hub/vitehub#6346 | `feat/database-config-default-definition` | `7318431` |
+| vite-hub/vitehub#6372 | `feat/g22-forms-rate-limit-workers` | `87aeb59` |
+| vite-hub/vitehub#6376 | `feat/channels-receive` | `196cf62` |
+| vite-hub/vitehub#6379 | `feat/connections-bluesky` | `a44a34e` |
+| vite-hub/vitehub#6381 | `feat/channels-bluesky` | `d67b8ca` |
+| vite-hub/vitehub#6378 | `feat/agent-chat-on-handlers` | `b98514a` |
+| vite-hub/vitehub#6393 | `feat/agent-discord-gateway` | `c1889af` (its own commits only: it carries older copies of #6328, #6376 and #6378) |
+| vite-hub/vitehub#6382 | `fix/cli-global-url-flag` | `fccc284` |
+| vite-hub/vitehub#6390 | `fix/forms-postgres-store` | `c9d7d75` |
+| vite-hub/vitehub#6391 | `fix/blob-vercel-access-mismatch` | `a5bd373` |
+| vite-hub/vitehub#6409 | `feat/daemon-instances` | `bd619da` |
 
-vite-hub/vitehub#6313 (`feat/browser-page-options`) is merged into `main`.
-
-The last commit, `e12f67b`, adds the `preview publish` workflow. It changes no package.
+The last commit, `eea466b`, adds the `preview publish` workflow. It changes no package.
 
 ## Refresh
 
