@@ -1,75 +1,50 @@
 import { test, beforeEach, after } from 'node:test'
 import assert from 'node:assert/strict'
 
-process.env.ALLOW_EXTERNAL_POSTING = '1'
 process.env.BLOB_PUBLIC_URL = 'https://blob.test'
-process.env.DISCORD_WEBHOOK_URL = 'https://discord.test/webhook'
-process.env.BLUESKY_SERVICE = 'https://bsky.test'
-process.env.BLUESKY_IDENTIFIER = 'bot.test'
-process.env.BLUESKY_APP_PASSWORD = 'pw'
 
-const { notifyBluesky } = await import('./bluesky.ts')
-const { notifyDiscord } = await import('./discord.ts')
-const { replyWithScan } = await import('./bluesky-reply.ts')
+const { defineChannel } = await import('vite-hub/channels')
+const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
+const { replyOnBluesky } = await import('./bluesky-reply.ts')
 const { choosePostImage, postImageUrl } = await import('./image.ts')
-type ScanOutcome = import('../scan/index.ts').ScanOutcome
 type ScanRow = import('../store.ts').ScanRow
 type PostImageInput = import('./image.ts').PostImageInput
 
 const BSKY_CID = 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm'
 
-interface Fetched {
-  images: string[]
-  posts: Array<Record<string, unknown>>
-  discord: FormData[]
+interface Sent {
+  message: { text: string, card: { uri: string, thumb?: Blob }, labels?: string[], reply: { root: { uri: string }, parent: { uri: string } } }
+  options: { idempotencyKey?: string }
 }
 
 const realFetch = globalThis.fetch
-let fetched: Fetched
+let images: string[]
+let sent: Sent[]
 let missingImages: Set<string>
-
-function json(body: unknown, status = 200): Response {
-  return Response.json(body, { status })
-}
-
-async function requestText(input: RequestInfo | URL, init?: RequestInit): Promise<string> {
-  if (typeof init?.body === 'string') return init.body
-  if (input instanceof Request) return input.clone().text()
-  return ''
-}
-
-async function requestForm(input: RequestInfo | URL, init?: RequestInit): Promise<FormData> {
-  if (input instanceof Request) return input.clone().formData()
-  return init!.body as FormData
-}
+let imageBytes: number
 
 beforeEach(() => {
-  fetched = { images: [], posts: [], discord: [] }
+  const uri = `at://did:plc:alice/app.bsky.feed.post/${++mentions}`
+  TARGET = { postUri: uri, postCid: BSKY_CID, rootUri: uri, rootCid: BSKY_CID }
+  images = []
+  sent = []
   missingImages = new Set()
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  imageBytes = 11
+  setChannelRuntimeRegistry({
+    bluesky: async () => defineChannel({
+      adapter: { kind: 'bluesky', send: (message: Sent['message'], options: Sent['options']) => { sent.push({ message, options }); return { id: String(sent.length) } } },
+    }),
+  })
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-    if (url.endsWith('/xrpc/com.atproto.server.createSession')) {
-      return json({ did: 'did:plc:testbot', handle: 'bot.test', accessJwt: 'a', refreshJwt: 'r', active: true })
-    }
-    if (url.endsWith('/xrpc/com.atproto.repo.uploadBlob')) {
-      return json({ blob: { $type: 'blob', ref: { $link: BSKY_CID }, mimeType: 'image/jpeg', size: 1000 } })
-    }
-    if (url.endsWith('/xrpc/com.atproto.repo.createRecord')) {
-      const body = JSON.parse(await requestText(input, init)) as { record: Record<string, unknown> }
-      fetched.posts.push(body.record)
-      return json({ uri: `at://did:plc:testbot/app.bsky.feed.post/${fetched.posts.length}`, cid: BSKY_CID })
-    }
-    if (url === 'https://discord.test/webhook') {
-      fetched.discord.push(await requestForm(input, init))
-      return new Response(null, { status: 204 })
-    }
     if (missingImages.has(url)) return new Response('missing', { status: 404 })
-    fetched.images.push(url)
-    return new Response('image-bytes', { status: 200, headers: { 'content-type': 'image/jpeg' } })
+    images.push(url)
+    return new Response(new Uint8Array(imageBytes), { status: 200, headers: { 'content-type': 'image/jpeg' } })
   }) as typeof fetch
 })
 
 after(() => {
+  setChannelRuntimeRegistry(undefined)
   globalThis.fetch = realFetch
 })
 
@@ -78,34 +53,6 @@ const SCREENSHOT_URL = 'https://blob.test/shots/example.com.jpg'
 const OG_KEY = 'og/example.com.png'
 const OG_URL = 'https://blob.test/og/example.com.png'
 const OG_UPSTREAM = 'https://example.com/og.png'
-
-const BASE_OUTCOME: ScanOutcome = {
-  domain: 'example.com',
-  detection: { isNuxt: true, confidence: 15, nuxtVersion: '4.3.0', signals: [] },
-  outcome: 'ok',
-  blockSignal: null,
-  httpStatus: 200,
-  hostingPlatform: null,
-  hostingCdn: null,
-  finalUrl: 'https://example.com/',
-  title: 'Example',
-  description: null,
-  ogImage: null,
-  screenshotKey: SCREENSHOT_KEY,
-  ogImageKey: null,
-  nsfwLabel: null,
-  nsfwScore: null,
-  nsfwCategories: null,
-  nsfwClassifiedAt: null,
-  captureQuality: null,
-  vision: null,
-  redirectedTo: null,
-  error: null,
-}
-
-function outcome(overrides: Partial<ScanOutcome> = {}): ScanOutcome {
-  return { ...BASE_OUTCOME, ...overrides }
-}
 
 const BASE_ROW: ScanRow = {
   domain: 'example.com',
@@ -140,31 +87,9 @@ function scanRow(overrides: Partial<ScanRow> = {}): ScanRow {
   return { ...BASE_ROW, ...overrides }
 }
 
-const TARGET = {
-  postUri: 'at://did:plc:alice/app.bsky.feed.post/1',
-  postCid: BSKY_CID,
-  rootUri: 'at://did:plc:alice/app.bsky.feed.post/1',
-  rootCid: BSKY_CID,
-}
-
-function embedOf(post: Record<string, unknown>): { external: { thumb?: unknown } } {
-  return post.embed as { external: { thumb?: unknown } }
-}
-
-function labelValues(post: Record<string, unknown>): string[] {
-  const labels = post.labels as { $type?: string, values?: Array<{ val: string }> } | undefined
-  if (!labels) return []
-  assert.equal(labels.$type, 'com.atproto.label.defs#selfLabels')
-  return labels.values?.map(v => v.val) ?? []
-}
-
-function discordPayload(form: FormData): { embeds: Array<{ image?: { url: string } }> } {
-  return JSON.parse(String(form.get('payload_json')))
-}
-
-function attachedFiles(form: FormData): File[] {
-  return form.getAll('files[0]').filter((v): v is File => v instanceof File)
-}
+// Channels keeps send keys for a year, so each test replies to its own post.
+let TARGET: { postUri: string, postCid: string, rootUri: string, rootCid: string }
+let mentions = 0
 
 const imageInput = (overrides: Partial<PostImageInput> = {}): PostImageInput => ({
   screenshotKey: null,
@@ -207,144 +132,89 @@ test('postImageUrl falls back to the upstream og:image', () => {
   assert.equal(postImageUrl(imageInput(), 'none'), null)
 })
 
-test('a Bluesky post carries the porn self-label without any image', async () => {
-  await notifyBluesky(outcome({ nsfwLabel: 'nsfw', captureQuality: 'cookie-wall' }))
+test('a reply is one threaded card with an idempotency key per mention and domain', async () => {
+  await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow())
 
-  assert.equal(fetched.posts.length, 1)
-  assert.deepEqual(labelValues(fetched.posts[0]!), ['porn'])
-  assert.equal(embedOf(fetched.posts[0]!).external.thumb, undefined)
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0]!.message.text, 'example.com is built with Nuxt v4.3.0.')
+  assert.equal(sent[0]!.message.reply.parent.uri, TARGET.postUri)
+  assert.equal(sent[0]!.message.reply.root.uri, TARGET.rootUri)
+  assert.equal(sent[0]!.options.idempotencyKey, `reply:${TARGET.postUri}:example.com`)
+  assert.deepEqual(images, [SCREENSHOT_URL])
+  assert.ok(sent[0]!.message.card.thumb)
 })
 
-test('a Bluesky post keeps its label when it falls back to the og:image', async () => {
-  await notifyBluesky(outcome({
-    nsfwLabel: 'nsfw',
-    captureQuality: 'login-wall',
-    screenshotKey: SCREENSHOT_KEY,
-    ogImageKey: OG_KEY,
+test('a reply with an unusable capture carries the porn self-label and no image', async () => {
+  await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ nsfw_label: 'nsfw', capture_quality: 'cookie-wall' }))
+
+  assert.deepEqual(sent[0]!.message.labels, ['porn'])
+  assert.equal(sent[0]!.message.card.thumb, undefined)
+  assert.deepEqual(images, [])
+})
+
+test('a reply falls back to the og:image and keeps its label', async () => {
+  await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({
+    nsfw_label: 'nsfw',
+    capture_quality: 'login-wall',
+    og_image_key: OG_KEY,
   }))
 
-  assert.deepEqual(fetched.images, [OG_URL])
-  assert.deepEqual(labelValues(fetched.posts[0]!), ['porn'])
-  assert.ok(embedOf(fetched.posts[0]!).external.thumb)
+  assert.deepEqual(images, [OG_URL])
+  assert.deepEqual(sent[0]!.message.labels, ['porn'])
+  assert.ok(sent[0]!.message.card.thumb)
 })
 
-test('a suggestive Bluesky post gets the sexual self-label', async () => {
-  await notifyBluesky(outcome({ nsfwLabel: 'suggestive' }))
+test('a suggestive reply gets the sexual self-label and a safe one gets none', async () => {
+  await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ nsfw_label: 'suggestive' }))
+  await replyOnBluesky({ ...TARGET, postUri: `${TARGET.postUri}b` }, 'example.com', 'example.com', scanRow({ nsfw_label: 'safe' }))
 
-  assert.deepEqual(labelValues(fetched.posts[0]!), ['sexual'])
+  assert.deepEqual(sent[0]!.message.labels, ['sexual'])
+  assert.equal(sent[1]!.message.labels, undefined)
 })
 
-test('a safe Bluesky post carries no self-labels', async () => {
-  await notifyBluesky(outcome({ nsfwLabel: 'safe' }))
+test('a reply never uploads an unusable screenshot', async () => {
+  await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ capture_quality: 'bot-challenge', og_image_key: OG_KEY }))
 
-  assert.equal(fetched.posts[0]!.labels, undefined)
+  assert.deepEqual(images, [OG_URL])
 })
 
-test('a Bluesky post never uploads an unusable screenshot', async () => {
-  await notifyBluesky(outcome({
-    captureQuality: 'bot-challenge',
-    screenshotKey: SCREENSHOT_KEY,
-    ogImageKey: OG_KEY,
-  }))
-
-  assert.deepEqual(fetched.images, [OG_URL])
-})
-
-test('a reply keeps the self-label when its thumb upload fails', async () => {
+test('a reply keeps the self-label when its thumb cannot be fetched', async () => {
   missingImages.add(SCREENSHOT_URL)
 
-  const posted = await replyWithScan(TARGET, 'example.com', scanRow({ nsfw_label: 'nsfw' }))
+  await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ nsfw_label: 'nsfw' }))
 
-  assert.equal(posted, true)
-  assert.deepEqual(labelValues(fetched.posts[0]!), ['porn'])
-  assert.equal(embedOf(fetched.posts[0]!).external.thumb, undefined)
+  assert.deepEqual(sent[0]!.message.labels, ['porn'])
+  assert.equal(sent[0]!.message.card.thumb, undefined)
 })
 
-test('a reply posts the og:image when the capture is unusable and labels it', async () => {
-  const posted = await replyWithScan(TARGET, 'example.com', scanRow({
-    nsfw_label: 'nsfw',
-    capture_quality: 'error-page',
-    og_image_key: OG_KEY,
-  }))
+test('a thumb over 1 MB is skipped for the next source', async () => {
+  imageBytes = 1_000_001
 
-  assert.equal(posted, true)
-  assert.deepEqual(fetched.images, [OG_URL])
-  assert.deepEqual(labelValues(fetched.posts[0]!), ['porn'])
-})
+  await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ og_image_key: OG_KEY }))
 
-test('a stored capture quality gates the image a notification posts', async () => {
-  const { outcomeFromScan } = await import('../pipeline/outcome.ts')
-
-  const posted = await notifyBluesky(outcomeFromScan(scanRow({
-    nsfw_label: 'nsfw',
-    capture_quality: 'cookie-wall',
-    og_image_key: OG_KEY,
-  })))
-
-  assert.equal(posted, true)
-  assert.deepEqual(fetched.images, [OG_URL])
-  assert.deepEqual(labelValues(fetched.posts[0]!), ['porn'])
+  assert.deepEqual(images, [SCREENSHOT_URL, OG_URL])
+  assert.equal(sent[0]!.message.card.thumb, undefined)
 })
 
 test('a reply with an unusable capture and no og:image posts no thumb and keeps the self-label', async () => {
-  const posted = await replyWithScan(TARGET, 'example.com', scanRow({
-    nsfw_label: 'suggestive',
-    capture_quality: 'cookie-wall',
-  }))
+  await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ nsfw_label: 'suggestive', capture_quality: 'cookie-wall' }))
 
-  assert.equal(posted, true)
-  assert.deepEqual(fetched.images, [])
-  assert.equal(embedOf(fetched.posts[0]!).external.thumb, undefined)
-  assert.deepEqual(labelValues(fetched.posts[0]!), ['sexual'])
+  assert.deepEqual(images, [])
+  assert.equal(sent[0]!.message.card.thumb, undefined)
+  assert.deepEqual(sent[0]!.message.labels, ['sexual'])
 })
 
-test('a Discord post attaches an NSFW image as a spoiler, never inline', async () => {
-  await notifyDiscord(outcome({ nsfwLabel: 'nsfw' }))
+test('a reply for a domain that is not Nuxt carries no thumb', async () => {
+  await replyOnBluesky(TARGET, 'plain.example', 'plain.example', scanRow({ domain: 'plain.example', is_nuxt: 0 }))
 
-  const form = fetched.discord[0]!
-  assert.equal(attachedFiles(form)[0]?.name, 'SPOILER_example.com.jpg')
-  assert.deepEqual(discordPayload(form).embeds[0]!.image, { url: 'attachment://SPOILER_example.com.jpg' })
-  assert.doesNotMatch(String(form.get('payload_json')), /ik\.test/)
+  assert.deepEqual(images, [])
+  assert.equal(sent[0]!.message.card.thumb, undefined)
 })
 
-test('a Discord post spoilers the og:image when the capture is unusable', async () => {
-  await notifyDiscord(outcome({
-    nsfwLabel: 'nsfw',
-    captureQuality: 'cookie-wall',
-    ogImageKey: OG_KEY,
-  }))
+test('a failed send throws so the request stays pending', async () => {
+  setChannelRuntimeRegistry({
+    bluesky: async () => defineChannel({ adapter: { kind: 'bluesky', send: () => { throw new Error('down') } } }),
+  })
 
-  const form = fetched.discord[0]!
-  assert.deepEqual(fetched.images, [OG_URL])
-  assert.equal(attachedFiles(form)[0]?.name, 'SPOILER_example.com.jpg')
-  assert.doesNotMatch(String(form.get('payload_json')), /ik\.test/)
-})
-
-test('an NSFW Discord post with no usable image carries no embed thumbnail', async () => {
-  await notifyDiscord(outcome({ nsfwLabel: 'nsfw', captureQuality: 'blank' }))
-
-  const form = fetched.discord[0]!
-  assert.deepEqual(attachedFiles(form), [])
-  assert.equal(discordPayload(form).embeds[0]!.image, undefined)
-})
-
-test('a safe Discord post drops an unusable screenshot for the og:image', async () => {
-  await notifyDiscord(outcome({ captureQuality: 'parked', ogImageKey: OG_KEY }))
-
-  const form = fetched.discord[0]!
-  assert.deepEqual(discordPayload(form).embeds[0]!.image, { url: OG_URL })
-})
-
-test('a safe Discord post with no usable image gets none', async () => {
-  await notifyDiscord(outcome({ captureQuality: 'parked' }))
-
-  const form = fetched.discord[0]!
-  assert.equal(discordPayload(form).embeds[0]!.image, undefined)
-})
-
-test('a safe Discord post keeps preferring the og:image over a usable screenshot', async () => {
-  await notifyDiscord(outcome({ ogImageKey: OG_KEY }))
-
-  const form = fetched.discord[0]!
-  assert.deepEqual(discordPayload(form).embeds[0]!.image, { url: OG_URL })
+  await assert.rejects(replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow()))
 })

@@ -1,20 +1,20 @@
 import { test, before, after, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 
-process.env.DISCORD_WEBHOOK_URL = 'https://discord.test/webhook'
-process.env.BLUESKY_SERVICE = 'https://bsky.test'
-process.env.BLUESKY_IDENTIFIER = 'bot.test'
-process.env.BLUESKY_APP_PASSWORD = 'pw'
-process.env.BLUESKY_MIN_INTERVAL_MS = '900000'
-process.env.ALLOW_EXTERNAL_POSTING = '1'
+process.env.BLUESKY_HANDLE = 'tidepool.test'
+process.env.BLUESKY_REPLY_ALLOW_DIDS = 'did:plc:alice'
 
 const { createTestDb } = await import('../db/test-db.ts')
 const store = await import('../store.ts')
-const { handleDetect, handleCapture, handleNotify, handleReply, idempotencyKey, RetryLater } = await import('./index.ts')
+const { handleDetect, handleCapture, handleNotify, handleReply, idempotencyKey } = await import('./index.ts')
+const { defineChannel } = await import('vite-hub/channels')
+const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
+const { default: sink } = await import('../../channels/sink.ts')
+const { onBlueskyMention } = await import('./bluesky.ts')
 const { setScreenshotter } = await import('../scan/remote.ts')
 const { FirehoseBatcher } = await import('../firehose-batcher.ts')
-const { publishFirehoseDetect, publishReplyTrigger } = await import('./firehose.ts')
-const { flushPendingReplies, tryImmediateReply } = await import('./replies.ts')
+const { publishFirehoseDetect } = await import('./firehose.ts')
+const { flushPendingReplies } = await import('./replies.ts')
 const { sweepOutbox, OUTBOX_BATCH_SIZE, OUTBOX_MIN_AGE_MS, OUTBOX_RETENTION_MS } = await import('./outbox.ts')
 type OutboxRow = import('../store.ts').OutboxRow
 type Db = import('../db/client.ts').Db
@@ -54,9 +54,8 @@ function recordingPublisher(): { publisher: Publisher, sent: Recorded[] } {
 
 const realFetch = globalThis.fetch
 const net = { discord: 0, blueskyPosts: 0 }
-let blueskyRecords: Array<{ text: string, embed?: { external?: { uri: string } } }> = []
-const failing = { discord: false, bluesky: false }
-let onDiscord: (() => void) | null = null
+let blueskyRecords: Array<{ text: string, card?: { uri: string } }> = []
+const failing = { bluesky: false }
 let pages: Record<string, { html: string, url?: string }> = {}
 
 function withUrl(response: Response, url: string): Response {
@@ -84,33 +83,28 @@ before(async () => {
 })
 
 beforeEach(async () => {
-  await db.query(`DELETE FROM meta WHERE key = 'bluesky_next_post_at'`)
   await db.query('DELETE FROM outbox')
   net.discord = 0
   net.blueskyPosts = 0
   blueskyRecords = []
-  failing.discord = false
   failing.bluesky = false
-  onDiscord = null
   pages = {}
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  // The Bluesky and Discord Channels are fakes that count what would go live. The sink is the real one.
+  const bluesky = defineChannel({
+    adapter: {
+      kind: 'bluesky',
+      send: (message: { text: string, card?: { uri: string } }) => {
+        if (failing.bluesky) throw new Error('bluesky unavailable')
+        net.blueskyPosts++
+        blueskyRecords.push(message)
+        return { id: String(net.blueskyPosts) }
+      },
+    },
+  })
+  const discord = defineChannel({ adapter: { kind: 'discord', send: () => { net.discord++; return { id: 'x' } } } })
+  setChannelRuntimeRegistry({ bluesky: async () => bluesky, discord: async () => discord, sink: async () => sink })
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-    if (url === 'https://discord.test/webhook') {
-      onDiscord?.()
-      if (failing.discord) return new Response('unavailable', { status: 503 })
-      net.discord++
-      return new Response(null, { status: 204 })
-    }
-    if (url.endsWith('/xrpc/com.atproto.server.createSession')) {
-      return Response.json({ did: 'did:plc:testbot', handle: 'bot.test', accessJwt: 'a', refreshJwt: 'r', active: true })
-    }
-    if (url.endsWith('/xrpc/com.atproto.repo.createRecord')) {
-      if (failing.bluesky) return Response.json({ error: 'InternalServerError', message: 'unavailable' }, { status: 500 })
-      net.blueskyPosts++
-      const body = input instanceof Request ? await input.clone().text() : String(init?.body ?? '{}')
-      blueskyRecords.push((JSON.parse(body) as { record: typeof blueskyRecords[number] }).record)
-      return Response.json({ uri: `at://did:plc:testbot/app.bsky.feed.post/${net.blueskyPosts}`, cid: BSKY_CID })
-    }
     const page = pages[url]
     if (page) {
       return withUrl(new Response(page.html, { status: 200, headers: { 'content-type': 'text/html' } }), page.url ?? url)
@@ -124,6 +118,7 @@ afterEach(() => {
 })
 
 after(async () => {
+  setChannelRuntimeRegistry(undefined)
   await db.close()
 })
 
@@ -236,185 +231,25 @@ test('capture persists the screenshot result and publishes notify', async () => 
   assert.match(sent[0]!.options!.idempotencyKey!, /^notify:capture\.example:\d{4}-\d{2}-\d{2}$/)
 })
 
-test('notify posts Discord and Bluesky once across two deliveries', async () => {
+test('notify writes a sink row once across two deliveries and posts nowhere', async () => {
   await seedScan('notify-once.example', { scannedAt: Date.now() })
-  const { publisher } = recordingPublisher()
-  const now = Date.now()
 
-  await handleNotify({ domain: 'notify-once.example' }, { publish: publisher, now: () => now })
-  await handleNotify({ domain: 'notify-once.example' }, { publish: publisher, now: () => now })
+  await handleNotify({ domain: 'notify-once.example' })
+  await handleNotify({ domain: 'notify-once.example' })
 
-  assert.equal(net.discord, 1)
-  assert.equal(net.blueskyPosts, 1)
-})
-
-test('a duplicate delivery for an already-posted domain does not consume the next slot', async () => {
-  await seedScan('slot-dup.example', { scannedAt: Date.now() })
-  await seedScan('slot-next.example', { scannedAt: Date.now() })
-  const { publisher } = recordingPublisher()
-  const now = Date.now()
-
-  await handleNotify({ domain: 'slot-dup.example' }, { publish: publisher, now: () => now })
-  await handleNotify({ domain: 'slot-dup.example' }, { publish: publisher, now: () => now })
-
-  await handleNotify({ domain: 'slot-next.example' }, { publish: publisher, now: () => now + 900_000 })
-
-  assert.equal(net.blueskyPosts, 2)
-})
-
-test('notify reserves the Bluesky slot atomically and retries only the blocked domain', async () => {
-  await seedScan('slot-a.example', { scannedAt: Date.now() })
-  await seedScan('slot-b.example', { scannedAt: Date.now() })
-  const { publisher } = recordingPublisher()
-  const now = Date.now()
-
-  const results = await Promise.allSettled([
-    handleNotify({ domain: 'slot-a.example' }, { publish: publisher, now: () => now }),
-    handleNotify({ domain: 'slot-b.example' }, { publish: publisher, now: () => now }),
-  ])
-
-  const rejected = results.filter(r => r.status === 'rejected')
-  assert.equal(rejected.length, 1)
-  const error = (rejected[0] as PromiseRejectedResult).reason
-  assert.ok(error instanceof RetryLater)
-  assert.equal(error.afterSeconds, 900)
-  assert.equal(net.discord, 2)
-  assert.equal(net.blueskyPosts, 1)
-
-  const blocked = results[0]!.status === 'rejected' ? 'slot-a.example' : 'slot-b.example'
-  await handleNotify({ domain: blocked }, { publish: publisher, now: () => now + 900_000 })
-
-  assert.equal(net.discord, 2)
-  assert.equal(net.blueskyPosts, 2)
-})
-
-test('a failed channel is retried on redelivery without reposting the one that posted', async () => {
-  await seedScan('notify-retry.example', { scannedAt: Date.now() })
-  const { publisher } = recordingPublisher()
-  const now = Date.now()
-
-  failing.discord = true
-  await assert.rejects(handleNotify({ domain: 'notify-retry.example' }, { publish: publisher, now: () => now }), /discord failed/)
+  assert.equal(await store.hasNotified('notify-once.example', 'sink'), true)
+  assert.equal(net.blueskyPosts, 0)
   assert.equal(net.discord, 0)
-  assert.equal(net.blueskyPosts, 1)
-  assert.equal(await store.hasNotified('notify-retry.example', 'discord'), false)
-
-  failing.discord = false
-  await handleNotify({ domain: 'notify-retry.example' }, { publish: publisher, now: () => now })
-  assert.equal(net.discord, 1)
-  assert.equal(net.blueskyPosts, 1)
+  const rows = await db.query('SELECT 1 FROM notifications WHERE domain = $1', ['notify-once.example'])
+  assert.equal(rows.length, 1)
 })
 
-test('notify skips Discord without a claim when no webhook is configured', async () => {
-  await seedScan('notify-no-discord.example', { scannedAt: Date.now() })
-  const { publisher } = recordingPublisher()
-  const { config } = await import('../config.ts')
-  const mutable = config as { discordWebhookUrl: string }
-  const webhook = mutable.discordWebhookUrl
-  mutable.discordWebhookUrl = ''
-  try {
-    await handleNotify({ domain: 'notify-no-discord.example' }, { publish: publisher })
-  }
-  finally {
-    mutable.discordWebhookUrl = webhook
-  }
-  assert.equal(await store.hasNotified('notify-no-discord.example', 'discord'), false)
-  assert.equal(net.blueskyPosts, 1)
-})
+test('notify ignores a domain that is not Nuxt', async () => {
+  await seedScan('notify-plain.example', { isNuxt: false, scannedAt: Date.now() })
 
-function withFailingWrites(fails: (sql: string, params: unknown[]) => boolean, times: number): () => void {
-  let remaining = times
-  const wrapped: Db = {
-    query: (sql, params = []) => {
-      if (remaining > 0 && fails(sql, params)) {
-        remaining--
-        return Promise.reject(new Error('connection lost'))
-      }
-      return db.query(sql, params)
-    },
-    one: (sql, params) => db.one(sql, params),
-    exec: sql => db.exec(sql),
-    transaction: fn => db.transaction(fn),
-    close: () => db.close(),
-  }
-  store.setDb(wrapped)
-  return () => store.setDb(db)
-}
+  await handleNotify({ domain: 'notify-plain.example' })
 
-const marksDiscordPosted = (sql: string, params: unknown[]) => sql.includes('SET posted_at') && params[2] === 'discord'
-
-test('a confirmed post whose completion write fails once is still recorded', async () => {
-  await seedScan('mark-retry.example', { scannedAt: Date.now() })
-  const { publisher } = recordingPublisher()
-  const restore = withFailingWrites(marksDiscordPosted, 1)
-  try {
-    await handleNotify({ domain: 'mark-retry.example' }, { publish: publisher })
-  }
-  finally {
-    restore()
-  }
-  const row = await db.one<{ posted_at: number | null }>(
-    'SELECT posted_at FROM notifications WHERE domain = $1 AND channel = $2',
-    ['mark-retry.example', 'discord'],
-  )
-  assert.ok(row?.posted_at)
-  assert.equal(net.discord, 1)
-})
-
-test('a confirmed post is never sent again when its completion write keeps failing', async () => {
-  await seedScan('mark-lost.example', { scannedAt: Date.now() })
-  const { publisher } = recordingPublisher()
-  const restore = withFailingWrites(marksDiscordPosted, 10)
-  try {
-    await handleNotify({ domain: 'mark-lost.example' }, { publish: publisher })
-  }
-  finally {
-    restore()
-  }
-  assert.equal(await store.hasNotified('mark-lost.example', 'discord'), true)
-
-  await handleNotify({ domain: 'mark-lost.example' }, { publish: publisher })
-  assert.equal(net.discord, 1)
-})
-
-async function blueskySlot(): Promise<string | undefined> {
-  return (await db.one<{ value: string }>(`SELECT value FROM meta WHERE key = 'bluesky_next_post_at'`))?.value
-}
-
-test('the Bluesky slot is reserved from the time of the reservation', async () => {
-  await seedScan('slot-clock.example', { scannedAt: Date.now() })
-  const { publisher } = recordingPublisher()
-  let clock = 1_800_000_000_000
-  onDiscord = () => { clock += 60_000 }
-
-  await handleNotify({ domain: 'slot-clock.example' }, { publish: publisher, now: () => clock })
-
-  assert.equal(await blueskySlot(), String(1_800_000_000_000 + 60_000 + 900_000))
-})
-
-test('a failed Bluesky post hands the slot back for the next domain', async () => {
-  await seedScan('slot-failed.example', { scannedAt: Date.now() })
-  await seedScan('slot-after.example', { scannedAt: Date.now() })
-  const { publisher } = recordingPublisher()
-  const now = Date.now()
-
-  failing.bluesky = true
-  await assert.rejects(handleNotify({ domain: 'slot-failed.example' }, { publish: publisher, now: () => now }), /bluesky failed/)
-  assert.equal(await blueskySlot(), undefined)
-
-  failing.bluesky = false
-  await handleNotify({ domain: 'slot-after.example' }, { publish: publisher, now: () => now })
-  assert.equal(net.blueskyPosts, 1)
-})
-
-test('a failure reserving the Bluesky slot releases the Bluesky claim', async () => {
-  await seedScan('slot-error.example', { scannedAt: Date.now() })
-  await db.query(`INSERT INTO meta (key, value, updated_at) VALUES ('bluesky_next_post_at', 'not-a-number', 0)`)
-  const { publisher } = recordingPublisher()
-
-  await assert.rejects(handleNotify({ domain: 'slot-error.example' }, { publish: publisher }))
-
-  assert.equal(await store.hasNotified('slot-error.example', 'bluesky'), false)
+  assert.equal(await store.hasNotified('notify-plain.example', 'sink'), false)
 })
 
 test('reply answers an @-mention from a fresh scan without publishing detection', async () => {
@@ -499,51 +334,6 @@ test('a failed reply releases its claim so the next flush sends it', async () =>
   assert.equal(await store.hasReplied(message.postUri, domain), true)
 })
 
-test('a sent reply whose completion write keeps failing is not sent again', async () => {
-  const domain = 'reply-lost.example'
-  await seedScan(domain, { scannedAt: Date.now() })
-  await pendingReply(domain, 'lost')
-
-  const restore = withFailingWrites(sql => sql.includes('SET replied_at'), 10)
-  try {
-    await flushPendingReplies(domain)
-  }
-  finally {
-    restore()
-  }
-  await flushPendingReplies(domain)
-  assert.equal(net.blueskyPosts, 1)
-})
-
-test('an immediate reply records the request before posting', async () => {
-  const domain = 'reply-immediate.example'
-  await seedScan(domain, { scannedAt: Date.now() })
-  const message = replyMessage(domain, 'immediate')
-
-  failing.bluesky = true
-  assert.equal(await tryImmediateReply(message, domain, message.authorDid, Date.now()), false)
-
-  const rows = await db.query<{ replied_at: number | null, claimed_at: number | null }>(
-    'SELECT replied_at, claimed_at FROM reply_requests WHERE post_uri = $1 AND domain = $2',
-    [message.postUri, domain],
-  )
-  assert.deepEqual(rows, [{ replied_at: null, claimed_at: null }])
-})
-
-test('two overlapping immediate replies to the same mention post once', async () => {
-  const domain = 'reply-immediate-overlap.example'
-  await seedScan(domain, { scannedAt: Date.now() })
-  const message = replyMessage(domain, 'immediate-overlap')
-  const now = Date.now()
-
-  await Promise.all([
-    tryImmediateReply(message, domain, message.authorDid, now),
-    tryImmediateReply(message, domain, message.authorDid, now),
-  ])
-
-  assert.equal(net.blueskyPosts, 1)
-})
-
 test('duplicate detect delivery does not repeat the publish', async () => {
   pages['https://dup-detect.example/'] = { html: NUXT_HTML }
   const { publisher, sent } = recordingPublisher()
@@ -570,10 +360,12 @@ test('duplicate capture delivery keeps the same key and notifications post once'
   assert.deepEqual(sent.map(s => s.topic), ['notify', 'notify'])
   assert.equal(sent[0]!.options!.idempotencyKey, sent[1]!.options!.idempotencyKey)
 
-  await handleNotify({ domain: 'dup-capture.example' }, { publish: publisher })
-  await handleNotify({ domain: 'dup-capture.example' }, { publish: publisher })
-  assert.equal(net.discord, 1)
-  assert.equal(net.blueskyPosts, 1)
+  await handleNotify({ domain: 'dup-capture.example' })
+  await handleNotify({ domain: 'dup-capture.example' })
+  assert.equal(net.discord, 0)
+  assert.equal(net.blueskyPosts, 0)
+  const rows = await db.query('SELECT 1 FROM notifications WHERE domain = $1', ['dup-capture.example'])
+  assert.equal(rows.length, 1)
 })
 
 test('duplicate reply delivery records one request and reuses the detection key', async () => {
@@ -622,12 +414,19 @@ test('idempotency keys are stable within a UTC day and differ across days and do
 })
 
 test('a mention whose publish fails is left as a pending reply', async () => {
-  const message = replyMessage('trigger-down.example', 'down')
+  const message = replyMessage('trigger-down.com', 'down')
   const down: Publisher = { send: async () => { throw new Error('queue unavailable') } }
+  const mention = {
+    uri: message.postUri,
+    cid: message.postCid,
+    author: { did: message.authorDid },
+    links: ['https://trigger-down.com/'],
+    reply: { root: { uri: message.rootUri, cid: message.rootCid } },
+  }
 
-  await assert.rejects(publishReplyTrigger(down, message, Date.now()), /queue unavailable/)
+  await assert.rejects(onBlueskyMention(mention, down), /queue unavailable/)
 
-  const pending = await store.pendingRepliesForDomain('trigger-down.example')
+  const pending = await store.pendingRepliesForDomain('trigger-down.com')
   assert.deepEqual(pending.map(row => row.post_uri), [message.postUri])
 })
 
@@ -692,7 +491,7 @@ test('a reply for a redirecting domain is answered once the destination is captu
   assert.match(sent[2]!.options!.idempotencyKey!, /^capture:via-source\.example>via-dest\.example:\d{4}-\d{2}-\d{2}$/)
   assert.equal(net.blueskyPosts, 1)
   assert.equal(blueskyRecords[0]!.text, 'via-source.example redirects to via-dest.example, which is built with Nuxt v4.3.0.')
-  assert.equal(blueskyRecords[0]!.embed?.external?.uri, 'https://tidepool.example/hits/via-dest.example')
+  assert.equal(blueskyRecords[0]!.card?.uri, 'https://tidepool.example/hits/via-dest.example')
   assert.equal(await store.hasReplied(message.postUri, 'via-source.example'), true)
 })
 
@@ -729,7 +528,7 @@ test('a reply for a redirecting domain is answered from a destination that is fr
   assert.equal((await store.getScan('via-cached-dest.example'))?.scanned_at, cachedAt)
   assert.equal(net.blueskyPosts, 1)
   assert.equal(blueskyRecords[0]!.text, 'via-cached-source.example redirects to via-cached-dest.example, which is built with Nuxt v4.3.0.')
-  assert.equal(blueskyRecords[0]!.embed?.external?.uri, 'https://tidepool.example/hits/via-cached-dest.example')
+  assert.equal(blueskyRecords[0]!.card?.uri, 'https://tidepool.example/hits/via-cached-dest.example')
   assert.equal(await store.hasReplied(message.postUri, 'via-cached-source.example'), true)
 })
 

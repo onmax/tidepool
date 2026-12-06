@@ -126,3 +126,15 @@ export function shouldSkipDomain(domain: string): boolean {
   }
   return false
 }
+
+/** Canonical, skip-filtered, deduped domains of raw URLs. The firehose and a mention share it. */
+export function domainsFromUrls(urls: string[]): Set<string> {
+  const out = new Set<string>()
+  for (const raw of urls) {
+    const normalised = normaliseUrl(raw)
+    if (!normalised) continue
+    if (shouldSkipDomain(normalised.hostname) || shouldSkipDomain(normalised.registrable)) continue
+    out.add(canonicalDomain(normalised.hostname))
+  }
+  return out
+}

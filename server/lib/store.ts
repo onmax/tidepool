@@ -507,7 +507,7 @@ export async function listRecentEvents(kinds: string[], limit: number): Promise<
   `, [...kinds, limit])
 }
 
-/** A row for `(domain, channel)` exists in any state: claimed, posted, or both. */
+/** A row for `(domain, channel)` exists: the hit went to that channel. */
 export async function hasNotified(domain: string, channel: string): Promise<boolean> {
   const row = await getDb().one<{ present: number }>(
     'SELECT 1 AS present FROM notifications WHERE domain = $1 AND channel = $2',
@@ -516,90 +516,11 @@ export async function hasNotified(domain: string, channel: string): Promise<bool
   return !!row
 }
 
-/** How long an unposted claim blocks other posters before it counts as abandoned. */
-export const NOTIFICATION_CLAIM_STALE_MS = 10 * 60 * 1000
-
-/**
- * Takes the `(domain, channel)` claim before posting. False means a post already landed or
- * another process holds a claim younger than `NOTIFICATION_CLAIM_STALE_MS`, so this one
- * must not post. An older unposted claim belongs to a poster that died mid-flight and is
- * taken over.
- */
-export async function claimNotification(domain: string, channel: string, now = Date.now()): Promise<boolean> {
-  const row = await getDb().one<{ domain: string }>(`
-    INSERT INTO notifications (domain, channel, claimed_at) VALUES ($1, $2, $3)
-    ON CONFLICT (domain, channel) DO UPDATE SET claimed_at = excluded.claimed_at
-    WHERE notifications.posted_at IS NULL AND notifications.claimed_at < $4
-    RETURNING domain
-  `, [domain, channel, now, now - NOTIFICATION_CLAIM_STALE_MS])
-  return !!row
-}
-
-export async function markNotificationPosted(domain: string, channel: string): Promise<void> {
+/** Records that a hit went to `channel`. A repeat keeps the first row. */
+export async function recordNotification(domain: string, channel: string): Promise<void> {
   await getDb().query(
-    'UPDATE notifications SET posted_at = $1 WHERE domain = $2 AND channel = $3',
-    [Date.now(), domain, channel],
-  )
-}
-
-/** Drops an unposted claim so a later pass can retry the post. */
-export async function releaseNotificationClaim(domain: string, channel: string): Promise<void> {
-  await getDb().query(
-    'DELETE FROM notifications WHERE domain = $1 AND channel = $2 AND posted_at IS NULL',
-    [domain, channel],
-  )
-}
-
-/** A reserved Bluesky slot: the value this caller wrote and the one it replaced. */
-export interface BlueskySlot {
-  value: string
-  previous: string | null
-}
-
-/**
- * Reserves the next account-wide Bluesky posting slot. The conditional upsert is the
- * whole decision: a row that isn't yet due makes the `UPDATE` match nothing, so exactly
- * one concurrent caller can claim the slot. Returns the remaining wait when it can't.
- */
-export async function reserveBlueskySlot(
-  now: number,
-  intervalMs: number,
-): Promise<{ reserved: true, slot: BlueskySlot } | { reserved: false, waitMs: number }> {
-  const row = await getDb().one<{ value: string, previous: string | null }>(`
-    WITH prev AS (SELECT value FROM meta WHERE key = 'bluesky_next_post_at')
-    INSERT INTO meta (key, value, updated_at)
-    VALUES ('bluesky_next_post_at', $2, $3)
-    ON CONFLICT (key) DO UPDATE SET
-      value = excluded.value,
-      updated_at = excluded.updated_at
-    WHERE meta.value::bigint <= $1
-    RETURNING value, (SELECT value FROM prev) AS previous
-  `, [now, String(now + intervalMs), now])
-  if (row) return { reserved: true, slot: { value: row.value, previous: row.previous } }
-  const current = await getDb().one<{ value: string }>(
-    'SELECT value FROM meta WHERE key = $1',
-    ['bluesky_next_post_at'],
-  )
-  const nextPostAt = current ? Number(current.value) : now
-  return { reserved: false, waitMs: Math.max(0, nextPostAt - now) }
-}
-
-/**
- * Hands back a slot whose post didn't go out, so the next domain doesn't wait a full
- * interval. Only undoes this caller's reservation: a row someone else has since moved on
- * is left alone.
- */
-export async function releaseBlueskySlot(slot: BlueskySlot): Promise<void> {
-  if (slot.previous === null) {
-    await getDb().query(
-      `DELETE FROM meta WHERE key = 'bluesky_next_post_at' AND value = $1`,
-      [slot.value],
-    )
-    return
-  }
-  await getDb().query(
-    `UPDATE meta SET value = $1, updated_at = $2 WHERE key = 'bluesky_next_post_at' AND value = $3`,
-    [slot.previous, Date.now(), slot.value],
+    'INSERT INTO notifications (domain, channel, posted_at) VALUES ($1, $2, $3) ON CONFLICT (domain, channel) DO NOTHING',
+    [domain, channel, Date.now()],
   )
 }
 
@@ -612,7 +533,6 @@ export interface ReplyRequestRow {
   domain: string
   requested_at: number
   replied_at: number | null
-  claimed_at: number | null
   channel: string
 }
 
@@ -655,31 +575,6 @@ export async function pendingRepliesForDomain(domain: string): Promise<ReplyRequ
   return getDb().query<ReplyRequestRow>(
     `SELECT * FROM reply_requests WHERE domain = $1 AND replied_at IS NULL ORDER BY requested_at ASC`,
     [domain],
-  )
-}
-
-/** How long a reply claim blocks other posters before it counts as abandoned. */
-export const REPLY_CLAIM_STALE_MS = 10 * 60 * 1000
-
-/**
- * Claims a pending reply before posting it. False means it was already sent or another
- * process holds a claim younger than `REPLY_CLAIM_STALE_MS`, so this one must not post.
- */
-export async function claimReply(postUri: string, domain: string, now = Date.now()): Promise<boolean> {
-  const row = await getDb().one<{ post_uri: string }>(`
-    UPDATE reply_requests SET claimed_at = $3
-    WHERE post_uri = $1 AND domain = $2 AND replied_at IS NULL
-      AND (claimed_at IS NULL OR claimed_at < $4)
-    RETURNING post_uri
-  `, [postUri, domain, now, now - REPLY_CLAIM_STALE_MS])
-  return !!row
-}
-
-/** Drops an unsent reply's claim so a later flush can retry it. */
-export async function releaseReplyClaim(postUri: string, domain: string): Promise<void> {
-  await getDb().query(
-    'UPDATE reply_requests SET claimed_at = NULL WHERE post_uri = $1 AND domain = $2 AND replied_at IS NULL',
-    [postUri, domain],
   )
 }
 

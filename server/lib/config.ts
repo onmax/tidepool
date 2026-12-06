@@ -15,14 +15,11 @@ export const config = {
   jetstreamUrl: process.env.JETSTREAM_URL || 'wss://jetstream2.us-east.bsky.network/subscribe',
   /** How often the firehose batcher writes its accumulated domains and cursor. */
   firehoseFlushMs: num(process.env.FIREHOSE_FLUSH_MS, 2000),
-  discordWebhookUrl: process.env.DISCORD_WEBHOOK_URL || '',
   rescanAfterMs: num(process.env.RESCAN_AFTER_MS, 30 * 24 * 60 * 60 * 1000),
   /** How old a stored scan may be before an @-mention gets a fresh scan instead of the
    *  cached result. Tighter than `rescanAfterMs` because the requester asked directly. */
   replyFreshnessMs: num(process.env.REPLY_FRESHNESS_MS, 24 * 60 * 60 * 1000),
   verbose: bool(process.env.VERBOSE),
-  /** Bluesky and Discord load only when this is set. No deploy sets it. */
-  allowExternalPosting: bool(process.env.ALLOW_EXTERNAL_POSTING),
   /** The firehose reads Jetstream only while this is not `0`. */
   firehoseEnabled: process.env.FIREHOSE_ENABLED !== '0',
   /** Most detections the firehose may publish in one hour. */
@@ -32,18 +29,17 @@ export const config = {
   /** Public base URL of the dashboard, used in links that a reply carries. */
   publicUrl: (process.env.PUBLIC_URL || 'https://tidepool.example').replace(/\/$/, ''),
   /** Public base URL of the served Blob store, e.g. `https://example.com/_vitehub/blob`. Only
-   *  the Bluesky post uses it, to link the stored images. */
+   *  the Bluesky and Discord replies use it, to link the stored images. */
   blobPublicUrl: process.env.BLOB_PUBLIC_URL || '',
   discord: {
     /** The only server the bot answers in. A mention from any other server is ignored. */
     guildId: process.env.DISCORD_TEST_GUILD_ID || '',
   },
   bluesky: {
-    service: process.env.BLUESKY_SERVICE || 'https://bsky.social',
-    identifier: process.env.BLUESKY_IDENTIFIER || '',
-    appPassword: process.env.BLUESKY_APP_PASSWORD || '',
-    /** Minimum interval between Bluesky posts in ms. Defaults to 15 minutes. */
-    minIntervalMs: num(process.env.BLUESKY_MIN_INTERVAL_MS, 15 * 60 * 1000),
+    /** The only account the Bluesky Connection signs in as. `set-key` refuses any other. */
+    handle: process.env.BLUESKY_HANDLE || '',
+    /** Replies go only to these DIDs. Any other mention is recorded and never answered. */
+    replyAllowDids: (process.env.BLUESKY_REPLY_ALLOW_DIDS || '').split(',').map(did => did.trim()).filter(Boolean),
   },
 } as const
 

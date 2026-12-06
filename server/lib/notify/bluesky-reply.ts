@@ -1,16 +1,14 @@
-import { RichText } from '@atproto/api'
+import { useChannel } from 'vite-hub/channels/server'
 import { log } from '../log.ts'
-import { getAgent, nsfwSelfLabels, thumbSourcesForImage, uploadCardThumb } from './bluesky-client.ts'
-import { choosePostImage, type PostImageInput } from './image.ts'
 import type { ScanRow } from '../store.ts'
+import { blobUrl, choosePostImage, type PostImageInput } from './image.ts'
 import { buildReplyBody, truncate } from './reply-body.ts'
 
-/** Cap on external embed card title; clients truncate beyond this anyway. */
 const CARD_TITLE_MAX = 300
-/** Cap on external embed card description. */
 const CARD_DESC_MAX = 1000
-/** Bluesky post text limit (graphemes; we treat as UTF-16 chars, which is conservative). */
 const POST_TEXT_MAX = 300
+const THUMB_MAX_BYTES = 1_000_000
+const THUMB_TIMEOUT_MS = 10_000
 
 export interface ReplyTarget {
   postUri: string
@@ -19,81 +17,76 @@ export interface ReplyTarget {
   rootCid: string
 }
 
-function strongRef(uri: string, cid: string): { uri: string, cid: string } {
-  return { uri, cid }
+/**
+ * Fetches each image URL in order and returns the first that is a usable image under the
+ * 1 MB card limit. `undefined` means the card goes out without a thumb.
+ */
+async function fetchThumb(urls: string[], context: string): Promise<Blob | undefined> {
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(THUMB_TIMEOUT_MS), redirect: 'follow' })
+      if (!res.ok) {
+        log.warn(`[bluesky] thumb fetch returned ${res.status} for ${context}`)
+        continue
+      }
+      const data = await res.arrayBuffer()
+      if (data.byteLength > THUMB_MAX_BYTES) {
+        log.warn(`[bluesky] thumb for ${context} is ${data.byteLength} bytes; trying the next source`)
+        continue
+      }
+      return new Blob([data], { type: res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg' })
+    }
+    catch (err) {
+      log.warn(`[bluesky] thumb fetch failed for ${context}: ${(err as Error).message}`)
+    }
+  }
+  return undefined
 }
 
 /**
- * Posts a reply to a single `ReplyTarget` with the scan result for `domain`, which the
- * requested `redirectedFrom` domain redirects to when it is given. Returns
- * `true` iff the post landed; `false` (with a logged warning) on any failure mode so the
- * caller can decide whether to leave the row pending for a future retry. Bypasses the
- * Bluesky rate-limit gate used by firehose notifications: replies are user-initiated, not
- * spammy, and rate-limiting them would silently swallow user requests.
+ * The thumb URLs for the image a reply carries: the screenshot when it is the chosen image,
+ * then the Blob copy of the og:image, then the upstream og:image.
  */
-export async function replyWithScan(
-  target: ReplyTarget,
-  domain: string,
-  scan: ScanRow | null,
-  redirectedFrom?: string,
-): Promise<boolean> {
-  const a = await getAgent()
-  if (!a) return false
-
-  const body = buildReplyBody(scan, domain, redirectedFrom)
-  const text = truncate(body.text, POST_TEXT_MAX)
-  const rt = new RichText({ text })
-  await rt.detectFacets(a)
-
-  // The reply path works from the stored row rather than a `ScanOutcome`.
-  const image: PostImageInput | null = scan
-    ? {
-        screenshotKey: scan.screenshot_key,
-        ogImageKey: scan.og_image_key,
-        ogImage: scan.og_image,
-        captureQuality: scan.capture_quality,
-      }
-    : null
-  let thumb: unknown | undefined
-  if (scan?.is_nuxt && image) {
-    thumb = await uploadCardThumb(
-      a,
-      thumbSourcesForImage(image, choosePostImage(image, 'screenshot')),
-      domain,
-    )
-  }
-
-  const post: Record<string, unknown> = {
-    text: rt.text,
-    createdAt: new Date().toISOString(),
-    reply: {
-      root: strongRef(target.rootUri, target.rootCid),
-      parent: strongRef(target.postUri, target.postCid),
-    },
-    embed: {
-      $type: 'app.bsky.embed.external',
-      external: {
-        uri: body.link,
-        title: truncate(body.title, CARD_TITLE_MAX),
-        description: truncate(body.description, CARD_DESC_MAX),
-        ...(thumb ? { thumb } : {}),
-      },
-    },
-  }
-  if (rt.facets) post.facets = rt.facets
-
-  // Labels follow the scan's classification, so a reply carries one even when its card
-  // ends up with no thumb.
-  const labels = nsfwSelfLabels(scan?.nsfw_label ?? null)
-  if (labels) post.labels = labels
-
-  try {
-    await a.post(post as Parameters<typeof a.post>[0])
-    return true
-  }
-  catch (err) {
-    log.error(`[bluesky-reply] post failed for ${domain} -> ${target.postUri}: ${(err as Error).message}`)
-    return false
-  }
+function thumbUrls(input: PostImageInput): string[] {
+  const source = choosePostImage(input, 'screenshot')
+  if (source === 'none') return []
+  const urls = [
+    source === 'screenshot' && input.screenshotKey ? blobUrl(input.screenshotKey) : null,
+    input.ogImageKey ? blobUrl(input.ogImageKey) : null,
+    input.ogImage,
+  ]
+  return urls.filter((url): url is string => !!url)
 }
 
+/** The self label that hides a post from people who have not opted into adult content. */
+function selfLabels(label: ScanRow['nsfw_label'] | null): Array<'porn' | 'sexual'> | undefined {
+  if (label === 'nsfw') return ['porn']
+  if (label === 'suggestive') return ['sexual']
+  return undefined
+}
+
+/**
+ * Replies to one mention with the scan result for `domain`, which the requested
+ * `redirectedFrom` domain redirects to when it is given. The idempotency key makes a second
+ * send for the same mention and domain a no-op, so a retry never posts twice. A failure throws.
+ */
+export async function replyOnBluesky(target: ReplyTarget, requested: string, domain: string, scan: ScanRow | null): Promise<void> {
+  const body = buildReplyBody(scan, domain, requested === domain ? undefined : requested)
+  const input: PostImageInput | null = scan
+    ? { screenshotKey: scan.screenshot_key, ogImageKey: scan.og_image_key, ogImage: scan.og_image, captureQuality: scan.capture_quality }
+    : null
+  const thumb = scan?.is_nuxt && input ? await fetchThumb(thumbUrls(input), domain) : undefined
+  const labels = selfLabels(scan?.nsfw_label ?? null)
+  const [error] = await useChannel('bluesky').send({
+    text: truncate(body.text, POST_TEXT_MAX),
+    card: {
+      uri: body.link,
+      title: truncate(body.title, CARD_TITLE_MAX),
+      description: truncate(body.description, CARD_DESC_MAX),
+      ...(thumb ? { thumb } : {}),
+    },
+    ...(labels ? { labels } : {}),
+    reply: { root: { uri: target.rootUri, cid: target.rootCid }, parent: { uri: target.postUri, cid: target.postCid } },
+  }, { idempotencyKey: `reply:${target.postUri}:${requested}` })
+  if (error) throw error
+}

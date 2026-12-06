@@ -16,95 +16,17 @@ after(async () => {
   await db.close()
 })
 
-test('a claim is exclusive and reads as notified', async () => {
-  assert.equal(await store.claimNotification('claim.example', 'discord'), true)
-  assert.equal(await store.claimNotification('claim.example', 'discord'), false)
-  assert.equal(await store.hasNotified('claim.example', 'discord'), true)
-})
-
-test('an abandoned unposted claim can be taken over, a fresh or posted one cannot', async () => {
-  const now = 1_700_000_000_000
-  const old = now - store.NOTIFICATION_CLAIM_STALE_MS - 1
-  assert.equal(await store.claimNotification('stale.example', 'discord', old), true)
-  assert.equal(await store.claimNotification('stale.example', 'discord', now), true)
-  assert.equal(await store.claimNotification('stale.example', 'discord', now + 1000), false)
-
-  assert.equal(await store.claimNotification('stale-posted.example', 'discord', old), true)
-  await store.markNotificationPosted('stale-posted.example', 'discord')
-  assert.equal(await store.claimNotification('stale-posted.example', 'discord', now), false)
-})
-
-test('a claim on its own is not a post', async () => {
-  await store.claimNotification('unposted.example', 'bluesky-claim')
-  const row = await db.one<{ posted_at: number | null }>(
+test('a recorded notification reads as notified and is recorded once', async () => {
+  assert.equal(await store.hasNotified('sink.example', 'sink'), false)
+  await store.recordNotification('sink.example', 'sink')
+  await store.recordNotification('sink.example', 'sink')
+  assert.equal(await store.hasNotified('sink.example', 'sink'), true)
+  const rows = await db.query<{ posted_at: number }>(
     'SELECT posted_at FROM notifications WHERE domain = $1 AND channel = $2',
-    ['unposted.example', 'bluesky-claim'],
+    ['sink.example', 'sink'],
   )
-  assert.equal(row?.posted_at, null)
-})
-
-test('posting stamps posted_at', async () => {
-  await store.claimNotification('posted.example', 'bluesky-post')
-  await store.markNotificationPosted('posted.example', 'bluesky-post')
-  const row = await db.one<{ posted_at: number | null }>(
-    'SELECT posted_at FROM notifications WHERE domain = $1 AND channel = $2',
-    ['posted.example', 'bluesky-post'],
-  )
-  assert.ok(row?.posted_at && row.posted_at > 0)
-})
-
-test('the next bluesky slot is free until one is reserved', async () => {
-  const now = 1_700_000_000_000
-  const first = await store.reserveBlueskySlot(now, 60_000)
-  assert.deepEqual(first, { reserved: true, slot: { value: String(now + 60_000), previous: null } })
-  const second = await store.reserveBlueskySlot(now, 60_000)
-  assert.deepEqual(second, { reserved: false, waitMs: 60_000 })
-})
-
-test('releasing a slot puts back the value it replaced, unless the row has moved on', async () => {
-  const now = 1_700_001_000_000
-  const slotValue = async () => (await db.one<{ value: string }>(`SELECT value FROM meta WHERE key = 'bluesky_next_post_at'`))?.value
-  await db.query(`UPDATE meta SET value = $1 WHERE key = 'bluesky_next_post_at'`, [String(now - 1)])
-
-  const mine = await store.reserveBlueskySlot(now, 60_000)
-  assert.ok(mine.reserved)
-  assert.equal(mine.slot.previous, String(now - 1))
-  await store.releaseBlueskySlot(mine.slot)
-  assert.equal(await slotValue(), String(now - 1))
-
-  const stale = await store.reserveBlueskySlot(now, 60_000)
-  assert.ok(stale.reserved)
-  await db.query(`UPDATE meta SET value = $1 WHERE key = 'bluesky_next_post_at'`, [String(now + 120_000)])
-  await store.releaseBlueskySlot(stale.slot)
-  assert.equal(await slotValue(), String(now + 120_000))
-  await db.query(`DELETE FROM meta WHERE key = 'bluesky_next_post_at'`)
-})
-
-test('a claim alone does not consume the bluesky slot', async () => {
-  const slotRow = () => db.one<{ value: string, updated_at: number }>(
-    `SELECT value, updated_at FROM meta WHERE key = 'bluesky_next_post_at'`,
-  )
-  await store.reserveBlueskySlot(1_700_000_050_000, 60_000)
-  const before = await slotRow()
-  assert.ok(before)
-
-  await store.claimNotification('slot-claim.example', 'bluesky')
-
-  assert.deepEqual(await slotRow(), before)
-})
-
-test('releasing a claim frees the domain for another attempt', async () => {
-  await store.claimNotification('release.example', 'discord')
-  await store.releaseNotificationClaim('release.example', 'discord')
-  assert.equal(await store.hasNotified('release.example', 'discord'), false)
-  assert.equal(await store.claimNotification('release.example', 'discord'), true)
-})
-
-test('releasing does not delete a successful post', async () => {
-  await store.claimNotification('keep.example', 'discord')
-  await store.markNotificationPosted('keep.example', 'discord')
-  await store.releaseNotificationClaim('keep.example', 'discord')
-  assert.equal(await store.hasNotified('keep.example', 'discord'), true)
+  assert.equal(rows.length, 1)
+  assert.ok(rows[0]!.posted_at > 0)
 })
 
 test('re-observing the same state bumps observations on the same row', async () => {

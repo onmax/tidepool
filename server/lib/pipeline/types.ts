@@ -19,17 +19,6 @@ export interface Publisher {
   send<T extends Topic>(topic: T, message: Messages[T], options?: PublishOptions): Promise<void>
 }
 
-/** Thrown by a handler to ask the queue to redeliver after a delay. */
-export class RetryLater extends Error {
-  readonly afterSeconds: number
-
-  constructor(afterSeconds: number, message?: string) {
-    super(message ?? `retry after ${afterSeconds}s`)
-    this.name = 'RetryLater'
-    this.afterSeconds = afterSeconds
-  }
-}
-
 export interface PipelineDeps {
   publish: Publisher
   /** Defaults to Date.now. */

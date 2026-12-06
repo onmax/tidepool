@@ -2,7 +2,7 @@
 
 A Nuxt app on `vite-hub/nuxt`. It finds sites built with Nuxt, scans them, and shows the hits in a dashboard.
 
-Private. It posts nowhere. The only notification channel is a row in `notifications`.
+Private. A hit goes to a `sink` Channel, which writes a row in `notifications` and posts nowhere. The only live replies answer a mention, and only for an allow-listed Bluesky account or in one Discord test server.
 
 ## Run it
 
@@ -38,13 +38,34 @@ pnpm exec vitehub scans rescan vitehub.dev
 
 An MCP client of the ViteHub Console calls the same operations. Ask it to use `run_operation` with the app id, operation `scans.submit` and input `{ domain: "vitehub.dev" }`. An Agent that has the `operations()` capability gets each operation as a tool.
 
+## Channels and Connections
+
+A Channel is a named way in and out of the app. `server/channels/` holds three.
+
+| Channel | What it does |
+| --- | --- |
+| `sink` | The only place a hit goes. `send({ domain })` writes a `notifications` row. It posts nowhere. |
+| `bluesky` | Reads mentions of the app's account and replies in the thread. The adapter is `bluesky({ connection: 'bluesky', replyTo })`. |
+| `discord` | Answers a mention that carries a link, in one test server. |
+
+The `bluesky` Channel signs in through the Connection in `server/connections/bluesky.ts`. The Connection takes its handle from `BLUESKY_HANDLE`, so `vitehub connections set-key bluesky` refuses an app password for any other account. The key and the session tokens stay sealed with `VITEHUB_CONNECTIONS_KEY`. The Connection grants the `server` actor read access and two writes: `atproto.repo.createRecord` and `atproto.repo.uploadBlob`.
+
+```bash
+printf %s "$APP_PASSWORD" | pnpm exec vitehub connections set-key bluesky --url <app>
+```
+
+Mentions come in two ways. The firehose Daemon gives a post that mentions the account to `useChannel('bluesky').receive()`. The `mentions` Schedule calls `pull()` every five minutes, to catch what the firehose missed, and it starts from the time of the first run. Both paths give the same post URI, so Channels runs the `mention` handler once.
+
+The handler records every mention that has a link. It queues a `reply` only when the author's DID is in `BLUESKY_REPLY_ALLOW_DIDS`. The adapter checks the same list on `send`, so a reply to any other DID fails with `BLUESKY_REPLY_NOT_ALLOWED` even if the handler had a bug. A reply sends with `idempotencyKey: reply:<post>:<domain>`, so a retry never posts twice.
+
 ## Layout
 
 | Path | What it holds |
 | --- | --- |
 | `server/forms/submit.ts` | The submit form. It validates the URL, rate limits by address, stores nothing, and queues the scan. The page gets `{ domain, status, scannedAt }`. |
 | `server/queues/` | `detect`, `capture`, `notify`, `reply`. Each is a thin `defineQueue` over a handler in `server/lib/pipeline/`. |
-| `server/schedules/` | `tranco`, `nuxt-versions`, `outbox`. |
+| `server/schedules/` | `tranco`, `nuxt-versions`, `outbox`, `mentions`. |
+| `server/channels/`, `server/connections/` | The `sink`, `bluesky` and `discord` Channels, and the Bluesky Connection. |
 | `nuxt.config.ts`, `server/databases/default/migrations/` | The Postgres Database is set in `vitehub.database`, with no Definition file. Its SQL migrations are in `server/databases/default/migrations/`. |
 | `server/operations/scans/` | `vitehub scans submit`, `status`, `stats`, `rescan`, `probe`. The folder gives the section and the file gives the verb. |
 | `server/lib/` | Pipeline, store, detection, Jetstream, batcher. |
@@ -55,7 +76,9 @@ An MCP client of the ViteHub Console calls the same operations. Ask it to use `r
 
 ## Safety
 
-- `ALLOW_EXTERNAL_POSTING` stays unset. Bluesky and Discord load only when it is `1`, and they refuse the source project's handle.
+- A hit never goes live. The `sink` Channel writes a row.
+- A Bluesky reply goes only to a DID in `BLUESKY_REPLY_ALLOW_DIDS`. The Connection signs in only as `BLUESKY_HANDLE`. Leave both empty to turn Bluesky off.
+- The Discord bot answers only in `DISCORD_TEST_GUILD_ID`.
 - `MAX_DETECTS_PER_HOUR` (60) and `MAX_VISION_PER_DAY` (50) cap the volume.
 - `FIREHOSE_ENABLED=0` stops the firehose.
 - Pages, the read APIs and Blob images are public. `/api/_proof/*`, every other `/api/` route and the submit form (`/_vitehub/forms/submit`) need `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie. The operations and the CLI go through ViteHub's own routes, which check the Console key.

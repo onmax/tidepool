@@ -47,6 +47,5 @@ export interface DomainRow {
 export interface NotificationRow {
   domain: string
   channel: string
-  claimed_at: number
-  posted_at: number | null
+  posted_at: number
 }

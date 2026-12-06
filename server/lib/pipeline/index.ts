@@ -3,7 +3,6 @@
  * process-wide store, so call `setDb()` once at boot before invoking them.
  */
 export type { Messages, PipelineDeps, PublishOptions, Publisher, Topic } from './types.ts'
-export { RetryLater } from './types.ts'
 export { handleCapture } from './capture.ts'
 export { handleDetect } from './detect.ts'
 export { idempotencyKey } from './keys.ts'

@@ -34,7 +34,6 @@ export default defineEventHandler(async (): Promise<StatsResponse> => {
     `),
     query<{ channel: string, count: number }>(`
       SELECT channel, COUNT(*) AS count FROM notifications
-      WHERE posted_at IS NOT NULL
       GROUP BY channel
     `),
     query<{ version: string, count: number }>(`

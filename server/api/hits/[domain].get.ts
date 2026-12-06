@@ -13,7 +13,7 @@ export default defineEventHandler(async (event): Promise<HitDetailResponse> => {
   const [seen, notifications, rankRow] = await Promise.all([
     one<DomainRow>(`SELECT * FROM domains WHERE domain = $1`, [domain]),
     query<NotificationRow>(
-      `SELECT * FROM notifications WHERE domain = $1 AND posted_at IS NOT NULL ORDER BY posted_at`,
+      `SELECT * FROM notifications WHERE domain = $1 ORDER BY posted_at`,
       [domain],
     ),
     one<{ rank: number }>(
@@ -51,6 +51,6 @@ export default defineEventHandler(async (event): Promise<HitDetailResponse> => {
     firstSeenAt: seen?.first_seen_at ?? null,
     lastSeenAt: seen?.last_seen_at ?? null,
     seenCount: seen?.seen_count ?? null,
-    notifications: notifications.map(n => ({ channel: n.channel, postedAt: n.posted_at! })),
+    notifications: notifications.map(n => ({ channel: n.channel, postedAt: n.posted_at })),
   }
 })

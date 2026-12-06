@@ -18,7 +18,7 @@ export default defineOperation({
       count('SELECT COUNT(*) AS c FROM scans'),
       count('SELECT COUNT(*) AS c FROM scans WHERE is_nuxt = 1'),
       count('SELECT COUNT(*) AS c FROM scans WHERE error IS NOT NULL'),
-      count('SELECT COUNT(*) AS c FROM notifications WHERE posted_at IS NOT NULL'),
+      count('SELECT COUNT(*) AS c FROM notifications'),
       count('SELECT COUNT(*) AS c FROM domains d WHERE NOT EXISTS (SELECT 1 FROM scans s WHERE s.domain = d.domain)'),
       count('SELECT COUNT(*) AS c FROM scans WHERE scanned_at < $1', [Date.now() - config.rescanAfterMs]),
       db.query<{ version: string, count: number }>(`
