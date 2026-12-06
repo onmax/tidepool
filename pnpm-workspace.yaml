@@ -13,18 +13,18 @@ minimumReleaseAgeExclude:
 blockExoticSubdeps: false
 # Every vite-hub package comes from one pkg.pr.new build of the combined branch. See PINS.md.
 overrides:
-  'vite-hub': https://pkg.pr.new/vite-hub/vitehub/vite-hub@eea466b
-  '@vite-hub/blob': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/blob@eea466b
-  '@vite-hub/browser': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/browser@eea466b
-  '@vite-hub/bundle': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/bundle@eea466b
-  '@vite-hub/cli': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/cli@eea466b
-  '@vite-hub/daemon': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/daemon@eea466b
-  '@vite-hub/database': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/database@eea466b
-  '@vite-hub/env': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/env@eea466b
-  '@vite-hub/forms': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/forms@eea466b
-  '@vite-hub/queue': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/queue@eea466b
-  '@vite-hub/rate-limit': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/rate-limit@eea466b
-  '@vite-hub/runtime': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/runtime@eea466b
-  '@vite-hub/schedule': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/schedule@eea466b
-  '@vite-hub/source': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/source@eea466b
-  '@vite-hub/web-container': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/web-container@eea466b
+  'vite-hub': https://pkg.pr.new/vite-hub/vitehub/vite-hub@c8e8865
+  '@vite-hub/blob': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/blob@c8e8865
+  '@vite-hub/browser': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/browser@c8e8865
+  '@vite-hub/bundle': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/bundle@c8e8865
+  '@vite-hub/cli': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/cli@c8e8865
+  '@vite-hub/daemon': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/daemon@c8e8865
+  '@vite-hub/database': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/database@c8e8865
+  '@vite-hub/env': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/env@c8e8865
+  '@vite-hub/forms': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/forms@c8e8865
+  '@vite-hub/queue': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/queue@c8e8865
+  '@vite-hub/rate-limit': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/rate-limit@c8e8865
+  '@vite-hub/runtime': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/runtime@c8e8865
+  '@vite-hub/schedule': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/schedule@c8e8865
+  '@vite-hub/source': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/source@c8e8865
+  '@vite-hub/web-container': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/web-container@c8e8865

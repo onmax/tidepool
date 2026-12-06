@@ -2,7 +2,7 @@
 
 The app installs every `vite-hub` and `@vite-hub/*` package from one pkg.pr.new build of the ViteHub branch `preview/combined`. `package.json` pins the direct dependencies, and the `overrides` in `pnpm-workspace.yaml` pin the packages that ViteHub installs for itself.
 
-- Combined commit: `eea466b02e8d56a22a59561f74eb8024ee1e3f2b` (`@eea466b`)
+- Combined commit: `c8e8865676de56a22a59561f74eb8024ee1e3f2b` (`@c8e8865`)
 - Base: `origin/main` at `0c970f613d4f`
 
 | PR | Branch | Head |
@@ -25,7 +25,7 @@ The app installs every `vite-hub` and `@vite-hub/*` package from one pkg.pr.new 
 | vite-hub/vitehub#6391 | `fix/blob-vercel-access-mismatch` | `a5bd373` |
 | vite-hub/vitehub#6409 | `feat/daemon-instances` | `bd619da` |
 
-The last commit, `eea466b`, adds the `preview publish` workflow. It changes no package.
+The last commit, `c8e8865`, adds the `preview publish` workflow. It changes no package.
 
 ## Refresh
 
