@@ -12,7 +12,9 @@ export function idempotencyKey<T extends Topic>(topic: T, message: Messages[T], 
   const target = 'via' in message && message.via?.length
     ? [...message.via, message.domain].join('>')
     : message.domain
-  const subject = 'postUri' in message
+  const subject = 'messageId' in message
+    ? `${message.messageId}:${message.domain}`
+    : 'postUri' in message
     ? `${message.postUri}:${message.domain}`
     : 'reason' in message ? `${message.reason}:${target}` : target
   return `${topic}:${subject}:${new Date(now).toISOString().slice(0, 10)}`

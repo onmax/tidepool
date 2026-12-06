@@ -1,6 +1,7 @@
 import { log } from '../log.ts'
 import { shouldSkipDomain } from '../domains.ts'
 import { hasReplied, recordReplyRequest } from '../store.ts'
+import { handleDiscordReply } from './discord.ts'
 import { idempotencyKey } from './keys.ts'
 import { tryImmediateReply } from './replies.ts'
 import type { Messages, PipelineDeps } from './types.ts'
@@ -10,6 +11,7 @@ import type { Messages, PipelineDeps } from './types.ts'
  * records the request and publishes detection, and the post-scan flush sends the reply.
  */
 export async function handleReply(message: Messages['reply'], deps: PipelineDeps): Promise<void> {
+  if (message.via === 'discord') return handleDiscordReply(message, deps)
   const { domain } = message
   const now = deps.now?.() ?? Date.now()
   if (await hasReplied(message.postUri, domain)) return

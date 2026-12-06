@@ -34,6 +34,10 @@ export const config = {
   /** Public base URL of the served Blob store, e.g. `https://example.com/_vitehub/blob`. Only
    *  the Bluesky post uses it, to link the stored images. */
   blobPublicUrl: process.env.BLOB_PUBLIC_URL || '',
+  discord: {
+    /** The only server the bot answers in. A mention from any other server is ignored. */
+    guildId: process.env.DISCORD_TEST_GUILD_ID || '',
+  },
   bluesky: {
     service: process.env.BLUESKY_SERVICE || 'https://bsky.social',
     identifier: process.env.BLUESKY_IDENTIFIER || '',

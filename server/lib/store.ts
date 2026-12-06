@@ -613,6 +613,7 @@ export interface ReplyRequestRow {
   requested_at: number
   replied_at: number | null
   claimed_at: number | null
+  channel: string
 }
 
 /**
@@ -621,6 +622,7 @@ export interface ReplyRequestRow {
  * Jetstream event after a restart can't queue a second reply.
  */
 export async function recordReplyRequest(input: {
+  channel?: 'bluesky' | 'discord'
   postUri: string
   postCid: string
   rootUri: string
@@ -629,8 +631,8 @@ export async function recordReplyRequest(input: {
   domain: string
 }): Promise<void> {
   await getDb().query(`
-    INSERT INTO reply_requests (post_uri, post_cid, root_uri, root_cid, author_did, domain, requested_at)
-    VALUES ($1, $2, $3, $4, $5, $6, $7)
+    INSERT INTO reply_requests (post_uri, post_cid, root_uri, root_cid, author_did, domain, requested_at, channel)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     ON CONFLICT (post_uri, domain) DO NOTHING
   `, [
     input.postUri,
@@ -640,6 +642,7 @@ export async function recordReplyRequest(input: {
     input.authorDid,
     input.domain,
     Date.now(),
+    input.channel ?? 'bluesky',
   ])
 }
 

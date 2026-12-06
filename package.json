@@ -18,8 +18,11 @@
   "dependencies": {
     "@atproto/api": "^0.32.0",
     "@nuxt/image": "^2.2.0",
+    "@vite-hub/agent": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/agent@c8e8865",
     "@vite-hub/blob": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/blob@c8e8865",
     "@vite-hub/browser": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/browser@c8e8865",
+    "@vite-hub/channels": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/channels@c8e8865",
+    "@vite-hub/connections": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/connections@c8e8865",
     "@vite-hub/daemon": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/daemon@c8e8865",
     "@vite-hub/database": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/database@c8e8865",
     "@vite-hub/forms": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/forms@c8e8865",

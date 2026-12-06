@@ -13,6 +13,7 @@ import {
   type ScanRow,
 } from '../store.ts'
 import { recordCompletion } from './completion.ts'
+import { sendDiscordReply } from './discord.ts'
 
 // Replies go to Bluesky, so the module loads only when external posting is on.
 async function blueskyReply(): Promise<typeof import('../notify/bluesky-reply.ts') | null> {
@@ -28,7 +29,6 @@ async function blueskyReply(): Promise<typeof import('../notify/bluesky-reply.ts
  */
 export async function flushPendingReplies(domain: string, via: readonly string[] = []): Promise<void> {
   const bluesky = await blueskyReply()
-  if (!bluesky) return
   let scan: ScanRow | null | undefined
   for (const requested of [domain, ...via]) {
     const pending = await pendingRepliesForDomain(requested)
@@ -36,6 +36,11 @@ export async function flushPendingReplies(domain: string, via: readonly string[]
     if (scan === undefined) scan = await getScan(domain) ?? null
     for (const row of pending) {
       try {
+        if (row.channel === 'discord') {
+          await sendDiscordReply({ messageId: row.post_uri, thread: row.post_cid }, requested, domain, scan)
+          continue
+        }
+        if (!bluesky) continue
         if (!(await claimReply(row.post_uri, requested))) continue
         await sendClaimedReply(bluesky, { postUri: row.post_uri, postCid: row.post_cid, rootUri: row.root_uri, rootCid: row.root_cid }, requested, domain, scan)
       }
@@ -46,7 +51,7 @@ export async function flushPendingReplies(domain: string, via: readonly string[]
   }
 }
 
-async function freshDestination(domain: string, now: number): Promise<{ domain: string, scan: ScanRow } | null> {
+export async function freshDestination(domain: string, now: number): Promise<{ domain: string, scan: ScanRow } | null> {
   const seen = new Set<string>()
   let current = domain
   for (;;) {

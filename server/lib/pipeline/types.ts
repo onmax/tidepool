@@ -5,7 +5,9 @@ export interface Messages {
   detect: { domain: string, reason: 'firehose' | 'submit' | 'reply' | 'redirect' | 'rescan', via?: string[] }
   capture: { domain: string, finalUrl: string, candidateOgImage: string | null, via?: string[] }
   notify: { domain: string }
-  reply: { postUri: string, postCid: string, rootUri: string, rootCid: string, authorDid: string, domain: string }
+  reply:
+    | { via: 'discord', messageId: string, thread: string, authorId: string, domain: string }
+    | { via?: 'bluesky', postUri: string, postCid: string, rootUri: string, rootCid: string, authorDid: string, domain: string }
 }
 
 export interface PublishOptions {
