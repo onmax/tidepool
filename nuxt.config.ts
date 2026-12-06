@@ -1,3 +1,5 @@
+import { env } from 'vite-hub/env'
+
 // The host comes from DEPLOY_HOST (node, cloudflare or vercel), then VITEHUB_HOST, which the
 // Vercel Daemon image build sets. Node is the default.
 const host = (process.env.DEPLOY_HOST ?? process.env.VITEHUB_HOST ?? 'node') as 'node' | 'cloudflare' | 'vercel'
@@ -19,6 +21,13 @@ export default defineNuxtConfig({
     // VITEHUB_CONSOLE_KEY_<NAME> on the host.
     console: true,
     schedule: true,
+    // The tables come from the hand-written SQL in server/databases/default/migrations, so the app has no Definition file.
+    database: {
+      dialect: 'postgresql',
+      driver: 'node-postgres',
+      connection: { url: env({ secret: true, source: env.source('DATABASE_URL') }) },
+      cloudflare: { hyperdriveId: env({ source: env.source('HYPERDRIVE_ID') }) },
+    },
     rateLimit: true,
     blob: { serve: { access: 'public' } },
     // Local Chromium on node, Browser Run on Cloudflare, BROWSER_CDP_URL on Vercel.
