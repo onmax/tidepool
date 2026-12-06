@@ -1,7 +1,10 @@
 import { timingSafeEqual } from 'node:crypto'
 
-/** Paths that need no token: the submit form, the read APIs, assets, and ViteHub's own routes. */
-const PUBLIC = /^\/(api\/(submit|stats|recent|hits)(\/|$)|_nuxt\/|_vitehub\/)/
+/**
+ * Paths that need no token: the submit form, the read APIs, assets, and ViteHub's own routes.
+ * ViteHub checks its own callers: `/api/vitehub/` holds the Vercel Queue and Cron callbacks.
+ */
+const PUBLIC = /^\/(api\/(submit|stats|recent|hits|vitehub)(\/|$)|_nuxt\/|_vitehub\/)/
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC.test(pathname)
