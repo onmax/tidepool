@@ -123,11 +123,3 @@ export interface RecentResponse {
   filter: string
   rows: RecentRow[]
 }
-
-export interface SubmitResult {
-  ok: true
-  domain?: string
-  status?: 'queued' | 'recently-scanned'
-  isNuxt?: boolean
-  scannedAt?: number
-}

@@ -1,42 +1,14 @@
 <script setup lang="ts">
-import type { SubmitResult } from '#shared/api'
+import { formRoute, useFormAction } from 'vite-hub/forms/vue'
+import type submit from '../../server/forms/submit'
 
-const url = ref('')
-const submitting = ref(false)
-const result = ref<SubmitResult | null>(null)
-const errorMessage = ref<string | null>(null)
+const { submit: send, data, errors, error, pending, clear } = useFormAction<typeof submit>('submit')
+const errorMessage = computed(() => errors.value.url ?? error.value?.message)
 
-async function onSubmit(): Promise<void> {
-  // Accept a bare domain (`example.com`) as well as a full URL.
-  const trimmed = url.value.trim()
-  const normalized = trimmed && !/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? `https://${trimmed}` : trimmed
-  if (!normalized) {
-    errorMessage.value = 'enter a domain or url first'
-    return
-  }
-  submitting.value = true
-  result.value = null
-  errorMessage.value = null
-  try {
-    result.value = await $fetch('/api/submit', {
-      method: 'POST',
-      body: { url: normalized },
-    })
-    url.value = ''
-  }
-  catch (err) {
-    const e = err as { data?: { message?: string }, statusMessage?: string, message?: string }
-    errorMessage.value = e.data?.message || e.statusMessage || e.message || 'submission failed'
-  }
-  finally {
-    submitting.value = false
-  }
-}
-
-const STATUS_COPY: Record<NonNullable<SubmitResult['status']>, string> = {
+const STATUS_COPY = {
   'queued': 'queued for scanning. Check back in a minute or two.',
   'recently-scanned': 'already scanned recently.',
-}
+} as const
 </script>
 
 <template>
@@ -47,30 +19,31 @@ const STATUS_COPY: Record<NonNullable<SubmitResult['status']>, string> = {
       {{ errorMessage }}
     </p>
 
-    <div v-if="result && result.domain && result.status" class="status status-ok" role="status">
-      <strong>{{ result.domain }}</strong>
-      {{ STATUS_COPY[result.status] }}
-      <NuxtLink v-if="result.status === 'recently-scanned'" :to="{ name: 'hits-detail', params: { domain: result.domain } }">
+    <div v-if="data" class="status status-ok" role="status">
+      <strong>{{ data.domain }}</strong>
+      {{ STATUS_COPY[data.status] }}
+      <NuxtLink v-if="data.status === 'recently-scanned'" :to="{ name: 'hits-detail', params: { domain: data.domain } }">
         see what we know
       </NuxtLink>
     </div>
 
-    <form class="submit-form" @submit.prevent="onSubmit">
+    <form class="submit-form" method="post" :action="formRoute('submit')" @submit="send">
       <label for="submit-url" class="sr-only">Domain or URL to scan</label>
       <input
         id="submit-url"
-        v-model="url"
+        name="url"
         type="text"
         inputmode="url"
         placeholder="example.com"
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
-        :disabled="submitting"
+        :disabled="pending"
         required
+        @input="clear('url')"
       >
-      <button type="submit" :disabled="submitting">
-        {{ submitting ? 'submitting…' : 'submit' }}
+      <button type="submit" :disabled="pending">
+        {{ pending ? 'submitting…' : 'submit' }}
       </button>
     </form>
 

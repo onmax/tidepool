@@ -16,7 +16,7 @@ pnpm dev
 Submit a site:
 
 ```bash
-curl -X POST localhost:3000/api/submit -H 'content-type: application/json' -d '{"url":"vitehub.dev"}'
+curl -X POST localhost:3000/_vitehub/forms/submit -H 'content-type: application/json' -d '{"url":"vitehub.dev"}'
 curl localhost:3000/api/hits
 ```
 
@@ -24,6 +24,7 @@ curl localhost:3000/api/hits
 
 | Path | What it holds |
 | --- | --- |
+| `server/forms/submit.ts` | The submit form. It validates the URL, rate limits by address, stores nothing, and queues the scan. The page gets `{ domain, status, scannedAt }`. |
 | `server/queues/` | `detect`, `capture`, `notify`, `reply`. Each is a thin `defineQueue` over a handler in `server/lib/pipeline/`. |
 | `server/schedules/` | `tranco`, `nuxt-versions`, `outbox`. |
 | `server/databases/default.ts` | The Postgres Database. Its SQL migrations are in `server/databases/default/migrations/`. |
@@ -39,7 +40,7 @@ curl localhost:3000/api/hits
 - `ALLOW_EXTERNAL_POSTING` stays unset. Bluesky and Discord load only when it is `1`, and they refuse the source project's handle.
 - `MAX_DETECTS_PER_HOUR` (60) and `MAX_VISION_PER_DAY` (50) cap the volume.
 - `FIREHOSE_ENABLED=0` stops the firehose.
-- Every route except `/api/submit` and the read APIs needs `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie.
+- Every route except the submit form (`/_vitehub/forms/submit`) and the read APIs needs `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie.
 - Every response sends `X-Robots-Tag: noindex`.
 
 ## Tests

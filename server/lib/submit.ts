@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import { config } from './config.ts'
 import { canonicalDomain, normaliseUrl, shouldSkipDomain } from './domains.ts'
 import { idempotencyKey, type Messages, type Publisher } from './pipeline/index.ts'
@@ -14,65 +15,50 @@ export interface SubmitDeps {
   now?: () => number
 }
 
-export interface SubmitOk {
-  ok: true
+export interface SubmitResult {
   domain: string
   status: 'queued' | 'recently-scanned'
-  isNuxt?: boolean
-  scannedAt?: number
+  /** When the domain was last scanned, for `recently-scanned`. */
+  scannedAt: number | null
 }
 
-export interface SubmitErr {
-  ok: false
-  error: string
-}
-
-export type SubmitResponse = SubmitOk | SubmitErr
-
-export interface SubmitDecision {
-  status: number
-  body: SubmitResponse
-}
+/** A URL or a bare hostname. The output `url` is the canonical domain to scan. */
+export const SubmitSchema = v.object({
+  url: v.pipe(
+    v.string(),
+    v.trim(),
+    v.nonEmpty('enter a domain or url first'),
+    v.maxLength(512, 'url too long'),
+    v.rawTransform(({ dataset, addIssue, NEVER }) => {
+      const normalised = normaliseUrl(dataset.value)
+      if (!normalised) {
+        addIssue({ message: 'invalid url' })
+        return NEVER
+      }
+      const domain = canonicalDomain(normalised.hostname)
+      if (shouldSkipDomain(domain) || shouldSkipDomain(normalised.registrable)) {
+        addIssue({ message: 'domain is on the global skip list' })
+        return NEVER
+      }
+      return domain
+    }),
+  ),
+})
 
 /**
- * Pure decision function for the dashboard's `/api/submit` route: validates a URL,
- * records the sighting, and publishes detection unless the stored scan is recent enough.
- * Separated from the HTTP handler so it can be exercised without a server or a queue.
+ * Records the sighting of a submitted domain and publishes detection unless the stored
+ * scan is recent enough.
  */
-export async function decideSubmit(input: unknown, deps: SubmitDeps): Promise<SubmitDecision> {
-  if (typeof input !== 'string' || input.length === 0) {
-    return { status: 400, body: { ok: false, error: 'missing url' } }
-  }
-  if (input.length > 512) {
-    return { status: 400, body: { ok: false, error: 'url too long' } }
-  }
-  const normalised = normaliseUrl(input)
-  if (!normalised) {
-    return { status: 400, body: { ok: false, error: 'invalid url' } }
-  }
-  const domain = canonicalDomain(normalised.hostname)
-  if (shouldSkipDomain(domain) || shouldSkipDomain(normalised.registrable)) {
-    return { status: 400, body: { ok: false, error: 'domain is on the global skip list' } }
-  }
-
+export async function queueSubmit(domain: string, deps: SubmitDeps): Promise<SubmitResult> {
   await deps.recordDomainSeen(domain)
 
   const existing = await deps.getScan(domain)
   const now = deps.now?.() ?? Date.now()
   if (existing && now - existing.scanned_at < config.rescanAfterMs) {
-    return {
-      status: 200,
-      body: {
-        ok: true,
-        domain,
-        status: 'recently-scanned',
-        isNuxt: existing.is_nuxt === 1,
-        scannedAt: existing.scanned_at,
-      },
-    }
+    return { domain, status: 'recently-scanned', scannedAt: existing.scanned_at }
   }
 
   const detect: Messages['detect'] = { domain, reason: 'submit' }
   await deps.publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect, now) })
-  return { status: 200, body: { ok: true, domain, status: 'queued' } }
+  return { domain, status: 'queued', scannedAt: null }
 }

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { decideSubmit, type SubmitDeps } from './submit.ts'
+import * as v from 'valibot'
+import { queueSubmit, SubmitSchema, type SubmitDeps } from './submit.ts'
 import type { Messages, Publisher } from './pipeline/index.ts'
 import type { ScanRow } from './store.ts'
 
@@ -51,55 +52,36 @@ const EMPTY_SCAN: Omit<ScanRow, 'domain' | 'scanned_at' | 'is_nuxt' | 'confidenc
   vision_model: null,
 }
 
-test('rejects missing url', async () => {
-  const { deps, published, seen } = makeDeps()
-  const r = await decideSubmit(undefined, deps)
-  assert.equal(r.status, 400)
-  assert.deepEqual(r.body, { ok: false, error: 'missing url' })
-  assert.deepEqual(published, [])
-  assert.deepEqual(seen, [])
+function check(url: unknown): { domain?: string, error?: string } {
+  const result = v.safeParse(SubmitSchema, { url })
+  return result.success ? { domain: result.output.url } : { error: result.issues[0].message }
+}
+
+test('rejects a missing, non-string or oversized url', () => {
+  assert.deepEqual(check(''), { error: 'enter a domain or url first' })
+  assert.deepEqual(check('   '), { error: 'enter a domain or url first' })
+  assert.ok(check(42).error)
+  assert.match(check('a'.repeat(600)).error!, /too long/)
 })
 
-test('rejects non-string url', async () => {
-  const { deps } = makeDeps()
-  const r = await decideSubmit(42, deps)
-  assert.equal(r.status, 400)
+test('rejects invalid urls and non-http(s) schemes', () => {
+  assert.deepEqual(check('not a url at all'), { error: 'invalid url' })
+  assert.deepEqual(check('mailto:hi@example.com'), { error: 'invalid url' })
 })
 
-test('rejects oversized url', async () => {
-  const { deps } = makeDeps()
-  const r = await decideSubmit('a'.repeat(600), deps)
-  assert.equal(r.status, 400)
-  assert.match((r.body as { error: string }).error, /too long/)
+test('rejects domains on the global skip list', () => {
+  assert.deepEqual(check('https://github.com/someone'), { error: 'domain is on the global skip list' })
 })
 
-test('rejects invalid url', async () => {
-  const { deps, published } = makeDeps()
-  const r = await decideSubmit('not a url at all', deps)
-  assert.equal(r.status, 400)
-  assert.match((r.body as { error: string }).error, /invalid/)
-  assert.deepEqual(published, [])
-})
-
-test('rejects non-http(s) schemes', async () => {
-  const { deps } = makeDeps()
-  const r = await decideSubmit('mailto:hi@example.com', deps)
-  assert.equal(r.status, 400)
-})
-
-test('rejects domains on the global skip list', async () => {
-  const { deps, published } = makeDeps()
-  const r = await decideSubmit('https://github.com/danielroe', deps)
-  assert.equal(r.status, 400)
-  assert.match((r.body as { error: string }).error, /skip list/)
-  assert.deepEqual(published, [])
+test('accepts bare hostnames and canonicalises www.', () => {
+  assert.deepEqual(check('nuxt.com'), { domain: 'nuxt.com' })
+  assert.deepEqual(check(' https://www.vuejs.org/guide '), { domain: 'vuejs.org' })
 })
 
 test('publishes detection for a fresh domain and returns queued', async () => {
   const { deps, published, seen } = makeDeps()
-  const r = await decideSubmit('https://nuxt.com', deps)
-  assert.equal(r.status, 200)
-  assert.deepEqual(r.body, { ok: true, domain: 'nuxt.com', status: 'queued' })
+  const r = await queueSubmit('nuxt.com', deps)
+  assert.deepEqual(r, { domain: 'nuxt.com', status: 'queued', scannedAt: null })
   assert.deepEqual(seen, ['nuxt.com'])
   assert.equal(published.length, 1)
   assert.equal(published[0]!.topic, 'detect')
@@ -107,26 +89,12 @@ test('publishes detection for a fresh domain and returns queued', async () => {
   assert.match(published[0]!.key!, /^detect:submit:nuxt\.com:\d{4}-\d{2}-\d{2}$/)
 })
 
-test('accepts bare hostnames (auto-prefixes https://)', async () => {
-  const { deps, published } = makeDeps()
-  const r = await decideSubmit('nuxt.com', deps)
-  assert.equal(r.status, 200)
-  assert.equal((published[0]!.message).domain, 'nuxt.com')
-})
-
-test('canonicalises www. before publishing', async () => {
-  const { deps, published } = makeDeps()
-  const r = await decideSubmit('https://www.vuejs.org', deps)
-  assert.equal(r.status, 200)
-  assert.equal((r.body as { domain: string }).domain, 'vuejs.org')
-  assert.equal(published[0]!.message.domain, 'vuejs.org')
-})
-
 test('returns recently-scanned for domains scanned within RESCAN_AFTER_MS', async () => {
+  const scannedAt = Date.now()
   const scan: ScanRow = {
     ...EMPTY_SCAN,
     domain: 'roe.dev',
-    scanned_at: Date.now(),
+    scanned_at: scannedAt,
     is_nuxt: 1,
     nuxt_version: '3.99.0',
     confidence: 100,
@@ -134,10 +102,8 @@ test('returns recently-scanned for domains scanned within RESCAN_AFTER_MS', asyn
     final_url: 'https://roe.dev',
   }
   const { deps, published } = makeDeps({ getScan: async d => d === 'roe.dev' ? scan : undefined })
-  const r = await decideSubmit('https://roe.dev', deps)
-  assert.equal(r.status, 200)
-  assert.equal((r.body as { status: string }).status, 'recently-scanned')
-  assert.equal((r.body as { isNuxt: boolean }).isNuxt, true)
+  const r = await queueSubmit('roe.dev', deps)
+  assert.deepEqual(r, { domain: 'roe.dev', status: 'recently-scanned', scannedAt })
   assert.deepEqual(published, [])
 })
 
@@ -151,9 +117,8 @@ test('treats an old scan as not-recent and re-publishes detection', async () => 
     signals: '[]',
   }
   const { deps, published } = makeDeps({ getScan: async () => ancient })
-  const r = await decideSubmit('https://example.com', deps)
-  assert.equal(r.status, 200)
-  assert.equal((r.body as { status: string }).status, 'queued')
+  const r = await queueSubmit('example.com', deps)
+  assert.equal(r.status, 'queued')
   assert.deepEqual(published[0]!.message, { domain: 'example.com', reason: 'submit' })
 })
 
@@ -168,7 +133,7 @@ test('measures scan freshness from after the scan lookup', async () => {
       return { ...EMPTY_SCAN, domain, scanned_at: start - config.rescanAfterMs + 1_000, is_nuxt: 1, confidence: 10, signals: '[]' }
     },
   })
-  const r = await decideSubmit('https://nuxt.com', deps)
-  assert.equal(r.body.ok && r.body.status, 'queued')
+  const r = await queueSubmit('nuxt.com', deps)
+  assert.equal(r.status, 'queued')
   assert.equal(published.length, 1)
 })
