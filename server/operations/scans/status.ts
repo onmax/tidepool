@@ -1,12 +1,10 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { db } from '../lib/db/vitehub.ts'
-import { toDomain } from './lib/domain.ts'
+import { db } from '../../lib/db/vitehub.ts'
+import { toDomain } from '../lib/domain.ts'
 
 export default defineOperation({
-  name: 'scans.status',
   description: 'Show the stored scan, sightings, notifications and Tranco rank of one domain.',
-  section: 'scans',
   kind: 'read',
   input: v.object({ domain: v.string() }),
   cli: { positional: ['domain'] },

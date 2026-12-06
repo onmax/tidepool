@@ -1,12 +1,10 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { scanDomain } from '../lib/scan/index.ts'
-import { toDomain } from './lib/domain.ts'
+import { scanDomain } from '../../lib/scan/index.ts'
+import { toDomain } from '../lib/domain.ts'
 
 export default defineOperation({
-  name: 'scans.probe',
   description: 'Scan one domain now and show the result, without storing it.',
-  section: 'scans',
   kind: 'read',
   input: v.object({ domain: v.string() }),
   cli: { positional: ['domain'] },

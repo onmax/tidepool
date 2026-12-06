@@ -1,10 +1,10 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { handleDetect, type Publisher } from '../lib/pipeline/index.ts'
-import { publish } from '../lib/publish.ts'
-import { recaptureImage } from '../lib/scan/index.ts'
-import { getScan, recordRescanImage } from '../lib/store.ts'
-import { toDomain } from './lib/domain.ts'
+import { handleDetect, type Publisher } from '../../lib/pipeline/index.ts'
+import { publish } from '../../lib/publish.ts'
+import { recaptureImage } from '../../lib/scan/index.ts'
+import { getScan, recordRescanImage } from '../../lib/store.ts'
+import { toDomain } from '../lib/domain.ts'
 
 /** Drops notification messages while detection and capture keep running. */
 const withoutNotifications: Publisher = {
@@ -12,9 +12,7 @@ const withoutNotifications: Publisher = {
 }
 
 export default defineOperation({
-  name: 'scans.rescan',
   description: 'Scan one domain again, ignoring how recent its last scan is.',
-  section: 'scans',
   kind: 'write',
   input: v.object({
     domain: v.string(),

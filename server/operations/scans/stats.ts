@@ -1,16 +1,14 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { config } from '../lib/config.ts'
-import { db } from '../lib/db/vitehub.ts'
+import { config } from '../../lib/config.ts'
+import { db } from '../../lib/db/vitehub.ts'
 
 async function count(sql: string, params: unknown[] = []): Promise<number> {
   return (await db.one<{ c: number }>(sql, params))?.c ?? 0
 }
 
 export default defineOperation({
-  name: 'scans.stats',
   description: 'Count domains, scans, Nuxt hits and errors, with versions, signals and the latest activity.',
-  section: 'scans',
   kind: 'read',
   input: v.object({}),
   cli: { default: true },
