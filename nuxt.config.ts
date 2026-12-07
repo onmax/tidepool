@@ -18,7 +18,8 @@ export default defineNuxtConfig({
     host,
     queue: true,
     channels: true,
-    connections: true,
+    // The management API (set-key, inspect, activity) in production, for the owner only.
+    connections: { management: { actor: './server/connections-auth.ts' } },
     kv: true,
     // Lets `vitehub daemon get --url` and the other operations reach a deployed app. Needs
     // VITEHUB_CONSOLE_KEY_<NAME> on the host.

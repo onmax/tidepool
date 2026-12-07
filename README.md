@@ -50,8 +50,10 @@ A Channel is a named way in and out of the app. `server/channels/` holds three.
 
 The `bluesky` Channel signs in through the Connection in `server/connections/bluesky.ts`. The Connection takes its handle from `BLUESKY_HANDLE`, so `vitehub connections set-key bluesky` refuses an app password for any other account. The key and the session tokens stay sealed with `VITEHUB_CONNECTIONS_KEY`. The Connection grants the `server` actor read access and two writes: `atproto.repo.createRecord` and `atproto.repo.uploadBlob`.
 
+The management API that `set-key`, `inspect` and `activity` call is on in production for the owner only: `server/connections-auth.ts` accepts `ACCESS_TOKEN` as a bearer or as the `access_token` cookie.
+
 ```bash
-printf %s "$APP_PASSWORD" | pnpm exec vitehub connections set-key bluesky --url <app>
+printf %s "$APP_PASSWORD" | VITEHUB_CONNECTIONS_COOKIE="access_token=$ACCESS_TOKEN" pnpm exec vitehub connections set-key bluesky --url <app>
 ```
 
 Mentions come in two ways. The firehose Daemon gives a post that mentions the account to `useChannel('bluesky').receive()`. The `mentions` Schedule calls `pull()` every five minutes, to catch what the firehose missed, and it starts from the time of the first run. Both paths give the same post URI, so Channels runs the `mention` handler once.
