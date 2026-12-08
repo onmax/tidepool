@@ -83,8 +83,8 @@ export class FirehoseBatcher {
   async #write(batch: Map<string, number>): Promise<void> {
     const cursor = this.#cursor
     const now = this.#now()
+    const domains = [...batch.keys()]
     try {
-      const domains = [...batch.keys()]
       await this.#db.query(`
         INSERT INTO domains (domain, first_seen_at, last_seen_at, seen_count)
         SELECT domain, first_seen_at, last_seen_at, seen_count
@@ -98,7 +98,19 @@ export class FirehoseBatcher {
         domains.map(() => now),
         domains.map(domain => batch.get(domain)!),
       ])
+    }
+    catch (err) {
+      log.error('[firehose] flush failed; retrying on the next tick', err)
+      for (const [domain, count] of batch) {
+        this.#counts.set(domain, (this.#counts.get(domain) ?? 0) + count)
+      }
+      return
+    }
 
+    // The counts are stored, so nothing below adds them again. A later flush writes a newer
+    // cursor, and the next sighting of a domain queues its detection again.
+    try {
+      if (cursor !== null) await setMeta(this.#db, 'jetstream_cursor', String(cursor))
       const scans = await this.#db.query<{ domain: string, scanned_at: number }>(
         'SELECT domain, scanned_at FROM scans WHERE domain = ANY($1)',
         [domains],
@@ -109,16 +121,9 @@ export class FirehoseBatcher {
         if (last !== undefined && now - last < this.#rescanAfterMs) continue
         await this.#enqueue(domain)
       }
-
-      if (cursor !== null) {
-        await setMeta(this.#db, 'jetstream_cursor', String(cursor))
-      }
     }
     catch (err) {
-      log.error('[firehose] flush failed; retrying on the next tick', err)
-      for (const [domain, count] of batch) {
-        this.#counts.set(domain, (this.#counts.get(domain) ?? 0) + count)
-      }
+      log.error('[firehose] flush failed after the counts were stored', err)
     }
   }
 }

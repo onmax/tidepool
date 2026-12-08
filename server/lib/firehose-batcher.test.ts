@@ -228,3 +228,51 @@ test('a failed flush keeps its batch for the next tick', async () => {
   )
   assert.equal(row!.seen_count, 1)
 })
+
+test('a failure after the upsert commits does not count the batch again', async () => {
+  let fail = true
+  const batcher = new FirehoseBatcher({
+    db,
+    flushMs: 60_000,
+    rescanAfterMs: 1000,
+    enqueue: () => {
+      if (fail) throw new Error('queue unavailable')
+      return true
+    },
+    now: () => NOW,
+  })
+  batcher.record('committed.example')
+  await batcher.flush()
+  fail = false
+  await batcher.flush()
+  batcher.stop()
+
+  const row = await db.one<{ seen_count: number }>('SELECT seen_count FROM domains WHERE domain = $1', ['committed.example'])
+  assert.equal(row?.seen_count, 1)
+  assert.equal(batcher.pending, 0)
+})
+
+test('a failed upsert keeps the batch for the next flush', async () => {
+  let fail = true
+  const failingDb: Db = {
+    query: async (sql, params) => {
+      if (fail && sql.includes('INSERT INTO domains')) throw new Error('database unavailable')
+      return db.query(sql, params)
+    },
+    one: (sql, params) => db.one(sql, params),
+    exec: sql => db.exec(sql),
+    transaction: fn => db.transaction(fn),
+    close: async () => {},
+  }
+  const batcher = makeBatcher(failingDb, [])
+  batcher.record('retried.example')
+  batcher.record('retried.example')
+  await batcher.flush()
+  assert.equal(batcher.pending, 1)
+  fail = false
+  await batcher.flush()
+  batcher.stop()
+
+  const row = await db.one<{ seen_count: number }>('SELECT seen_count FROM domains WHERE domain = $1', ['retried.example'])
+  assert.equal(row?.seen_count, 2)
+})
