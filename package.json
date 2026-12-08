@@ -15,7 +15,8 @@
     "dev": "nuxt dev",
     "build": "nuxt build",
     "preview": "node .output/server/index.mjs",
-    "test": "node --conditions=workerd --test 'server/lib/**/*.test.ts'",
+    "test": "node --conditions=workerd --test 'server/lib/**/*.test.ts' && pnpm test:node",
+    "test:node": "node --test 'test/node/*.test.ts'",
     "test:types": "nuxt typecheck",
     "db:migrate": "vitehub database migrate",
     "check:doctor": "vite-doctor --extends strict"

@@ -116,7 +116,10 @@ The handler records every mention that has a link. It queues a `reply` only when
 pnpm test
 ```
 
-The script runs Node with `--conditions=workerd`, so `publicFetch` uses the build that calls `globalThis.fetch`. The tests stub that function. The Node build, which also checks DNS answers, is tested in ViteHub.
+The `server/lib` tests run Node with `--conditions=workerd`, so `publicFetch` uses the build that calls `globalThis.fetch`, and the tests stub that function. Then `pnpm test:node` runs `test/node` on the Node builds:
+
+- `public-fetch.test.ts` gives a host a private DNS answer and checks that the scan stores it as blocked.
+- `capture.test.ts` runs the `capture` Browser Definition in a real Chromium against a page that it serves. `browser-hooks.ts` gives `@vite-hub/browser` the driver and registry that the build generates. The test is skipped when no Chromium is found; set `BROWSER_EXECUTABLE_PATH` to use one.
 
 ## Doctor
 
