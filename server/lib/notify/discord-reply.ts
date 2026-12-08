@@ -1,31 +1,10 @@
 import { useChannel } from 'vite-hub/channels/server'
-import { readCappedBody } from '../capped-body.ts'
-import { log } from '../log.ts'
 import type { ScanRow } from '../store.ts'
-import { choosePostImage, postImageUrl } from './image.ts'
-import { errorMessage } from '../errors.ts'
+import { readPostImage } from './image.ts'
 import { buildReplyBody } from './reply-body.ts'
 
-const IMAGE_FETCH_TIMEOUT_MS = 10_000
 /** Discord refuses attachments over 10 MB. */
 const IMAGE_MAX_BYTES = 8 * 1024 * 1024
-
-async function fetchImage(url: string): Promise<{ data: ArrayBuffer, type: string } | null> {
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS), redirect: 'follow' })
-    if (!res.ok) return null
-    const data = await readCappedBody(res, IMAGE_MAX_BYTES)
-    if (!data) {
-      log.warn(`[discord] image ${url} is over ${IMAGE_MAX_BYTES} bytes; skipping`)
-      return null
-    }
-    return { data: data.buffer, type: res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg' }
-  }
-  catch (error) {
-    log.warn(`[discord] image fetch failed for ${url}: ${errorMessage(error)}`)
-    return null
-  }
-}
 
 /**
  * Sends the scan result into the thread that asked for it. An NSFW screenshot goes as an
@@ -45,9 +24,7 @@ export async function replyOnDiscord(target: { thread: string, messageId: string
 }
 
 async function spoilerFile(scan: ScanRow, domain: string): Promise<{ data: ArrayBuffer, filename: string, mimeType: string } | null> {
-  const input = { screenshotKey: scan.screenshot_key, ogImageKey: scan.og_image_key, ogImage: scan.og_image, captureQuality: scan.capture_quality }
-  const url = postImageUrl(input, choosePostImage(input, 'screenshot'))
-  const image = url ? await fetchImage(url) : null
+  const image = await readPostImage({ screenshotKey: scan.screenshot_key, ogImageKey: scan.og_image_key, ogImage: scan.og_image, captureQuality: scan.capture_quality }, IMAGE_MAX_BYTES, domain)
   if (!image) return null
-  return { data: image.data, filename: `SPOILER_${domain}.${image.type === 'image/png' ? 'png' : 'jpg'}`, mimeType: image.type }
+  return { data: image.data.buffer, filename: `SPOILER_${domain}.${image.type === 'image/png' ? 'png' : 'jpg'}`, mimeType: image.type }
 }

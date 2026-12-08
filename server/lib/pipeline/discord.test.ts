@@ -2,7 +2,6 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 
 process.env.DISCORD_TEST_GUILD_ID = 'guild-1'
-process.env.BLOB_PUBLIC_URL = 'https://blob.test'
 
 const { createTestDb } = await import('../../../test/test-db.ts')
 const store = await import('../store.ts')
@@ -11,6 +10,7 @@ const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
 const { handleReply } = await import('./index.ts')
 const { flushPendingReplies } = await import('./replies.ts')
 const { onDiscordMention, firstScanDomain } = await import('./discord.ts')
+const { setBlobReader } = await import('../notify/image.ts')
 type Db = import('../db/client.ts').Db
 type Publisher = import('./index.ts').Publisher
 type Messages = import('./index.ts').Messages
@@ -119,14 +119,10 @@ test('without a fresh scan the request waits for the scan, then the flush replie
 
 test('an NSFW screenshot goes as a SPOILER attachment and the link is not unfurled', async () => {
   const posted = fakeDiscord()
-  const realFetch = globalThis.fetch
-  globalThis.fetch = (async () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } })) as typeof fetch
-  try {
-    const { publisher } = recordingPublisher()
-    await seedScan('adult.example', { nsfw: true })
-    await handleReply({ via: 'discord', messageId: 'm-nsfw', thread: 'discord:guild-1:chan-1', authorId: 'user-1', domain: 'adult.example' }, { publish: publisher })
-  }
-  finally { globalThis.fetch = realFetch }
+  setBlobReader(async () => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }))
+  const { publisher } = recordingPublisher()
+  await seedScan('adult.example', { nsfw: true })
+  await handleReply({ via: 'discord', messageId: 'm-nsfw', thread: 'discord:guild-1:chan-1', authorId: 'user-1', domain: 'adult.example' }, { publish: publisher })
   const message = posted[0]!.message as { markdown: string, files: Array<{ filename: string }> }
   assert.equal(message.files[0]!.filename, 'SPOILER_adult.example.jpg')
   assert.match(message.markdown, /\n<https:\/\/.+\/hits\/adult\.example>$/)

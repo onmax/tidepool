@@ -32,9 +32,6 @@ export const config = {
   get visionModel() { return text('VISION_MODEL') || 'google/gemini-3.5-flash-lite' },
   /** Public base URL of the dashboard, used in links that a reply carries. */
   get publicUrl() { return (text('PUBLIC_URL') || 'https://tidepool.example').replace(/\/$/, '') },
-  /** Public base URL of the served Blob store, e.g. `https://example.com/_vitehub/blob`. Only
-   *  the Bluesky and Discord replies use it, to link the stored images. */
-  get blobPublicUrl() { return text('BLOB_PUBLIC_URL') },
   discord: {
     /** The only server the bot answers in. A mention from any other server is ignored. */
     get guildId() { return text('DISCORD_TEST_GUILD_ID') },

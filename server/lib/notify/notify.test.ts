@@ -1,12 +1,10 @@
 import { test, beforeEach, after } from 'node:test'
 import assert from 'node:assert/strict'
 
-process.env.BLOB_PUBLIC_URL = 'https://blob.test'
-
 const { defineChannel } = await import('vite-hub/channels')
 const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
 const { replyOnBluesky } = await import('./bluesky-reply.ts')
-const { choosePostImage, postImageUrl } = await import('./image.ts')
+const { choosePostImage, setBlobReader } = await import('./image.ts')
 type ScanRow = import('../store.ts').ScanRow
 type PostImageInput = import('./image.ts').PostImageInput
 
@@ -35,11 +33,15 @@ beforeEach(() => {
       adapter: { kind: 'bluesky', send: (message: Sent['message'], options: Sent['options']) => { sent.push({ message, options }); return { id: String(sent.length) } } },
     }),
   })
+  setBlobReader(async (key) => {
+    if (missingImages.has(key)) return null
+    images.push(key)
+    return new Blob([new Uint8Array(imageBytes)], { type: 'image/jpeg' })
+  })
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-    if (missingImages.has(url)) return new Response('missing', { status: 404 })
     images.push(url)
-    return new Response(new Uint8Array(imageBytes), { status: 200, headers: { 'content-type': 'image/jpeg' } })
+    return new Response(new Uint8Array(imageBytes), { status: 200, headers: { 'content-type': 'image/png' } })
   }) as typeof fetch
 })
 
@@ -49,9 +51,7 @@ after(() => {
 })
 
 const SCREENSHOT_KEY = 'shots/example.com.jpg'
-const SCREENSHOT_URL = 'https://blob.test/shots/example.com.jpg'
 const OG_KEY = 'og/example.com.png'
-const OG_URL = 'https://blob.test/og/example.com.png'
 const OG_UPSTREAM = 'https://example.com/og.png'
 
 const BASE_ROW: ScanRow = {
@@ -100,37 +100,36 @@ const imageInput = (overrides: Partial<PostImageInput> = {}): PostImageInput => 
   ...overrides,
 })
 
-test('choosePostImage prefers the screenshot a channel wants', () => {
-  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY }), 'screenshot'), 'screenshot')
-  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY }), 'og-image'), 'screenshot')
-  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImageKey: OG_KEY }), 'og-image'), 'og-image')
-  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImageKey: OG_KEY }), 'screenshot'), 'screenshot')
+test('choosePostImage prefers the screenshot', () => {
+  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY })), 'screenshot')
+  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImageKey: OG_KEY })), 'screenshot')
+  assert.equal(choosePostImage(imageInput({ ogImage: OG_UPSTREAM })), 'og-image')
+  assert.equal(choosePostImage(imageInput()), 'none')
 })
 
 test('choosePostImage drops a screenshot whose capture was not ok', () => {
   for (const captureQuality of ['cookie-wall', 'bot-challenge', 'error-page', 'blank', 'parked', 'login-wall', 'overlay']) {
-    assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, captureQuality }), 'screenshot'), 'none')
+    assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, captureQuality })), 'none')
     assert.equal(
-      choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImageKey: OG_KEY, captureQuality }), 'screenshot'),
+      choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImageKey: OG_KEY, captureQuality })),
       'og-image',
     )
-    assert.equal(
-      choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImage: OG_UPSTREAM, captureQuality }), 'og-image'),
-      'og-image',
-    )
+    assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImage: OG_UPSTREAM, captureQuality })), 'og-image')
   }
 })
 
 test('choosePostImage treats an unclassified capture as usable', () => {
-  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, captureQuality: null }), 'screenshot'), 'screenshot')
-  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, captureQuality: 'ok' }), 'screenshot'), 'screenshot')
+  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, captureQuality: null })), 'screenshot')
+  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, captureQuality: 'ok' })), 'screenshot')
 })
 
-test('postImageUrl falls back to the upstream og:image', () => {
-  assert.equal(postImageUrl(imageInput({ screenshotKey: SCREENSHOT_KEY }), 'screenshot'), SCREENSHOT_URL)
-  assert.equal(postImageUrl(imageInput({ ogImageKey: OG_KEY, ogImage: OG_UPSTREAM }), 'og-image'), OG_URL)
-  assert.equal(postImageUrl(imageInput({ ogImage: OG_UPSTREAM }), 'og-image'), OG_UPSTREAM)
-  assert.equal(postImageUrl(imageInput(), 'none'), null)
+test('a reply falls back to the upstream og:image when the Blob copy is missing', async () => {
+  missingImages.add(OG_KEY)
+
+  await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ capture_quality: 'blank', og_image_key: OG_KEY, og_image: OG_UPSTREAM }))
+
+  assert.deepEqual(images, [OG_UPSTREAM])
+  assert.equal(sent[0]!.message.card.thumb?.type, 'image/png')
 })
 
 test('a reply is one threaded card with an idempotency key per mention and domain', async () => {
@@ -141,7 +140,7 @@ test('a reply is one threaded card with an idempotency key per mention and domai
   assert.equal(sent[0]!.message.reply.parent.uri, TARGET.postUri)
   assert.equal(sent[0]!.message.reply.root.uri, TARGET.rootUri)
   assert.equal(sent[0]!.options.idempotencyKey, `reply:${TARGET.postUri}:example.com`)
-  assert.deepEqual(images, [SCREENSHOT_URL])
+  assert.deepEqual(images, [SCREENSHOT_KEY])
   assert.ok(sent[0]!.message.card.thumb)
 })
 
@@ -160,7 +159,7 @@ test('a reply falls back to the og:image and keeps its label', async () => {
     og_image_key: OG_KEY,
   }))
 
-  assert.deepEqual(images, [OG_URL])
+  assert.deepEqual(images, [OG_KEY])
   assert.deepEqual(sent[0]!.message.labels, ['porn'])
   assert.ok(sent[0]!.message.card.thumb)
 })
@@ -176,11 +175,11 @@ test('a suggestive reply gets the sexual self-label and a safe one gets none', a
 test('a reply never uploads an unusable screenshot', async () => {
   await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ capture_quality: 'bot-challenge', og_image_key: OG_KEY }))
 
-  assert.deepEqual(images, [OG_URL])
+  assert.deepEqual(images, [OG_KEY])
 })
 
 test('a reply keeps the self-label when its thumb cannot be fetched', async () => {
-  missingImages.add(SCREENSHOT_URL)
+  missingImages.add(SCREENSHOT_KEY)
 
   await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ nsfw_label: 'nsfw' }))
 
@@ -193,7 +192,7 @@ test('a thumb over 1 MB is skipped for the next source', async () => {
 
   await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ og_image_key: OG_KEY }))
 
-  assert.deepEqual(images, [SCREENSHOT_URL, OG_URL])
+  assert.deepEqual(images, [SCREENSHOT_KEY, OG_KEY])
   assert.equal(sent[0]!.message.card.thumb, undefined)
 })
 
