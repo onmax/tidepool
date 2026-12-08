@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { config } from './config.ts'
 import type { Db } from './db/client.ts'
 import { db as vitehubDb } from './db/vitehub.ts'
-import type { VisionResult } from './scan/screenshot.ts'
+import type { VisionResult } from './vision/vision.ts'
 
 let db: Db = vitehubDb
 const currentTransaction = new AsyncLocalStorage<Db>()

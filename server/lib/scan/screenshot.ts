@@ -1,21 +1,10 @@
+import { blob } from 'vite-hub/blob'
+import { useBrowser } from 'vite-hub/browser'
 import { config } from '../config.ts'
 import { log } from '../log.ts'
 import { claimBudget, releaseBudget } from '../store.ts'
+import { analyseImageDetailed, type VisionResult } from '../vision/vision.ts'
 import { isEgressBlocked } from './egress.ts'
-import type { SiteCategory } from '#shared/utils/categories'
-
-export type CaptureQuality = 'ok' | 'cookie-wall' | 'bot-challenge' | 'error-page' | 'blank' | 'parked' | 'login-wall' | 'overlay'
-
-/** Structured reading of the captured screenshot, produced by the vision model. */
-export interface VisionResult {
-  /** AI Gateway model id that produced this result, e.g. 'google/gemini-3.5-flash-lite'. */
-  model: string
-  safety: 'safe' | 'suggestive' | 'nsfw'
-  capture: CaptureQuality
-  category: SiteCategory
-  /** Plain-text description suitable for image alt text. Max 300 characters. */
-  altText: string
-}
 
 export interface ScreenshotResult {
   /** The Blob key of the JPEG. Null when the capture or the upload failed. */
@@ -38,12 +27,6 @@ export type Screenshotter = (url: string, domain: string) => Promise<ScreenshotR
  * no moderation read is never stored, so it can never be served.
  */
 async function browserScreenshot(url: string, domain: string): Promise<ScreenshotResult> {
-  // Imported here so the pipeline stays importable outside the app, in tests.
-  const [{ useBrowser }, { blob }, { analyseImageDetailed }] = await Promise.all([
-    import('vite-hub/browser'),
-    import('vite-hub/blob'),
-    import('../vision/vision.ts'),
-  ])
   const failed = (error: string, blocked = false): ScreenshotResult => ({ imageKey: null, capturedAt: Date.now(), vision: null, blocked, error })
   const [browserError, shot] = await useBrowser('capture').run({ url })
   if (browserError) {
@@ -66,7 +49,6 @@ let screenshotter: Screenshotter = browserScreenshot
 
 /** Deletes a screenshot that no scan row points to. A failure only leaves an orphan, so it is logged. */
 export async function deleteScreenshot(key: string): Promise<void> {
-  const { blob } = await import('vite-hub/blob')
   const [error] = await blob.delete(key)
   if (error) log.warn(`[capture] could not delete ${key}: ${error.message}`)
 }

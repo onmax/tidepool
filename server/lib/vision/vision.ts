@@ -6,12 +6,13 @@ import {
   type LanguageModel,
   type LanguageModelUsage,
 } from 'ai'
-import { consola } from 'consola'
 import { z } from 'zod'
+import { SITE_CATEGORIES, type SiteCategory } from '#shared/utils/categories'
 import { MAX_PAGE_TEXT_LENGTH } from './page-text.ts'
 import { errorMessage } from '../errors.ts'
+import { log as rootLog } from '../log.ts'
 
-const log = consola.withTag('vision')
+const log = rootLog.withTag('vision')
 
 const SAFETY_LABELS = ['safe', 'suggestive', 'nsfw'] as const
 const CAPTURE_QUALITIES = [
@@ -24,37 +25,9 @@ const CAPTURE_QUALITIES = [
   'login-wall',
   'overlay',
 ] as const
-export const SITE_CATEGORIES = [
-  'portfolio',
-  'agency',
-  'business',
-  'ecommerce',
-  'saas',
-  'tool',
-  'docs',
-  'blog',
-  'news',
-  'media',
-  'games',
-  'sports',
-  'culture',
-  'finance',
-  'real-estate',
-  'travel',
-  'food',
-  'health',
-  'community',
-  'event',
-  'education',
-  'government',
-  'nonprofit',
-  'personal',
-  'other',
-] as const
 
 export type SafetyLabel = (typeof SAFETY_LABELS)[number]
 export type CaptureQuality = (typeof CAPTURE_QUALITIES)[number]
-export type SiteCategory = (typeof SITE_CATEGORIES)[number]
 
 export interface VisionResult {
   /** AI Gateway model id that produced this result, e.g. 'google/gemini-3.5-flash-lite'. */

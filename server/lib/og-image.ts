@@ -1,3 +1,4 @@
+import { blob } from 'vite-hub/blob'
 import { publicFetch } from 'vite-hub/runtime/fetch'
 import { readCappedBody } from './capped-body.ts'
 import { log } from './log.ts'
@@ -42,8 +43,6 @@ export async function uploadOgImage(domain: string, ogImageUrl: string): Promise
       log.warn(`[blob] og:image ${ogImageUrl} is over ${OG_MAX_BYTES} bytes; skipping`)
       return null
     }
-    // Imported here so the pipeline stays importable outside the app, in tests.
-    const { blob } = await import('vite-hub/blob')
     const extension = EXTENSIONS.get(type.replace(/;.*/s, '').trim().toLowerCase()) ?? 'jpg'
     const filename = domain.replace(/[^a-z0-9.-]/gi, '_')
     const [error, stored] = await blob.put(`og-images/${filename}.${extension}`, bytes, { contentType: type })

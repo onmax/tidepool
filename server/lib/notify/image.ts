@@ -1,3 +1,4 @@
+import { blob } from 'vite-hub/blob'
 import { publicFetch } from 'vite-hub/runtime/fetch'
 import { readCappedBody } from '../capped-body.ts'
 import { errorMessage } from '../errors.ts'
@@ -30,8 +31,6 @@ type BlobReader = (key: string, maxBytes: number) => Promise<Blob | null>
 
 /** Reads a Blob object after `head` shows that it is at most `maxBytes`, because `get` reads all of it into memory. */
 async function readFromBlob(key: string, maxBytes: number): Promise<Blob | null> {
-  // Imported here so the pipeline stays importable outside the app, in tests.
-  const { blob } = await import('vite-hub/blob')
   const [headError, object] = await blob.head(key)
   if (headError) throw headError
   if (!object) return null
