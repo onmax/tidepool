@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 process.env.BLUESKY_HANDLE = 'owner.test'
 process.env.BLUESKY_REPLY_ALLOW_DIDS = 'did:plc:friend'
 
-const { createTestDb } = await import('../db/test-db.ts')
+const { createTestDb } = await import('../../../test/test-db.ts')
 const store = await import('../store.ts')
 const { config } = await import('../config.ts')
 const { createChannel, defineChannel } = await import('vite-hub/channels')
@@ -12,7 +12,7 @@ const { bluesky } = await import('vite-hub/channels/adapters')
 const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
 const { PGlite } = await import('@electric-sql/pglite')
 const { getConnectionsRuntime, setConnectionsRuntime } = await import('vite-hub/connections/server')
-const { fakeConnectionsOptions, APP_PASSWORD, OWNER_DID } = await import('../fake-pds.ts')
+const { fakeConnectionsOptions, APP_PASSWORD, OWNER_DID } = await import('../../../test/fake-pds.ts')
 const { onBlueskyMention } = await import('./bluesky.ts')
 const { flushPendingReplies } = await import('./replies.ts')
 type Db = import('../db/client.ts').Db

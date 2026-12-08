@@ -101,8 +101,8 @@ export async function getScan(domain: string): Promise<ScanRow | undefined> {
 
 /**
  * Partial update for the image columns only. Detection results (is_nuxt, nuxt_version,
- * confidence, signals) are deliberately left alone so a `--screenshot-only` rescan can't
- * accidentally flip a previously confirmed Nuxt hit because the site has since changed.
+ * confidence, signals) stay as they are, so a rescan cannot flip a confirmed Nuxt hit
+ * because the site has since changed.
  * Title is updated only when the new fetch returned one; existing titles aren't blanked.
  *
  * A fresh classification replaces the whole NSFW group: label, score, categories and

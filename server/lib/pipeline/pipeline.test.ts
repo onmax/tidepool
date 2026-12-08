@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 process.env.BLUESKY_HANDLE = 'tidepool.test'
 process.env.BLUESKY_REPLY_ALLOW_DIDS = 'did:plc:alice'
 
-const { createTestDb } = await import('../db/test-db.ts')
+const { createTestDb } = await import('../../../test/test-db.ts')
 const store = await import('../store.ts')
 const { handleDetect, handleCapture, handleNotify, handleReply, idempotencyKey } = await import('./index.ts')
 const { defineChannel } = await import('vite-hub/channels')

@@ -3,8 +3,8 @@
 export const MAX_PAGE_TEXT_LENGTH = 2000
 
 /**
- * The part of a Playwright page needed to read its text. Kept structural so callers that
- * only need the extraction (the eval harness) do not pull in the browser launcher.
+ * The part of a Playwright page needed to read its text. Kept structural so tests can
+ * pass a stub page.
  */
 export interface PageTextSource {
   evaluate: <T>(fn: () => T) => Promise<T>

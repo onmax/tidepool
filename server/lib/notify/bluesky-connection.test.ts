@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const { PGlite } = await import('@electric-sql/pglite')
 const { createConnectionsRuntime } = await import('vite-hub/connections/server')
-const { fakeConnectionsOptions, signIns, OWNER_HANDLE, OWNER_DID, APP_PASSWORD } = await import('../fake-pds.ts')
+const { fakeConnectionsOptions, signIns, OWNER_HANDLE, OWNER_DID, APP_PASSWORD } = await import('../../../test/fake-pds.ts')
 
 const client = new PGlite()
 const runtime = createConnectionsRuntime(fakeConnectionsOptions(client))

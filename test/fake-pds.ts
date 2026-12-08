@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import * as v from 'valibot'
 import { createDatabaseConnectionStore, type ConnectionsRuntimeOptions } from 'vite-hub/connections/server'
-import definition from '../connections/bluesky.ts'
+import definition from '../server/connections/bluesky.ts'
 
 export const OWNER_HANDLE = 'owner.test'
 export const OWNER_DID = 'did:plc:owner'

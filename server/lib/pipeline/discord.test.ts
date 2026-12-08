@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 process.env.DISCORD_TEST_GUILD_ID = 'guild-1'
 process.env.BLOB_PUBLIC_URL = 'https://blob.test'
 
-const { createTestDb } = await import('../db/test-db.ts')
+const { createTestDb } = await import('../../../test/test-db.ts')
 const store = await import('../store.ts')
 const { createChannel, defineChannel } = await import('vite-hub/channels')
 const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')

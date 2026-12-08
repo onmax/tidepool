@@ -1,6 +1,6 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { createTestDb } from './db/test-db.ts'
+import { createTestDb } from '../../test/test-db.ts'
 import type { Db } from './db/client.ts'
 import * as store from './store.ts'
 

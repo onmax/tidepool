@@ -81,7 +81,7 @@ export interface VisionAnalysis {
   latencyMs: number
 }
 
-/** Legacy classification shape, kept so existing callers of the scanner keep working. */
+/** The shape of the `nsfw_*` columns, which predate the vision model. */
 export interface LegacyNsfw {
   label: SafetyLabel
   score: null

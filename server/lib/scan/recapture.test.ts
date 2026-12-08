@@ -1,6 +1,6 @@
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createTestDb } from '../db/test-db.ts'
+import { createTestDb } from '../../../test/test-db.ts'
 import { setDb } from '../store.ts'
 
 const db = await createTestDb()

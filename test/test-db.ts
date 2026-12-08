@@ -1,6 +1,6 @@
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { migrate } from './migrate.ts'
-import { withoutNul, type Db } from './client.ts'
+import { withoutNul, type Db } from '../server/lib/db/client.ts'
 
 /** The bits of PGlite and its transaction handle that the adapter uses. */
 type Queryable = Pick<PGlite, 'query' | 'exec'>

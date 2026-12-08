@@ -68,7 +68,7 @@ function combine(...resultSignals: DetectionSignal[][]): { signals: DetectionSig
 
 /**
  * Detection-only outcome: HTML + endpoint probes + JS scan. Cheap (just HTTP calls) so
- * the daemon can run this at high concurrency. The image fields are always null at this
+ * the detect queue can run it at high concurrency. The image fields are always null at this
  * stage; `captureForDomain` fills them in afterwards if the row is Nuxt.
  */
 export interface DetectionOutcome {

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { log } from '../log.ts'
-import type { Db } from './client.ts'
+import { log } from '../server/lib/log.ts'
+import type { Db } from '../server/lib/db/client.ts'
 
 /**
  * Arbitrary constant every migrating process shares, so two instances starting at the
@@ -9,9 +9,8 @@ import type { Db } from './client.ts'
  */
 const MIGRATION_LOCK_ID = 0x6e757874
 
-// The migrations are ViteHub's: `vitehub database migrate` applies them in the app. This
-// copy is for tests, which run them on PGlite without starting the app.
-const MIGRATIONS_DIR = new URL('../../databases/default/migrations/', import.meta.url)
+// `vitehub database migrate` applies the migrations in the app. Tests run them on PGlite.
+const MIGRATIONS_DIR = new URL('../server/databases/default/migrations/', import.meta.url)
 
 /** Applies every migration folder in order whose name isn't yet in `schema_migrations`. */
 export async function migrate(db: Db): Promise<string[]> {
