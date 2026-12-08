@@ -23,7 +23,8 @@ export function mayReplyTo(did: string): boolean {
 
 /**
  * The `mention` handler of the Bluesky Channel. Every mention with a link is recorded, so
- * the rows show who asked. Only an allow-listed author queues a reply. Channels runs it once
+ * the rows show who asked. Only an allow-listed author queues a reply. Any other author's row
+ * is stored as `ignored`, so it is never answered, even if the author joins the list later. Channels runs it once
  * per post, however many times the firehose and the Schedule both deliver it.
  */
 export async function onBlueskyMention(mention: BlueskyMentionData, publish: Publisher): Promise<void> {
@@ -36,11 +37,12 @@ export async function onBlueskyMention(mention: BlueskyMentionData, publish: Pub
       authorDid: mention.author.did,
       domain,
     }
-    await recordReplyRequest(message)
     if (!mayReplyTo(mention.author.did)) {
+      await recordReplyRequest({ ...message, status: 'ignored' })
       log.info(`[bluesky] recorded a mention of ${domain} from ${mention.author.did}; not on the reply list`)
       continue
     }
+    await recordReplyRequest(message)
     await publish.send('reply', message, { idempotencyKey: idempotencyKey('reply', message, Date.now()) })
   }
 }

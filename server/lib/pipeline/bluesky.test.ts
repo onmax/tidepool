@@ -98,11 +98,12 @@ test('a mention from another DID is recorded and gets no reply', async () => {
 
   assert.equal(error, undefined)
   assert.deepEqual(sent, [])
-  const rows = await db.query<{ author_did: string, replied_at: number | null }>(
-    'SELECT author_did, replied_at FROM reply_requests WHERE domain = $1',
+  const rows = await db.query<{ author_did: string, replied_at: number | null, status: string }>(
+    'SELECT author_did, replied_at, status FROM reply_requests WHERE domain = $1',
     ['stranger-site.com'],
   )
-  assert.deepEqual(rows, [{ author_did: STRANGER, replied_at: null }])
+  assert.deepEqual(rows, [{ author_did: STRANGER, replied_at: null, status: 'ignored' }])
+  assert.deepEqual(await store.pendingRepliesForDomain('stranger-site.com'), [])
 })
 
 test('a duplicate delivery of one mention runs the handler once', async () => {

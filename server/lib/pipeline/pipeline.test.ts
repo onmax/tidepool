@@ -14,7 +14,7 @@ const { onBlueskyMention } = await import('./bluesky.ts')
 const { setScreenshotter } = await import('../scan/remote.ts')
 const { FirehoseBatcher } = await import('../firehose-batcher.ts')
 const { publishFirehoseDetect } = await import('./firehose.ts')
-const { flushPendingReplies } = await import('./replies.ts')
+const { flushPendingReplies, sweepPendingReplies, REPLY_MAX_ATTEMPTS, REPLY_SWEEP_MIN_AGE_MS } = await import('./replies.ts')
 const { sweepOutbox, OUTBOX_BATCH_SIZE, OUTBOX_MIN_AGE_MS, OUTBOX_RETENTION_MS } = await import('./outbox.ts')
 type OutboxRow = import('../store.ts').OutboxRow
 type Db = import('../db/client.ts').Db
@@ -335,6 +335,35 @@ test('a failed reply releases its claim so the next flush sends it', async () =>
   await flushPendingReplies(domain)
   assert.equal(net.blueskyPosts, 1)
   assert.equal(await store.hasReplied(message.postUri, domain), true)
+})
+
+test('the reply sweep answers a request whose flush failed and that no scan flushes again', async () => {
+  const domain = 'reply-stranded.example'
+  await seedScan(domain, { scannedAt: Date.now() })
+  const message = await pendingReply(domain, 'stranded')
+  failing.bluesky = true
+  await flushPendingReplies(domain)
+  failing.bluesky = false
+
+  assert.deepEqual(await sweepPendingReplies(Date.now()), { sent: 0, ignored: 0, failed: 0 })
+  const later = Date.now() + REPLY_SWEEP_MIN_AGE_MS + 1
+  assert.deepEqual(await sweepPendingReplies(later), { sent: 1, ignored: 0, failed: 0 })
+  assert.equal(net.blueskyPosts, 1)
+  assert.equal(await store.hasReplied(message.postUri, domain), true)
+})
+
+test('a reply that keeps failing ends as failed after the attempt cap', async () => {
+  const domain = 'reply-dead.example'
+  await seedScan(domain, { scannedAt: Date.now() })
+  const message = await pendingReply(domain, 'dead')
+  failing.bluesky = true
+  for (let i = 0; i < REPLY_MAX_ATTEMPTS + 2; i++) await flushPendingReplies(domain)
+  failing.bluesky = false
+
+  const row = await db.one<{ status: string, attempts: number }>('SELECT status, attempts FROM reply_requests WHERE post_uri = $1', [message.postUri])
+  assert.deepEqual(row, { status: 'failed', attempts: REPLY_MAX_ATTEMPTS })
+  await sweepPendingReplies(Date.now() + REPLY_SWEEP_MIN_AGE_MS + 1)
+  assert.equal(net.blueskyPosts, 0)
 })
 
 test('duplicate detect delivery does not repeat the publish', async () => {

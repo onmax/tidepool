@@ -541,15 +541,20 @@ export interface ReplyRequestRow {
   requested_at: number
   replied_at: number | null
   channel: string
+  status: 'pending' | 'sent' | 'ignored' | 'failed'
+  attempts: number
+  last_error: string | null
 }
 
 /**
  * Record a request from a Bluesky user to scan `domain` and reply to their post. Idempotent:
  * a duplicate `(post_uri, domain)` is silently ignored, so re-processing the same
- * Jetstream event after a restart can't queue a second reply.
+ * Jetstream event after a restart can't queue a second reply. A request stored as `ignored`
+ * is kept to show who asked, and never answered.
  */
 export async function recordReplyRequest(input: {
   channel?: 'bluesky' | 'discord'
+  status?: 'pending' | 'ignored'
   postUri: string
   postCid: string
   rootUri: string
@@ -558,8 +563,8 @@ export async function recordReplyRequest(input: {
   domain: string
 }): Promise<void> {
   await getDb().query(`
-    INSERT INTO reply_requests (post_uri, post_cid, root_uri, root_cid, author_did, domain, requested_at, channel)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    INSERT INTO reply_requests (post_uri, post_cid, root_uri, root_cid, author_did, domain, requested_at, channel, status)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
     ON CONFLICT (post_uri, domain) DO NOTHING
   `, [
     input.postUri,
@@ -570,6 +575,7 @@ export async function recordReplyRequest(input: {
     input.domain,
     Date.now(),
     input.channel ?? 'bluesky',
+    input.status ?? 'pending',
   ])
 }
 
@@ -580,16 +586,49 @@ export async function recordReplyRequest(input: {
  */
 export async function pendingRepliesForDomain(domain: string): Promise<ReplyRequestRow[]> {
   return getDb().query<ReplyRequestRow>(
-    `SELECT * FROM reply_requests WHERE domain = $1 AND replied_at IS NULL ORDER BY requested_at ASC`,
+    `SELECT * FROM reply_requests WHERE domain = $1 AND status = 'pending' ORDER BY requested_at ASC`,
     [domain],
   )
 }
 
+/**
+ * Pending requests made before `before` whose own domain has a scan from `freshSince` or
+ * later, oldest first.
+ */
+export async function pendingRepliesWithFreshScan(freshSince: number, before: number, limit: number): Promise<ReplyRequestRow[]> {
+  return getDb().query<ReplyRequestRow>(`
+    SELECT r.* FROM reply_requests r
+    JOIN scans s ON s.domain = r.domain
+    WHERE r.status = 'pending' AND r.requested_at < $1 AND s.scanned_at >= $2
+    ORDER BY r.requested_at ASC
+    LIMIT $3
+  `, [before, freshSince, limit])
+}
+
 export async function markReplySent(postUri: string, domain: string): Promise<void> {
   await getDb().query(
-    'UPDATE reply_requests SET replied_at = $1 WHERE post_uri = $2 AND domain = $3',
+    `UPDATE reply_requests SET replied_at = $1, status = 'sent' WHERE post_uri = $2 AND domain = $3`,
     [Date.now(), postUri, domain],
   )
+}
+
+/** Ends a pending request without a reply. */
+export async function markReplyIgnored(postUri: string, domain: string): Promise<void> {
+  await getDb().query(
+    `UPDATE reply_requests SET status = 'ignored' WHERE post_uri = $1 AND domain = $2 AND status = 'pending'`,
+    [postUri, domain],
+  )
+}
+
+/** Counts a failed send. The request ends as `failed` when it reaches `maxAttempts`. */
+export async function markReplyFailed(postUri: string, domain: string, error: string, maxAttempts: number): Promise<void> {
+  await getDb().query(`
+    UPDATE reply_requests SET
+      attempts = attempts + 1,
+      last_error = $3,
+      status = CASE WHEN attempts + 1 >= $4 THEN 'failed' ELSE status END
+    WHERE post_uri = $1 AND domain = $2 AND status = 'pending'
+  `, [postUri, domain, error, maxAttempts])
 }
 
 /**

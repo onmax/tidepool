@@ -131,3 +131,13 @@ test('an NSFW screenshot goes as a SPOILER attachment and the link is not unfurl
   assert.equal(message.files[0]!.filename, 'SPOILER_adult.example.jpg')
   assert.match(message.markdown, /\n<https:\/\/.+\/hits\/adult\.example>$/)
 })
+
+test('a pending request from a server that is no longer the test server is ignored at send time', async () => {
+  const posted = fakeDiscord()
+  await seedScan('moved.example')
+  await store.recordReplyRequest({ channel: 'discord', postUri: 'm-moved', postCid: 'discord:old-guild:chan-1', rootUri: '', rootCid: '', authorDid: 'user-1', domain: 'moved.example' })
+  await flushPendingReplies('moved.example')
+  assert.equal(posted.length, 0)
+  const row = await db.one<{ status: string }>('SELECT status FROM reply_requests WHERE post_uri = $1', ['m-moved'])
+  assert.equal(row?.status, 'ignored')
+})

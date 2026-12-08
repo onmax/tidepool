@@ -25,7 +25,7 @@ export function firstScanDomain(text: string): string | null {
 }
 
 /** Chat SDK thread IDs read `discord:<guild>:<channel>[:<thread>]`. */
-function inTestGuild(thread: string): boolean {
+export function inTestGuild(thread: string): boolean {
   return !!config.discord.guildId && thread.split(':')[1] === config.discord.guildId
 }
 
