@@ -15,7 +15,7 @@ const { setScreenshotter } = await import('../scan/remote.ts')
 const { FirehoseBatcher } = await import('../firehose-batcher.ts')
 const { publishFirehoseDetect } = await import('./firehose.ts')
 const { flushPendingReplies, sweepPendingReplies, REPLY_MAX_ATTEMPTS, REPLY_SWEEP_MIN_AGE_MS } = await import('./replies.ts')
-const { sweepOutbox, OUTBOX_BATCH_SIZE, OUTBOX_MIN_AGE_MS, OUTBOX_RETENTION_MS } = await import('./outbox.ts')
+const { sweepOutbox, OUTBOX_BATCH_SIZE, OUTBOX_MAX_ATTEMPTS, OUTBOX_MIN_AGE_MS, OUTBOX_RETENTION_MS } = await import('./outbox.ts')
 type OutboxRow = import('../store.ts').OutboxRow
 type Db = import('../db/client.ts').Db
 type Publisher = import('./index.ts').Publisher
@@ -787,24 +787,64 @@ test('concurrent sweeps publish each row once', async () => {
   assert.equal(left?.c, 0)
 })
 
-test('a sweep publishes oldest first and stops at the first failed send', async () => {
-  const keys = await stageDue(3, Date.now() - 10 * 60_000, 'sweep-fail')
+test('a failed row waits for its own retry and does not block the rows after it', async () => {
+  const now = Date.now()
+  const keys = await stageDue(3, now - 10 * 60_000, 'sweep-fail')
   const seen: string[] = []
   const flaky: Publisher = {
     async send(_topic, _message, options) {
       seen.push(options!.idempotencyKey!)
-      if (seen.length === 2) throw new Error('queue unavailable')
+      if (options!.idempotencyKey === keys[1]) throw new Error('queue unavailable')
     },
   }
 
-  assert.deepEqual(await sweepOutbox(flaky), { published: 1, failed: 1, pruned: 0 })
+  assert.deepEqual(await sweepOutbox(flaky, now), { published: 2, failed: 1, pruned: 0 })
 
-  assert.deepEqual(seen, keys.slice(0, 2))
+  assert.deepEqual(seen, keys)
   assert.ok((await outboxRow(keys[0]!))?.published_at)
-  assert.deepEqual(
-    [await outboxRow(keys[1]!), await outboxRow(keys[2]!)].map(row => [row?.published_at, row?.attempts, row?.last_error]),
-    [[null, 1, 'queue unavailable'], [null, 0, null]],
-  )
+  assert.ok((await outboxRow(keys[2]!))?.published_at)
+  const failed = await outboxRow(keys[1]!)
+  assert.deepEqual([failed?.published_at, failed?.attempts, failed?.last_error, Number(failed?.next_attempt_at)], [null, 1, 'queue unavailable', now + 60_000])
+
+  const { publisher, sent } = recordingPublisher()
+  assert.deepEqual(await sweepOutbox(publisher, now + 59_000), { published: 0, failed: 0, pruned: 0 })
+  assert.deepEqual(await sweepOutbox(publisher, now + 60_000), { published: 1, failed: 0, pruned: 0 })
+  assert.deepEqual(sent.map(s => s.options?.idempotencyKey), [keys[1]])
+})
+
+test('a row stops being retried after the attempt cap and is pruned after the retention time', async () => {
+  const now = Date.now()
+  const [key] = await stageDue(1, now - 10 * 60_000, 'sweep-dead')
+  await db.query('UPDATE outbox SET attempts = $2 WHERE idempotency_key = $1', [key, OUTBOX_MAX_ATTEMPTS - 1])
+  let sends = 0
+  const broken: Publisher = {
+    async send() {
+      sends++
+      throw new Error('queue unavailable')
+    },
+  }
+
+  assert.deepEqual(await sweepOutbox(broken, now), { published: 0, failed: 1, pruned: 0 })
+  assert.deepEqual(await sweepOutbox(broken, now + OUTBOX_RETENTION_MS - 11 * 60_000), { published: 0, failed: 0, pruned: 0 })
+  assert.equal(sends, 1)
+  assert.equal((await outboxRow(key!))?.attempts, OUTBOX_MAX_ATTEMPTS)
+
+  assert.deepEqual(await sweepOutbox(broken, now + OUTBOX_RETENTION_MS), { published: 0, failed: 0, pruned: 1 })
+  assert.equal(await outboxRow(key!), undefined)
+})
+
+test('a stored row that does not parse is marked failed and the rows after it are published', async () => {
+  const now = Date.now()
+  await store.enqueueOutbox({ topic: 'notify', payload: '{"nope":1}', idempotencyKey: 'notify:broken.example:2026-01-01' }, now - 20 * 60_000)
+  const [good] = await stageDue(1, now - 10 * 60_000, 'after-broken')
+  const { publisher, sent } = recordingPublisher()
+
+  assert.deepEqual(await sweepOutbox(publisher, now), { published: 1, failed: 1, pruned: 0 })
+
+  assert.deepEqual(sent.map(s => s.options?.idempotencyKey), [good])
+  const broken = await outboxRow('notify:broken.example:2026-01-01')
+  assert.equal(broken?.attempts, 1)
+  assert.match(broken?.last_error ?? '', /^invalid row:/)
 })
 
 test('a sweep prunes rows published more than a week ago', async () => {

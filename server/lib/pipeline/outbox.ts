@@ -72,7 +72,7 @@ async function deliver(publish: Publisher, topic: Topic, message: Messages[Topic
     await publish.send(topic, message, { idempotencyKey: key })
   }
   catch (err) {
-    await markOutboxFailed(key, errorMessage(err)).catch((markErr: unknown) => {
+    await markOutboxFailed(key, errorMessage(err), now).catch((markErr: unknown) => {
       log.warn(`[outbox] could not record the failure of ${key}: ${errorMessage(markErr)}`)
     })
     throw err
@@ -86,6 +86,8 @@ export const OUTBOX_MIN_AGE_MS = 60_000
 export const OUTBOX_BATCH_SIZE = 50
 export const OUTBOX_MAX_BATCHES = 20
 export const OUTBOX_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
+/** A row that failed this many times is not sent again. The prune deletes it after the retention time. */
+export const OUTBOX_MAX_ATTEMPTS = 10
 
 export interface SweepResult {
   published: number
@@ -94,33 +96,43 @@ export interface SweepResult {
 }
 
 /**
- * Publishes unpublished outbox rows older than a minute, oldest first, in locked batches,
- * then deletes rows published more than a week ago. Stops at the first failed send and
- * leaves the rest for the next sweep.
+ * Publishes due outbox rows older than a minute, oldest first, in locked batches, then
+ * deletes rows published or given up more than a week ago. A failed row waits for its
+ * own retry time and does not stop the rows after it.
  */
 export async function sweepOutbox(publish: Publisher, now = Date.now()): Promise<SweepResult> {
   const result: SweepResult = { published: 0, failed: 0, pruned: 0 }
   let cursor: OutboxCursor | null = null
   for (let batch = 0; batch < OUTBOX_MAX_BATCHES; batch++) {
     const done: boolean = await withTransaction(async () => {
-      const rows = await lockDueOutbox(now - OUTBOX_MIN_AGE_MS, OUTBOX_BATCH_SIZE, cursor)
+      const rows = await lockDueOutbox({ before: now - OUTBOX_MIN_AGE_MS, now, maxAttempts: OUTBOX_MAX_ATTEMPTS, limit: OUTBOX_BATCH_SIZE, cursor })
       for (const row of rows) {
+        cursor = { createdAt: row.created_at, id: row.id }
         try {
-          const next = storedHandoff(row)
-          await deliver(publish, next.topic, next.message, next.idempotencyKey, now)
+          await deliverRow(publish, row, now)
           result.published++
         }
         catch (err) {
           result.failed++
           log.warn(`[outbox] could not publish ${row.idempotency_key}: ${errorMessage(err)}`)
-          return true
         }
-        cursor = { createdAt: row.created_at, id: row.id }
       }
       return rows.length < OUTBOX_BATCH_SIZE
     })
     if (done) break
   }
-  result.pruned = await pruneOutbox(now - OUTBOX_RETENTION_MS)
+  result.pruned = await pruneOutbox(now - OUTBOX_RETENTION_MS, OUTBOX_MAX_ATTEMPTS)
   return result
+}
+
+async function deliverRow(publish: Publisher, row: OutboxRow, now: number): Promise<void> {
+  let next: Handoff
+  try {
+    next = storedHandoff(row)
+  }
+  catch (err) {
+    await markOutboxFailed(row.idempotency_key, `invalid row: ${errorMessage(err)}`, now)
+    throw err
+  }
+  await deliver(publish, next.topic, next.message, next.idempotencyKey, now)
 }

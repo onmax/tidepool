@@ -653,6 +653,7 @@ export interface OutboxRow {
   published_at: number | null
   attempts: number
   last_error: string | null
+  next_attempt_at: number | null
 }
 
 /**
@@ -680,40 +681,62 @@ export async function markOutboxPublished(key: string, now = Date.now()): Promis
   )
 }
 
-export async function markOutboxFailed(key: string, error: string): Promise<void> {
-  await getDb().query(
-    'UPDATE outbox SET attempts = attempts + 1, last_error = $2 WHERE idempotency_key = $1',
-    [key, error],
-  )
+const OUTBOX_RETRY_BASE_MS = 60_000
+const OUTBOX_RETRY_MAX_MS = 6 * 60 * 60 * 1000
+
+/** Records a failed send and holds the row back for 1 min, 2 min, 4 min and so on, at most 6 hours. */
+export async function markOutboxFailed(key: string, error: string, now = Date.now()): Promise<void> {
+  await getDb().query(`
+    UPDATE outbox SET attempts = attempts + 1, last_error = $2,
+      next_attempt_at = $3::bigint + LEAST(power(2, LEAST(attempts, 30)) * $4, $5)::bigint
+    WHERE idempotency_key = $1
+  `, [key, error, now, OUTBOX_RETRY_BASE_MS, OUTBOX_RETRY_MAX_MS])
 }
 
 /** Position of the last row a sweep has handled, in `(created_at, id)` order. */
 export interface OutboxCursor { createdAt: number, id: number }
 
+export interface DueOutboxQuery {
+  /** Only rows created before this time. */
+  before: number
+  /** Rows waiting for a retry after this time are skipped. */
+  now: number
+  /** Rows that failed this many times are skipped. */
+  maxAttempts: number
+  limit: number
+  cursor: OutboxCursor | null
+}
+
 /**
- * Locks up to `limit` unpublished rows created before `before` and after `cursor`, oldest
- * first. Rows locked by another transaction are skipped, so concurrent sweeps take
- * disjoint rows. Call inside `withTransaction`; the locks last until it ends.
+ * Locks up to `limit` unpublished rows that are due, after `cursor`, oldest first. Rows
+ * locked by another transaction are skipped, so concurrent sweeps take disjoint rows.
+ * Call inside `withTransaction`; the locks last until it ends.
  */
-export async function lockDueOutbox(before: number, limit: number, cursor: OutboxCursor | null): Promise<OutboxRow[]> {
+export async function lockDueOutbox(query: DueOutboxQuery): Promise<OutboxRow[]> {
   return getDb().query<OutboxRow>(`
     SELECT * FROM outbox
     WHERE published_at IS NULL AND created_at < $1
+      AND attempts < $5 AND (next_attempt_at IS NULL OR next_attempt_at <= $6)
       AND ($2::bigint IS NULL OR (created_at, id) > ($2::bigint, $3::bigint))
     ORDER BY created_at, id
     LIMIT $4
     FOR UPDATE SKIP LOCKED
-  `, [before, cursor?.createdAt ?? null, cursor?.id ?? null, limit])
+  `, [query.before, query.cursor?.createdAt ?? null, query.cursor?.id ?? null, query.limit, query.maxAttempts, query.now])
 }
 
-/** Deletes rows published before `before`. Returns how many went. */
-export async function pruneOutbox(before: number): Promise<number> {
+/**
+ * Deletes rows published before `before`, and rows created before `before` that failed
+ * `maxAttempts` times. Returns how many went.
+ */
+export async function pruneOutbox(before: number, maxAttempts: number): Promise<number> {
   const row = await getDb().one<{ c: number }>(`
     WITH deleted AS (
-      DELETE FROM outbox WHERE published_at < $1 RETURNING 1
+      DELETE FROM outbox
+      WHERE published_at < $1 OR (published_at IS NULL AND attempts >= $2 AND created_at < $1)
+      RETURNING 1
     )
     SELECT COUNT(*)::int AS c FROM deleted
-  `, [before])
+  `, [before, maxAttempts])
   return row?.c ?? 0
 }
 
