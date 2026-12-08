@@ -1,5 +1,17 @@
 import { env } from 'vite-hub/env'
 
+// The host of this build. Vercel sets VERCEL, the Daemon image build and the Cloudflare deploy
+// script set VITEHUB_HOST, and Node is the default. Only the few lines below differ per host.
+const hostName = (process.env.VITEHUB_HOST ?? process.env.NITRO_PRESET ?? (process.env.VERCEL ? 'vercel' : 'node')).toLowerCase()
+const host = hostName.startsWith('cloudflare') ? 'cloudflare' : hostName.startsWith('vercel') ? 'vercel' : 'node'
+
+// Vercel Hobby runs a cron job at most once a day, so every Schedule runs daily there.
+const vercelCron = { outbox: '0 1 * * *', mentions: '0 2 * * *', tranco: '0 3 * * *', 'nuxt-versions': '0 4 * * *' }
+
+// The variables that `vitehub env diff` and `env push` manage on Cloudflare. Secrets go
+// through `vitehub env push`; plain values go to the Worker `vars`.
+const plain = (name: string) => env({ optional: true, source: env.source(name) })
+
 // The read APIs tolerate a few seconds of staleness, so let the CDN absorb the repeat
 // traffic.
 const cdnCache = () => ({
@@ -19,7 +31,7 @@ export default defineNuxtConfig({
     // Lets `vitehub daemon get --url` and the other operations reach a deployed app. Needs
     // VITEHUB_CONSOLE_KEY_<NAME> on the host.
     console: true,
-    schedule: true,
+    schedule: host === 'vercel' ? { cron: vercelCron } : true,
     // The tables come from the hand-written SQL in server/databases/default/migrations, so the app has no Definition file.
     database: {
       dialect: 'postgresql',
@@ -28,9 +40,33 @@ export default defineNuxtConfig({
       cloudflare: { hyperdriveId: env({ source: env.source('HYPERDRIVE_ID') }) },
     },
     rateLimit: true,
-    blob: { serve: { access: 'public' } },
+    // On Vercel, Rate Limit counts in KV. Keep KV in the Postgres Database, so no Upstash.
+    ...(host === 'vercel' && { kv: { driver: 'database' as const } }),
+    blob: {
+      serve: { access: 'public' },
+      // The Vercel Blob store of this project is private. The serve route sends the objects.
+      ...(host === 'vercel' && { driver: 'vercel' as const, access: 'private' as const }),
+      // Workers have no sharp, so Photon (WebAssembly) makes the `?w=` variants there.
+      ...(host === 'cloudflare' && { images: { transformer: 'photon' as const } }),
+    },
     // Local Chromium on node, Browser Run on Cloudflare, BROWSER_CDP_URL on Vercel.
     browser: true,
+    ...(host === 'cloudflare' && {
+      cloudflare: { vars: true },
+      env: {
+        prefix: false,
+        server: {
+          accessToken: env({ secret: true, source: env.source('ACCESS_TOKEN') }),
+          aiGatewayApiKey: env({ secret: true, optional: true, source: env.source('AI_GATEWAY_API_KEY') }),
+          maxDetectsPerHour: plain('MAX_DETECTS_PER_HOUR'),
+          maxVisionPerDay: plain('MAX_VISION_PER_DAY'),
+          firehoseEnabled: plain('FIREHOSE_ENABLED'),
+          firehoseFlushMs: plain('FIREHOSE_FLUSH_MS'),
+          publicUrl: plain('PUBLIC_URL'),
+          blobPublicUrl: plain('BLOB_PUBLIC_URL'),
+        },
+      },
+    }),
   },
   experimental: {
     typedPages: true,

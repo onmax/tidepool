@@ -9,7 +9,7 @@
   },
   "packageManager": "pnpm@12.26.0",
   "engines": {
-    "node": ">=24.15"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "nuxt dev",
@@ -21,8 +21,12 @@
     "check:doctor": "vite-doctor --extends strict"
   },
   "dependencies": {
+    "@cf-wasm/photon": "^0.4.0",
     "@chat-adapter/discord": "^4.45.0",
+    "@cloudflare/playwright": "^1.4.0",
     "@nuxt/image": "^2.2.0",
+    "@vercel/functions": "^3.12.2",
+    "@vercel/queue": "^0.11.1",
     "@vite-hub/agent": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/agent@d7df045",
     "@vite-hub/blob": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/blob@d7df045",
     "@vite-hub/browser": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/browser@d7df045",

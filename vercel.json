@@ -1,3 +1,31 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "daemons": {
+    "discord-gateway-discord": {
+      "root": "./",
+      "entrypoint": "Dockerfile.vitehub#discord-gateway-discord",
+      "instances": {
+        "iad1": 1
+      },
+      "resources": {
+        "requests": {
+          "memory": "1Gi"
+        }
+      },
+      "terminationGracePeriodSeconds": 30
+    },
+    "firehose": {
+      "root": "./",
+      "entrypoint": "Dockerfile.vitehub#firehose",
+      "instances": {
+        "iad1": 1
+      },
+      "resources": {
+        "requests": {
+          "memory": "1Gi"
+        }
+      },
+      "terminationGracePeriodSeconds": 30
+    }
+  }
 }

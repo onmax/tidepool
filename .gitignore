@@ -6,3 +6,4 @@ node_modules
 *.pid
 *.log
 .vercel
+.wrangler
