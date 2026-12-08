@@ -8,8 +8,9 @@ export interface FirehoseBatcherOptions {
   flushMs: number
   /** A stored scan older than this is due another one. */
   rescanAfterMs: number
-  /** Hand a domain that is due a scan to the publisher. */
-  enqueue: (domain: string) => boolean | void | Promise<void>
+  /** Hand a domain that is due a scan to the publisher. `false` means the publisher takes no
+   *  more this flush, so the rest wait for a later sighting. */
+  enqueue: (domain: string) => boolean | Promise<boolean>
   now?: () => number
 }
 
@@ -25,7 +26,7 @@ export class FirehoseBatcher {
   readonly #db: Db
   readonly #flushMs: number
   readonly #rescanAfterMs: number
-  readonly #enqueue: (domain: string) => boolean | void | Promise<void>
+  readonly #enqueue: (domain: string) => boolean | Promise<boolean>
   readonly #now: () => number
   readonly #timer: ReturnType<typeof setInterval>
   #counts = new Map<string, number>()
@@ -119,7 +120,7 @@ export class FirehoseBatcher {
       for (const domain of domains) {
         const last = scannedAt.get(domain)
         if (last !== undefined && now - last < this.#rescanAfterMs) continue
-        await this.#enqueue(domain)
+        if (!await this.#enqueue(domain)) break
       }
     }
     catch (err) {

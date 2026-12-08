@@ -276,3 +276,22 @@ test('a failed upsert keeps the batch for the next flush', async () => {
   const row = await db.one<{ seen_count: number }>('SELECT seen_count FROM domains WHERE domain = $1', ['retried.example'])
   assert.equal(row?.seen_count, 2)
 })
+
+test('the first refused enqueue ends the loop for the flush', async () => {
+  const offered: string[] = []
+  const batcher = new FirehoseBatcher({
+    db,
+    flushMs: 60_000,
+    rescanAfterMs: 1000,
+    enqueue: (domain) => {
+      offered.push(domain)
+      return false
+    },
+    now: () => NOW,
+  })
+  batcher.record('refused-a.example')
+  batcher.record('refused-b.example')
+  await batcher.flush()
+  batcher.stop()
+  assert.deepEqual(offered, ['refused-a.example'])
+})

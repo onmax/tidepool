@@ -458,6 +458,19 @@ test('the firehose flush publishes detection for exactly the stale domains', asy
   }
 })
 
+test('a failed firehose publish gives its detect budget slot back, and a spent budget refuses', async () => {
+  const now = Date.UTC(2026, 0, 2, 3, 4)
+  const key = `budget:detect:${Math.floor(now / 3_600_000)}`
+  const down: Publisher = { send: async () => { throw new Error('queue unavailable') } }
+  assert.equal(await publishFirehoseDetect(down, 'budget-down.example', now), true)
+  assert.equal((await db.one<{ value: string }>('SELECT value FROM meta WHERE key = $1', [key]))?.value, '0')
+
+  await db.query('UPDATE meta SET value = $2 WHERE key = $1', [key, '60'])
+  const { publisher, sent } = recordingPublisher()
+  assert.equal(await publishFirehoseDetect(publisher, 'budget-spent.example', now), false)
+  assert.equal(sent.length, 0)
+})
+
 async function runQueued(sent: Recorded[], publisher: Publisher): Promise<void> {
   for (let i = 0; i < sent.length; i++) {
     const { topic, message } = sent[i]!

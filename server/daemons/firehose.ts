@@ -11,7 +11,7 @@ import { log } from '../lib/log.ts'
 import { publishFirehoseDetect } from '../lib/pipeline/firehose.ts'
 import { publish } from '../lib/publish.ts'
 import { errorMessage } from '../lib/errors.ts'
-import { claimBudget, setDb } from '../lib/store.ts'
+import { setDb } from '../lib/store.ts'
 
 function untilAborted(signal: AbortSignal): Promise<void> {
   return new Promise(resolve => signal.addEventListener('abort', () => resolve(), { once: true }))
@@ -31,7 +31,7 @@ export default defineDaemon<{ cursor: number | null }>({
     setDb(db)
     const inflight = new Set<Promise<void>>()
     const track = (promise: Promise<void>): void => {
-      const tracked = promise.catch(err => log.error('[firehose] publish failed:', errorMessage(err)))
+      const tracked = promise.catch(err => log.error('[firehose] bluesky receive failed:', errorMessage(err)))
       inflight.add(tracked)
       void tracked.finally(() => inflight.delete(tracked))
     }
@@ -40,10 +40,7 @@ export default defineDaemon<{ cursor: number | null }>({
       db,
       flushMs: config.firehoseFlushMs,
       rescanAfterMs: config.rescanAfterMs,
-      enqueue: async (domain) => {
-        // At most `maxDetectsPerHour` detections an hour.
-        if (await claimBudget('detect', config.maxDetectsPerHour, 60 * 60 * 1000, Date.now())) track(publishFirehoseDetect(publish, domain, Date.now()))
-      },
+      enqueue: domain => publishFirehoseDetect(publish, domain, Date.now()),
     })
     // The cursor lives in `meta.jetstream_cursor`, written by the batcher on each flush.
     // The Daemon state mirrors it for `vitehub daemon get`.

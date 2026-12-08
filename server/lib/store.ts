@@ -671,6 +671,10 @@ export async function pruneOutbox(before: number): Promise<number> {
   return row?.c ?? 0
 }
 
+function budgetKey(name: string, windowMs: number, now: number): string {
+  return `budget:${name}:${Math.floor(now / windowMs)}`
+}
+
 /**
  * Counts one use of `name` in the window that holds `now`, and says whether it fits under
  * `limit`. The conditional upsert makes the check and the count one step, so concurrent
@@ -682,6 +686,14 @@ export async function claimBudget(name: string, limit: number, windowMs: number,
     ON CONFLICT (key) DO UPDATE SET value = (meta.value::int + 1)::text, updated_at = excluded.updated_at
     WHERE meta.value::int < $3
     RETURNING value
-  `, [`budget:${name}:${Math.floor(now / windowMs)}`, now, limit])
+  `, [budgetKey(name, windowMs, now), now, limit])
   return row !== undefined
+}
+
+/** Gives back one use that `claimBudget` counted with the same `now`, for work that did not run. */
+export async function releaseBudget(name: string, windowMs: number, now: number): Promise<void> {
+  await getDb().query(
+    'UPDATE meta SET value = GREATEST(value::int - 1, 0)::text WHERE key = $1',
+    [budgetKey(name, windowMs, now)],
+  )
 }
