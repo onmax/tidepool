@@ -35,6 +35,18 @@ const NUXT_HTML = `<!doctype html><html><head>
   <script id="__NUXT_DATA__" type="application/json">[]</script>
 </body></html>`
 
+const SHOT = {
+  imageKey: 'shots/site.jpg',
+  imageUrl: null,
+  width: 1280,
+  height: 800,
+  bytes: 1000,
+  capturedAt: 0,
+  nsfw: { label: 'safe', score: null, categories: { model: 'gemini-test' } },
+  vision: VISION,
+  error: null,
+} as const
+
 const PLAIN_HTML = `<!doctype html><html><head><title>Plain</title></head><body><p>hello</p></body></html>`
 
 interface Recorded {
@@ -70,17 +82,7 @@ before(async () => {
   db = await createTestDb()
   store.setDb(db)
   // The Browser primitive takes no screenshot yet (V8), so tests stand in for it.
-  setScreenshotter(async () => ({
-    imageKey: 'shots/site.jpg',
-    imageUrl: null,
-    width: 1280,
-    height: 800,
-    bytes: 1000,
-    capturedAt: Date.now(),
-    nsfw: { label: 'safe', score: null, categories: { model: 'gemini-test' } },
-    vision: VISION,
-    error: null,
-  }))
+  setScreenshotter(async () => ({ ...SHOT, capturedAt: Date.now() }))
 })
 
 beforeEach(async () => {
@@ -345,7 +347,7 @@ test('duplicate detect delivery does not repeat the publish', async () => {
   assert.deepEqual(sent.map(s => s.topic), ['capture'])
 })
 
-test('duplicate capture delivery keeps the same key and notifications post once', async () => {
+test('duplicate capture delivery captures once and notifications post once', async () => {
   await seedScan('dup-capture.example', { scannedAt: Date.now() })
   const { publisher, sent } = recordingPublisher()
   const message: Messages['capture'] = {
@@ -354,12 +356,22 @@ test('duplicate capture delivery keeps the same key and notifications post once'
     candidateOgImage: null,
   }
   const now = Date.now()
+  let shots = 0
+  setScreenshotter(async () => {
+    shots++
+    return { ...SHOT, capturedAt: Date.now() }
+  })
 
-  await handleCapture(message, { publish: publisher, now: () => now })
-  await handleCapture(message, { publish: publisher, now: () => now })
+  try {
+    await handleCapture(message, { publish: publisher, now: () => now })
+    await handleCapture(message, { publish: publisher, now: () => now })
+  }
+  finally {
+    setScreenshotter(async () => ({ ...SHOT, capturedAt: Date.now() }))
+  }
 
-  assert.deepEqual(sent.map(s => s.topic), ['notify', 'notify'])
-  assert.equal(sent[0]!.options!.idempotencyKey, sent[1]!.options!.idempotencyKey)
+  assert.equal(shots, 1)
+  assert.deepEqual(sent.map(s => s.topic), ['notify'])
 
   await handleNotify({ domain: 'dup-capture.example' })
   await handleNotify({ domain: 'dup-capture.example' })
@@ -367,6 +379,28 @@ test('duplicate capture delivery keeps the same key and notifications post once'
   assert.equal(net.blueskyPosts, 0)
   const rows = await db.query('SELECT 1 FROM notifications WHERE domain = $1', ['dup-capture.example'])
   assert.equal(rows.length, 1)
+})
+
+test('a capture refused by the vision budget keeps the stored screenshot', async () => {
+  await seedScan('budget-capture.example', { scannedAt: Date.now() - 1000 })
+  const { publisher } = recordingPublisher()
+  const message: Messages['capture'] = { domain: 'budget-capture.example', finalUrl: 'https://budget-capture.example/', candidateOgImage: null }
+  await handleCapture(message, { publish: publisher })
+
+  // A new detection makes the scan due another capture, and today's vision budget is spent.
+  await seedScan('budget-capture.example', { scannedAt: Date.now() + 1000 })
+  const key = `budget:vision:${Math.floor(Date.now() / 86_400_000)}`
+  await db.query(`INSERT INTO meta (key, value, updated_at) VALUES ($1, '1000000', 0) ON CONFLICT (key) DO UPDATE SET value = '1000000'`, [key])
+  try {
+    await handleCapture(message, { publish: publisher })
+  }
+  finally {
+    await db.query('DELETE FROM meta WHERE key = $1', [key])
+  }
+
+  const scan = await store.getScan('budget-capture.example')
+  assert.equal(scan?.screenshot_key, 'shots/site.jpg')
+  assert.equal(scan?.nsfw_label, 'safe')
 })
 
 test('duplicate reply delivery records one request and reuses the detection key', async () => {

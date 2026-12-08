@@ -83,6 +83,8 @@ export interface ScanRow {
   site_category: string | null
   /** Vision model id that produced the three columns above. */
   vision_model: string | null
+  /** When the capture step last ran. Newer than `scanned_at` means this scan has its capture. */
+  captured_at: number | null
 }
 
 export async function recordDomainSeen(domain: string): Promise<void> {
@@ -127,6 +129,7 @@ export async function recordRescanImage(input: {
   await getDb().query(`
     UPDATE scans SET
       scanned_at = $1,
+      captured_at = $1,
       final_url = $2,
       title = COALESCE($3, title),
       og_image = $4,
@@ -229,7 +232,9 @@ export async function recordDetection(input: {
  * Capture-stage update: image keys, validated og:image URL, NSFW classification, and the
  * vision fields when the scanner returned them. Runs after `recordDetection` for
  * confirmed-Nuxt rows; the error column is COALESCE'd so a capture-side error doesn't
- * clobber a detection-side one, and absent vision output leaves earlier values alone.
+ * clobber a detection-side one, and absent vision output leaves earlier values alone. A
+ * capture with no screenshot, such as one the vision budget refused, keeps the stored
+ * screenshot and its classification.
  */
 export async function recordCapture(input: {
   domain: string
@@ -246,17 +251,18 @@ export async function recordCapture(input: {
   await getDb().query(`
     UPDATE scans SET
       og_image = $1,
-      screenshot_key = $2,
+      screenshot_key = COALESCE($2, screenshot_key),
       og_image_key = $3,
-      nsfw_label = $4,
-      nsfw_score = $5,
-      nsfw_categories = $6,
-      nsfw_classified_at = $7,
+      nsfw_label = COALESCE($4, nsfw_label),
+      nsfw_score = CASE WHEN $4 IS NOT NULL THEN $5 ELSE nsfw_score END,
+      nsfw_categories = CASE WHEN $4 IS NOT NULL THEN $6 ELSE nsfw_categories END,
+      nsfw_classified_at = CASE WHEN $4 IS NOT NULL THEN $7 ELSE nsfw_classified_at END,
       alt_text = COALESCE($8, alt_text),
       capture_quality = COALESCE($9, capture_quality),
       site_category = COALESCE($10, site_category),
       vision_model = COALESCE($11, vision_model),
-      error = COALESCE($12, error)
+      error = COALESCE($12, error),
+      captured_at = $14
     WHERE domain = $13
   `, [
     input.ogImage,
@@ -272,6 +278,7 @@ export async function recordCapture(input: {
     input.vision?.model ?? null,
     input.error,
     input.domain,
+    Date.now(),
   ])
 }
 

@@ -81,6 +81,7 @@ const BASE_ROW: ScanRow = {
   capture_quality: null,
   site_category: null,
   vision_model: null,
+  captured_at: null,
 }
 
 function scanRow(overrides: Partial<ScanRow> = {}): ScanRow {
