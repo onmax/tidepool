@@ -24,7 +24,7 @@ export async function replyOnDiscord(target: { thread: string, messageId: string
 }
 
 async function spoilerFile(scan: ScanRow, domain: string): Promise<{ data: ArrayBuffer, filename: string, mimeType: string } | null> {
-  const image = await readPostImage({ screenshotKey: scan.screenshot_key, ogImageKey: scan.og_image_key, ogImage: scan.og_image, captureQuality: scan.capture_quality }, IMAGE_MAX_BYTES, domain)
+  const image = await readPostImage({ screenshotKey: scan.screenshot_key, ogImageKey: scan.og_image_key, ogImage: scan.og_image, captureQuality: scan.capture_quality, nsfwLabel: scan.nsfw_label }, IMAGE_MAX_BYTES, domain)
   if (!image) return null
   return { data: image.data.buffer, filename: `SPOILER_${domain}.${image.type === 'image/png' ? 'png' : 'jpg'}`, mimeType: image.type }
 }

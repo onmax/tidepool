@@ -27,6 +27,8 @@ export const config = {
   get maxDetectsPerHour() { return num('MAX_DETECTS_PER_HOUR', 60) },
   /** Most vision calls in one day. */
   get maxVisionPerDay() { return num('MAX_VISION_PER_DAY', 50) },
+  /** Most of those vision calls that submit-form scans may use in one day. */
+  get maxSubmitVisionPerDay() { return num('MAX_SUBMIT_VISION_PER_DAY', 20) },
   /** The vision model reads screenshots only when the AI Gateway key is set. */
   get visionEnabled() { return text('AI_GATEWAY_API_KEY') !== '' },
   get visionModel() { return text('VISION_MODEL') || 'google/gemini-3.5-flash-lite' },

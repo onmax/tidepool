@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 
 process.env.BLUESKY_HANDLE = 'tidepool.test'
 process.env.BLUESKY_REPLY_ALLOW_DIDS = 'did:plc:alice'
+// A screenshot is taken only when a vision model can moderate it. The screenshotter is a stub.
+process.env.AI_GATEWAY_API_KEY = 'test'
 
 const { createTestDb } = await import('../../../test/test-db.ts')
 const store = await import('../store.ts')
@@ -179,6 +181,17 @@ test('detect publishes capture for a Nuxt hit and stores the merged detection', 
 
   await handleDetect({ domain: 'detect-nuxt.example', reason: 'rescan' }, { publish: publisher })
   assert.equal((await store.getScan('detect-nuxt.example'))?.is_nuxt, 0)
+})
+
+test('a submitted scan stays submitted across a redirect and marks its capture', async () => {
+  pages['https://submit-src.example/'] = { html: PLAIN_HTML, url: 'https://submit-dest.example/' }
+  pages['https://submit-dest.example/'] = { html: NUXT_HTML }
+  const { publisher, sent } = recordingPublisher()
+  await handleDetect({ domain: 'submit-src.example', reason: 'submit' }, { publish: publisher })
+  assert.deepEqual(sent[0]!.message, { domain: 'submit-dest.example', reason: 'submit', via: ['submit-src.example'] })
+  await handleDetect(sent[0]!.message as Messages['detect'], { publish: publisher })
+  assert.equal(sent[1]!.topic, 'capture')
+  assert.equal((sent[1]!.message as Messages['capture']).submitted, true)
 })
 
 test('a rescan without notifications carries the intent through the outbox to a capture that publishes no notification', async () => {

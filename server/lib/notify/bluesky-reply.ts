@@ -31,7 +31,7 @@ function selfLabels(label: ScanRow['nsfw_label'] | null): Array<'porn' | 'sexual
 export async function replyOnBluesky(target: ReplyTarget, requested: string, domain: string, scan: ScanRow | null): Promise<void> {
   const body = buildReplyBody(scan, domain, requested === domain ? undefined : requested)
   const image = scan?.is_nuxt
-    ? await readPostImage({ screenshotKey: scan.screenshot_key, ogImageKey: scan.og_image_key, ogImage: scan.og_image, captureQuality: scan.capture_quality }, THUMB_MAX_BYTES, domain)
+    ? await readPostImage({ screenshotKey: scan.screenshot_key, ogImageKey: scan.og_image_key, ogImage: scan.og_image, captureQuality: scan.capture_quality, nsfwLabel: scan.nsfw_label }, THUMB_MAX_BYTES, domain)
     : null
   const thumb = image ? new Blob([image.data], { type: image.type }) : undefined
   const labels = selfLabels(scan?.nsfw_label ?? null)

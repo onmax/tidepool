@@ -80,9 +80,10 @@ The handler records every mention that has a link. It queues a `reply` only when
 - A hit never goes live. The `sink` Channel writes a row.
 - A Bluesky reply goes only to a DID in `BLUESKY_REPLY_ALLOW_DIDS`. The Connection signs in only as `BLUESKY_HANDLE`. Leave both empty to turn Bluesky off.
 - The Discord bot answers only in `DISCORD_TEST_GUILD_ID`.
-- `MAX_DETECTS_PER_HOUR` (60) and `MAX_VISION_PER_DAY` (50) cap the volume.
+- `MAX_DETECTS_PER_HOUR` (60) caps the scans from the firehose and the submit form together. `MAX_VISION_PER_DAY` (50) caps the screenshots, and `MAX_SUBMIT_VISION_PER_DAY` (20) is the most of those that submitted sites can use.
 - `FIREHOSE_ENABLED=0` stops the firehose.
-- Pages, the read APIs, Blob images and the submit form are public. The form allows 5 submissions per minute per address, counted in the Database, and the two budgets above cap the scans behind it.
+- Pages, the read APIs, Blob images and the submit form are public. The Rate Limit primitive allows 5 submissions per minute per address. A submission that finds the hour's detect budget spent queues nothing and answers `busy`.
+- A screenshot is taken only when `AI_GATEWAY_API_KEY` is set, and is stored in Blob only after the vision model has read it. A page or reply never shows a screenshot that has no verdict. An `nsfw` one is blurred on the page and marked as a spoiler or with a self-label in a reply.
 - Every other `/api/` route needs `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie. The operations and the CLI go through ViteHub's own routes, which check the Console key.
 - Every fetch of a URL from a post or a page goes through `publicFetch`, and the screenshot Browser runs with `network: 'public'`. A site that resolves or redirects to a private address is stored as a `blocked` scan (`egress-blocked`) and is not retried.
 - Every response sends `X-Robots-Tag: noindex`, and every page has `<meta name="robots" content="noindex">`.

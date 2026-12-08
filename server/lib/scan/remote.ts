@@ -1,5 +1,5 @@
 import { config } from '../config.ts'
-import { claimBudget } from '../store.ts'
+import { claimBudget, releaseBudget } from '../store.ts'
 import type { SiteCategory } from '#shared/utils/categories'
 
 export type CaptureQuality = 'ok' | 'cookie-wall' | 'bot-challenge' | 'error-page' | 'blank' | 'parked' | 'login-wall' | 'overlay'
@@ -35,8 +35,9 @@ export interface RemoteCaptureResult {
 export type Screenshotter = (url: string, domain: string) => Promise<RemoteCaptureResult | null>
 
 /**
- * Runs the `capture` Browser Definition, stores the JPEG in Blob as `screenshots/<domain>.jpg`
- * and, when `AI_GATEWAY_API_KEY` is set, reads it with the vision model.
+ * Runs the `capture` Browser Definition, reads the JPEG with the vision model, and stores it
+ * in Blob as `screenshots/<domain>.jpg` only when the model gave a verdict. A screenshot that
+ * no moderation read is never stored, so it can never be served.
  */
 async function browserScreenshot(url: string, domain: string): Promise<RemoteCaptureResult> {
   // Imported here so the pipeline stays importable outside the app, in tests.
@@ -45,18 +46,16 @@ async function browserScreenshot(url: string, domain: string): Promise<RemoteCap
     import('vite-hub/blob'),
     import('../vision/vision.ts'),
   ])
+  const failed = (error: string): RemoteCaptureResult => ({ imageKey: null, imageUrl: null, width: 0, height: 0, bytes: 0, capturedAt: Date.now(), nsfw: null, vision: null, error })
   const [browserError, shot] = await useBrowser('capture').run({ url })
   if (browserError) {
     const cause = browserError.cause instanceof Error ? `: ${browserError.cause.message}` : ''
-    return { imageKey: null, imageUrl: null, width: 0, height: 0, bytes: 0, capturedAt: Date.now(), nsfw: null, vision: null, error: `${browserError.message}${cause}` }
+    return failed(`${browserError.message}${cause}`)
   }
+  const { result: vision } = await analyseImageDetailed(config.visionModel, shot.image, 'image/jpeg', { url, domain, kind: 'screenshot', pageText: shot.pageText })
+  if (!vision) return failed('vision: no verdict, screenshot not stored')
   const pathname = `screenshots/${domain.replace(/[^a-z0-9.-]/gi, '_')}.jpg`
-  const [[blobError], vision] = await Promise.all([
-    blob.put(pathname, shot.image, { contentType: 'image/jpeg' }),
-    config.visionEnabled
-      ? analyseImageDetailed(config.visionModel, shot.image, 'image/jpeg', { url, domain, kind: 'screenshot', pageText: shot.pageText }).then(analysis => analysis.result)
-      : null,
-  ])
+  const [blobError] = await blob.put(pathname, shot.image, { contentType: 'image/jpeg' })
   return {
     imageKey: blobError ? null : pathname,
     imageUrl: null,
@@ -76,8 +75,25 @@ export function setScreenshotter(next: Screenshotter): void {
   screenshotter = next
 }
 
-/** Captures `url` unless today's vision budget (`MAX_VISION_PER_DAY`) is spent. */
-export async function remoteCapture(url: string, domain: string): Promise<RemoteCaptureResult | null> {
-  if (!await claimBudget('vision', config.maxVisionPerDay, 24 * 60 * 60 * 1000, Date.now())) return null
+export interface CaptureOptions {
+  /** The scan came from the public submit form. */
+  submitted?: boolean
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Captures `url` unless today's vision budget (`MAX_VISION_PER_DAY`) is spent. A submitted
+ * scan also needs room in `MAX_SUBMIT_VISION_PER_DAY`, so the form cannot use the whole
+ * budget. Without `AI_GATEWAY_API_KEY` nothing can moderate a screenshot, so none is taken.
+ */
+export async function remoteCapture(url: string, domain: string, options: CaptureOptions = {}): Promise<RemoteCaptureResult | null> {
+  if (!config.visionEnabled) return null
+  const now = Date.now()
+  if (options.submitted && !await claimBudget('vision-submit', config.maxSubmitVisionPerDay, DAY_MS, now)) return null
+  if (!await claimBudget('vision', config.maxVisionPerDay, DAY_MS, now)) {
+    if (options.submitted) await releaseBudget('vision-submit', DAY_MS, now)
+    return null
+  }
   return screenshotter(url, domain)
 }

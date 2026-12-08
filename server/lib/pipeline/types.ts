@@ -4,9 +4,11 @@ export interface Messages {
   /**
    * `via` lists the domains that redirected here, in order, when the message follows a redirect.
    * `notify: false` means the capture that follows publishes no notification.
+   * `submitted: true` means the capture came from the public submit form, and counts against
+   * `MAX_SUBMIT_VISION_PER_DAY`.
    */
   detect: { domain: string, reason: 'firehose' | 'submit' | 'reply' | 'redirect' | 'rescan', via?: string[], notify?: false }
-  capture: { domain: string, finalUrl: string, candidateOgImage: string | null, via?: string[], notify?: false }
+  capture: { domain: string, finalUrl: string, candidateOgImage: string | null, via?: string[], notify?: false, submitted?: true }
   notify: { domain: string }
   reply:
     | { via: 'discord', messageId: string, thread: string, authorId: string, domain: string }

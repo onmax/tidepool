@@ -3,7 +3,7 @@ import { log } from '../log.ts'
 import { scanHtml } from './html.ts'
 import { probeNuxtEndpoints } from './probe.ts'
 import { huntNuxtVersion, scanReferencedJs } from './js.ts'
-import { remoteCapture, type VisionResult } from './remote.ts'
+import { remoteCapture, type CaptureOptions, type VisionResult } from './remote.ts'
 import { canonicalDomain } from '../domains.ts'
 import { parse as parseHost } from 'tldts'
 import type { DetectionResult, DetectionSignal } from './detect.ts'
@@ -249,10 +249,11 @@ export async function captureForDomain(
   domain: string,
   finalUrl: string,
   candidateOgImage: string | null,
+  options: CaptureOptions = {},
 ): Promise<CaptureOutcome> {
   const ogImage = candidateOgImage ? await validateOgImage(candidateOgImage) : null
   if (candidateOgImage) log.debug(`[capture] ${domain} og:image ${ogImage ? `ok: ${ogImage}` : `rejected (${candidateOgImage})`}`)
-  const capture = await remoteCapture(finalUrl, domain)
+  const capture = await remoteCapture(finalUrl, domain, options)
   const failed = capture?.error && !capture.imageKey ? capture.error : null
   if (failed) log.warn(`[capture] ${domain} scanner reported: ${failed}`)
   const nsfw = capture?.nsfw

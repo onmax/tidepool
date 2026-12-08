@@ -73,7 +73,7 @@ const BASE_ROW: ScanRow = {
   hosting_cdn: null,
   screenshot_key: SCREENSHOT_KEY,
   og_image_key: null,
-  nsfw_label: null,
+  nsfw_label: 'safe',
   nsfw_score: null,
   nsfw_categories: null,
   nsfw_classified_at: null,
@@ -97,6 +97,7 @@ const imageInput = (overrides: Partial<PostImageInput> = {}): PostImageInput => 
   ogImageKey: null,
   ogImage: null,
   captureQuality: null,
+  nsfwLabel: 'safe',
   ...overrides,
 })
 
@@ -118,7 +119,13 @@ test('choosePostImage drops a screenshot whose capture was not ok', () => {
   }
 })
 
-test('choosePostImage treats an unclassified capture as usable', () => {
+test('choosePostImage never posts a screenshot that moderation did not pass', () => {
+  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, nsfwLabel: null })), 'none')
+  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImageKey: OG_KEY, nsfwLabel: null })), 'og-image')
+  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, nsfwLabel: 'nsfw' })), 'screenshot')
+})
+
+test('choosePostImage treats a capture with no quality verdict as usable', () => {
   assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, captureQuality: null })), 'screenshot')
   assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, captureQuality: 'ok' })), 'screenshot')
 })

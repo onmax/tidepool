@@ -10,8 +10,9 @@ import type { ImageSources } from '#shared/api'
  *   for the handful of rows where the daemon recorded an og:image origin but the Blob
  *   upload never landed (network failure, Blob downtime). Plain `<img src>` renders it.
  * - `nsfwLabel` is the classifier's verdict on the screenshot bytes. Null = unclassified
- *   (older row or classifier failed). `suggestive` renders normally; `nsfw` is blurred
- *   with a click-to-reveal control.
+ *   (older row or classifier failed), and then `screenshotKey` is null too: a screenshot
+ *   that no moderation read is never shown. `suggestive` renders normally; `nsfw` is
+ *   blurred with a click-to-reveal control.
  * - `altText` describes the screenshot in one sentence; null when the row predates the
  *   vision model or classification failed.
  * - `captureQuality` is what the screenshot actually shows (`ok`, `cookie-wall`,
@@ -26,7 +27,7 @@ export function imageSourcesFor(input: {
   captureQuality: string | null
 }): ImageSources {
   return {
-    screenshotKey: input.screenshotKey,
+    screenshotKey: input.nsfwLabel ? input.screenshotKey : null,
     ogImageKey: input.ogImageKey,
     ogImageUrl: input.ogImage,
     nsfwLabel: input.nsfwLabel,

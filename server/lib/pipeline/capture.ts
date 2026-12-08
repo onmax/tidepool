@@ -29,7 +29,7 @@ export async function handleCapture(message: Messages['capture'], deps: Pipeline
     await publishPendingHandoffs(deps.publish, keys, clock())
     return
   }
-  const captured = await captureForDomain(message.domain, message.finalUrl, message.candidateOgImage)
+  const captured = await captureForDomain(message.domain, message.finalUrl, message.candidateOgImage, { submitted: message.submitted === true })
   const notify = await withTransaction(async () => {
     await recordCapture({
       domain: message.domain,

@@ -1,9 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as v from 'valibot'
+import { createTestDb } from '../../test/test-db.ts'
 import { queueSubmit, SubmitSchema, toDomain, type SubmitDeps } from './submit.ts'
 import type { Messages, Publisher } from './pipeline/index.ts'
-import type { ScanRow } from './store.ts'
+import { setDb, type ScanRow } from './store.ts'
+
+setDb(await createTestDb())
 
 interface Recorded {
   topic: string
@@ -143,5 +146,19 @@ test('operations accept the domains a submission accepts and refuse the rest', (
   assert.equal(toDomain('https://Example.com/path?q=1'), 'example.com')
   for (const input of ['127.0.0.1', 'http://localhost:3000/', 'http://[::1]/', '10.0.0.1', 'not a domain']) {
     assert.throws(() => toDomain(input), `${input} was accepted`)
+  }
+})
+
+test('a submission counts against the hourly detect budget', async () => {
+  process.env.MAX_DETECTS_PER_HOUR = '1'
+  try {
+    const now = 1_900_000_000_000
+    const { deps, published } = makeDeps({ now: () => now })
+    assert.equal((await queueSubmit('first.example', deps)).status, 'queued')
+    assert.equal((await queueSubmit('second.example', deps)).status, 'busy')
+    assert.deepEqual(published.map(p => p.message.domain), ['first.example'])
+  }
+  finally {
+    delete process.env.MAX_DETECTS_PER_HOUR
   }
 })

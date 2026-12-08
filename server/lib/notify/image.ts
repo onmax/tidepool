@@ -12,9 +12,10 @@ export interface PostImageInput {
   /** Upstream og:image URL, used when the Blob copy never landed. */
   ogImage: string | null
   /** The vision model's `capture` verdict on the screenshot: `ok` when it shows the
-   *  page, a wall or failure state otherwise. `null` means the row was never classified,
-   *  and is treated as usable. */
+   *  page, a wall or failure state otherwise. `null` means the row predates the verdict. */
   captureQuality: string | null
+  /** The moderation verdict on the screenshot. Null means no moderation read it. */
+  nsfwLabel: string | null
 }
 
 /** The bytes and content type of the image that a reply attaches. */
@@ -43,14 +44,15 @@ export function setBlobReader(next: BlobReader): void {
 }
 
 /**
- * Picks the image a notification should carry: the screenshot, then the og:image. An
- * unusable screenshot is never posted, so the post can go out without an image.
+ * Picks the image a notification should carry: the screenshot, then the og:image. A
+ * screenshot is posted only when moderation read it and it shows the page, so the post can
+ * go out without an image. The reply marks an `nsfw` one as a spoiler or a self-label.
  */
 export function choosePostImage(input: PostImageInput): PostImageSource {
   // A capture that the vision model judged as anything but `ok` names a wall or a failure
   // (cookie wall, bot challenge, error page, blank, parked, login wall, overlay), so the
   // screenshot isn't a usable view of the site.
-  const usableScreenshot = Boolean(input.screenshotKey) && (input.captureQuality === null || input.captureQuality === 'ok')
+  const usableScreenshot = Boolean(input.screenshotKey) && input.nsfwLabel !== null && (input.captureQuality === null || input.captureQuality === 'ok')
   if (usableScreenshot) return 'screenshot'
   return input.ogImageKey || input.ogImage ? 'og-image' : 'none'
 }

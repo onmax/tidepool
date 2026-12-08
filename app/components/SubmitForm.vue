@@ -13,6 +13,7 @@ const sent = computed(() => {
 const STATUS_COPY = {
   'queued': 'queued for scanning. Check back in a minute or two.',
   'recently-scanned': 'already scanned recently.',
+  'busy': 'the scanner is at its hourly limit. Try again later.',
 } as const
 </script>
 

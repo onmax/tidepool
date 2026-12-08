@@ -1,7 +1,8 @@
 import * as v from 'valibot'
 import { config } from './config.ts'
 import { canonicalDomain, normaliseUrl, shouldSkipDomain } from './domains.ts'
-import { idempotencyKey, type Messages, type Publisher } from './pipeline/index.ts'
+import { publishBudgetedDetect } from './pipeline/firehose.ts'
+import type { Publisher } from './pipeline/index.ts'
 import type { ScanRow } from './store.ts'
 
 export interface SubmitDeps {
@@ -17,7 +18,8 @@ export interface SubmitDeps {
 
 export type SubmitResult = {
   domain: string
-  status: 'queued' | 'recently-scanned'
+  /** `busy` means the detect budget of the hour is spent, and nothing was queued. */
+  status: 'queued' | 'recently-scanned' | 'busy'
   /** When the domain was last scanned, for `recently-scanned`. */
   scannedAt: number | null
 }
@@ -55,7 +57,8 @@ export function toDomain(input: string): string {
 
 /**
  * Records the sighting of a submitted domain and publishes detection unless the stored
- * scan is recent enough.
+ * scan is recent enough. The detection counts against `MAX_DETECTS_PER_HOUR`, as a
+ * firehose sighting does.
  */
 export async function queueSubmit(domain: string, deps: SubmitDeps): Promise<SubmitResult> {
   await deps.recordDomainSeen(domain)
@@ -66,7 +69,6 @@ export async function queueSubmit(domain: string, deps: SubmitDeps): Promise<Sub
     return { domain, status: 'recently-scanned', scannedAt: existing.scanned_at }
   }
 
-  const detect: Messages['detect'] = { domain, reason: 'submit' }
-  await deps.publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect, now) })
-  return { domain, status: 'queued', scannedAt: null }
+  const queued = await publishBudgetedDetect(deps.publish, { domain, reason: 'submit' }, now)
+  return { domain, status: queued ? 'queued' : 'busy', scannedAt: null }
 }

@@ -25,7 +25,8 @@ interface DetectedState {
 
 /**
  * A reply-triggered detection stays reply-triggered across a redirect, so the destination
- * is held to the reply freshness window.
+ * is held to the reply freshness window. A submitted one stays submitted, so its capture
+ * counts against the submit share of the vision budget.
  */
 function nextHandoff(message: Messages['detect'], state: DetectedState, now: number): Handoff | null {
   const via = message.via ?? []
@@ -35,7 +36,7 @@ function nextHandoff(message: Messages['detect'], state: DetectedState, now: num
     if (shouldSkipDomain(state.redirectedTo) || via.includes(state.redirectedTo)) return null
     return handoff('detect', {
       domain: state.redirectedTo,
-      reason: message.reason === 'reply' ? 'reply' : 'redirect',
+      reason: message.reason === 'reply' || message.reason === 'submit' ? message.reason : 'redirect',
       via: [...via, message.domain],
       ...notify,
     }, now, once)
@@ -47,6 +48,7 @@ function nextHandoff(message: Messages['detect'], state: DetectedState, now: num
       candidateOgImage: state.ogImage,
       ...(via.length > 0 ? { via } : {}),
       ...notify,
+      ...(message.reason === 'submit' ? { submitted: true as const } : {}),
     }, now, once)
   }
   return null
