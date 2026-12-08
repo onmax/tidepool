@@ -1,35 +1,34 @@
 import type { StatsResponse, VersionBucket } from '#shared/api'
 import { defineEventHandler } from 'nuxt/server'
 
-interface ScanCountsRow {
+interface CountsRow {
   scans: number
   nuxt_hits: number
   errors: number
   blocked: number
   last_scan_at: number
-}
-
-interface DomainCountsRow {
   domains: number
   pending_scan: number
 }
 
 export default defineEventHandler(async (): Promise<StatsResponse> => {
-  const [scanCounts, domainCounts, notificationChannels, rawVersions, hosting, published] = await Promise.all([
-    one<ScanCountsRow>(`
-      SELECT COUNT(*) AS scans,
-             COUNT(*) FILTER (WHERE is_nuxt = 1) AS nuxt_hits,
-             COUNT(*) FILTER (WHERE error IS NOT NULL) AS errors,
-             COUNT(*) FILTER (WHERE outcome = 'blocked') AS blocked,
-             MAX(scanned_at) AS last_scan_at
-      FROM scans
-    `),
+  const [counts, notificationChannels, rawVersions, hosting, published] = await Promise.all([
     // `scans.domain` is the primary key, so the left join yields exactly one row per domain.
-    one<DomainCountsRow>(`
-      SELECT COUNT(*) AS domains,
-             COUNT(*) FILTER (WHERE s.domain IS NULL) AS pending_scan
-      FROM domains d
-      LEFT JOIN scans s ON s.domain = d.domain
+    one<CountsRow>(`
+      SELECT s.*, d.*
+      FROM (
+        SELECT COUNT(*) AS scans,
+               COUNT(*) FILTER (WHERE is_nuxt = 1) AS nuxt_hits,
+               COUNT(*) FILTER (WHERE error IS NOT NULL) AS errors,
+               COUNT(*) FILTER (WHERE outcome = 'blocked') AS blocked,
+               MAX(scanned_at) AS last_scan_at
+        FROM scans
+      ) s, (
+        SELECT COUNT(*) AS domains,
+               COUNT(*) FILTER (WHERE s.domain IS NULL) AS pending_scan
+        FROM domains d
+        LEFT JOIN scans s ON s.domain = d.domain
+      ) d
     `),
     query<{ channel: string, count: number }>(`
       SELECT channel, COUNT(*) AS count FROM notifications
@@ -49,22 +48,22 @@ export default defineEventHandler(async (): Promise<StatsResponse> => {
       FROM scans WHERE is_nuxt = 1
       GROUP BY label ORDER BY COUNT(*) DESC
     `),
-    // The versions published to npm, as written by the nuxt-versions schedule. An empty set
-    // when the table is not readable.
+    // The versions published to npm, as written by the nuxt-versions schedule.
     query<{ version: string }>('SELECT version FROM nuxt_versions')
-      .then(rows => new Set(rows.map(row => row.version)))
-      .catch(() => new Set<string>()),
+      .then(rows => new Set(rows.map(row => row.version))),
   ])
+  // Aggregates over whole tables always return one row.
+  if (!counts) throw new Error('the stats query returned no row')
 
   const stats = {
-    domains: domainCounts!.domains,
-    scans: scanCounts!.scans,
-    nuxtHits: scanCounts!.nuxt_hits,
-    errors: scanCounts!.errors,
+    domains: counts.domains,
+    scans: counts.scans,
+    nuxtHits: counts.nuxt_hits,
+    errors: counts.errors,
     notifications: notificationChannels.reduce((sum, row) => sum + row.count, 0),
-    blocked: scanCounts!.blocked,
-    pendingScan: domainCounts!.pending_scan,
-    lastScanAt: scanCounts!.last_scan_at,
+    blocked: counts.blocked,
+    pendingScan: counts.pending_scan,
+    lastScanAt: counts.last_scan_at,
   }
 
   // Versions split into three buckets used by the dashboard's chart vs. sidebar:

@@ -44,7 +44,7 @@ export async function uploadOgImage(domain: string, ogImageUrl: string): Promise
     }
     // Imported here so the pipeline stays importable outside the app, in tests.
     const { blob } = await import('vite-hub/blob')
-    const extension = EXTENSIONS.get(type.split(';')[0]!.trim().toLowerCase()) ?? 'jpg'
+    const extension = EXTENSIONS.get(type.replace(/;.*/s, '').trim().toLowerCase()) ?? 'jpg'
     const filename = domain.replace(/[^a-z0-9.-]/gi, '_')
     const [error, stored] = await blob.put(`og-images/${filename}.${extension}`, bytes, { contentType: type })
     if (error) throw error
