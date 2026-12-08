@@ -34,8 +34,6 @@ export interface RemoteCaptureResult {
 /** Takes the screenshot and reads it with the vision model. Returns null when there is none. */
 export type Screenshotter = (url: string, domain: string) => Promise<RemoteCaptureResult | null>
 
-const VISION_MODEL = process.env.VISION_MODEL || 'google/gemini-3.5-flash-lite'
-
 /**
  * Runs the `capture` Browser Definition, stores the JPEG in Blob as `screenshots/<domain>.jpg`
  * and, when `AI_GATEWAY_API_KEY` is set, reads it with the vision model.
@@ -55,8 +53,8 @@ async function browserScreenshot(url: string, domain: string): Promise<RemoteCap
   const pathname = `screenshots/${domain.replace(/[^a-z0-9.-]/gi, '_')}.jpg`
   const [[blobError], vision] = await Promise.all([
     blob.put(pathname, shot.image, { contentType: 'image/jpeg' }),
-    process.env.AI_GATEWAY_API_KEY
-      ? analyseImageDetailed(VISION_MODEL, shot.image, 'image/jpeg', { url, domain, kind: 'screenshot', pageText: shot.pageText }).then(analysis => analysis.result)
+    config.visionEnabled
+      ? analyseImageDetailed(config.visionModel, shot.image, 'image/jpeg', { url, domain, kind: 'screenshot', pageText: shot.pageText }).then(analysis => analysis.result)
       : null,
   ])
   return {

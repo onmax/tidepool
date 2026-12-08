@@ -1,16 +1,30 @@
 {
   "overrides": [
     {
-      "files": ["server/browsers/capture.ts", "server/lib/vision/page-text.ts"],
-      "rules": { "nitro/server/no-browser-api": "off" }
+      "files": [
+        "server/browsers/capture.ts",
+        "server/lib/vision/page-text.ts"
+      ],
+      "rules": {
+        "nitro/server/no-browser-api": "off"
+      }
     },
     {
-      "files": ["server/**"],
-      "rules": { "nitro/runtime/no-process-env-in-server": "off" }
+      "files": [
+        "server/lib/config.ts"
+      ],
+      "rules": {
+        "nitro/runtime/no-process-env-in-server": "off"
+      }
     },
     {
-      "files": ["server/lib/db/**", "server/utils/db.ts"],
-      "rules": { "typescript/evidence/no-caller-chosen-result-type": "off" }
+      "files": [
+        "server/lib/db/**",
+        "server/utils/db.ts"
+      ],
+      "rules": {
+        "typescript/evidence/no-caller-chosen-result-type": "off"
+      }
     }
   ]
 }

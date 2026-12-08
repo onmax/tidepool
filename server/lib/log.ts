@@ -1,5 +1,6 @@
 import { createConsola } from 'consola'
+import { config } from './config.ts'
 
 export const log = createConsola({
-  level: process.env.VERBOSE === '1' ? 4 : 3,
+  level: config.verbose ? 4 : 3,
 })
