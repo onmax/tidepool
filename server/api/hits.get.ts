@@ -1,6 +1,7 @@
 import { defineCachedFunction } from 'nitro/cache'
 import { defineEventHandler, getQuery } from 'nuxt/server'
 import type { HitsResponse } from '#shared/api'
+import { HITS_MAX_PAGE, parseHitsPage, parseHitsVersion } from '../lib/hits-query.ts'
 import { parseSignals } from '../lib/signals.ts'
 
 const PAGE_SIZE = 30
@@ -81,7 +82,7 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
     total,
     page,
     pageSize: PAGE_SIZE,
-    pageCount: Math.ceil(total / PAGE_SIZE),
+    pageCount: Math.min(Math.ceil(total / PAGE_SIZE), HITS_MAX_PAGE),
     sort: sortKey,
     order: order.toLowerCase(),
     hits: rows.map(r => ({
@@ -117,8 +118,8 @@ const queryHitsCached = defineCachedFunction(queryHits, {
 export default defineEventHandler((event): HitsResponse | Promise<HitsResponse> => {
   const eventQuery = getQuery(event)
   const category = isSiteCategory(eventQuery.category) ? eventQuery.category : null
-  const page = Math.max(1, Number(eventQuery.page) || 1)
-  const version = typeof eventQuery.version === 'string' ? eventQuery.version : null
+  const page = parseHitsPage(eventQuery.page)
+  const version = parseHitsVersion(eventQuery.version)
   const sortKey = typeof eventQuery.sort === 'string' && SORTS.has(eventQuery.sort) ? eventQuery.sort : 'scanned_at'
   const orderRaw = typeof eventQuery.order === 'string' ? eventQuery.order.toLowerCase() : 'desc'
   const order = orderRaw === 'asc' ? 'ASC' : 'DESC'
