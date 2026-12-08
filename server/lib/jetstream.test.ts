@@ -35,16 +35,16 @@ test('a missing stored cursor resumes at the live tail', () => {
 })
 
 test('a corrupt stored cursor resumes at the live tail', () => {
-  assert.equal(resumableCursor('not-a-number'), null)
-  assert.equal(resumableCursor('0'), null)
+  assert.equal(resumableCursor(Number.NaN), null)
+  assert.equal(resumableCursor(0), null)
 })
 
 test('a stored cursor younger than a day is reused', () => {
   const now = CURSOR / 1000
-  assert.equal(resumableCursor(String(CURSOR), now), CURSOR)
+  assert.equal(resumableCursor(CURSOR, now), CURSOR)
 })
 
 test('a stored cursor older than a day is ignored', () => {
   const now = CURSOR / 1000 + CURSOR_MAX_AGE_MS + 1
-  assert.equal(resumableCursor(String(CURSOR), now), null)
+  assert.equal(resumableCursor(CURSOR, now), null)
 })

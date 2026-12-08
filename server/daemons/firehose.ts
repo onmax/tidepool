@@ -2,7 +2,6 @@ import { useChannel } from 'vite-hub/channels/server'
 import { defineDaemon } from 'vite-hub/daemon'
 import { config } from '../lib/config.ts'
 import { db } from '../lib/db/vitehub.ts'
-import { getMeta } from '../lib/db/meta.ts'
 import { domainsFromUrls } from '../lib/domains.ts'
 import { extractMentionDids, extractUrls } from '../lib/extract.ts'
 import { FirehoseBatcher } from '../lib/firehose-batcher.ts'
@@ -41,19 +40,16 @@ export default defineDaemon<{ cursor: number | null }>({
       flushMs: config.firehoseFlushMs,
       rescanAfterMs: config.rescanAfterMs,
       enqueue: domain => publishFirehoseDetect(publish, domain, Date.now()),
+      // The Daemon state holds the cursor, so `vitehub daemon get firehose` shows it.
+      saveCursor: cursor => state.set({ cursor }),
     })
-    // The cursor lives in `meta.jetstream_cursor`, written by the batcher on each flush.
-    // The Daemon state mirrors it for `vitehub daemon get`.
-    const mirror = setInterval(() => void state.set({ cursor: batcher.latestCursor() }), 10_000)
     onStop(async () => {
-      clearInterval(mirror)
       batcher.stop()
       await batcher.drain()
       await Promise.allSettled([...inflight])
-      await state.set({ cursor: batcher.latestCursor() })
     })
 
-    const cursor = resumableCursor(await getMeta(db, 'jetstream_cursor'))
+    const cursor = resumableCursor((await state.get())?.cursor)
     startJetstream({
       signal,
       cursor,

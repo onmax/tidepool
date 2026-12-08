@@ -6,7 +6,7 @@ import { JetstreamEventSchema, type JetstreamEvent } from './extract.ts'
 export interface JetstreamOptions {
   onEvent: (event: JetstreamEvent) => void
   signal?: AbortSignal
-  /** Cursor (microseconds) read from the database at boot, if one was stored. */
+  /** Cursor (microseconds) that the Daemon state held at boot, if one was stored. */
   cursor?: number | null
   /** Latest cursor this process has seen; preferred over `cursor` once it has one. */
   getCursor?: () => number | null
@@ -21,12 +21,10 @@ export const CURSOR_REWIND_US = 5_000_000
 export const CURSOR_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
 /** Resume point for a stored cursor value, or null when it is missing, unusable, or stale. */
-export function resumableCursor(saved: string | null, now = Date.now()): number | null {
-  if (saved === null) return null
-  const cursor = Number(saved)
-  if (!Number.isFinite(cursor) || cursor <= 0) return null
-  if (now - cursor / 1000 > CURSOR_MAX_AGE_MS) return null
-  return cursor
+export function resumableCursor(saved: number | null | undefined, now = Date.now()): number | null {
+  if (saved == null || !Number.isFinite(saved) || saved <= 0) return null
+  if (now - saved / 1000 > CURSOR_MAX_AGE_MS) return null
+  return saved
 }
 
 /** Subscription URL for a cursor in microseconds (null = live tail). */

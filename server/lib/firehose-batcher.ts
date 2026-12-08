@@ -1,6 +1,5 @@
 import { log } from './log.ts'
 import type { Db } from './db/client.ts'
-import { setMeta } from './db/meta.ts'
 
 export interface FirehoseBatcherOptions {
   db: Db
@@ -11,6 +10,8 @@ export interface FirehoseBatcherOptions {
   /** Hand a domain that is due a scan to the publisher. `false` means the publisher takes no
    *  more this flush, so the rest wait for a later sighting. */
   enqueue: (domain: string) => boolean | Promise<boolean>
+  /** Stores the cursor after the counts of a flush are stored. */
+  saveCursor: (cursor: number) => Promise<void>
   now?: () => number
 }
 
@@ -27,6 +28,7 @@ export class FirehoseBatcher {
   readonly #flushMs: number
   readonly #rescanAfterMs: number
   readonly #enqueue: (domain: string) => boolean | Promise<boolean>
+  readonly #saveCursor: (cursor: number) => Promise<void>
   readonly #now: () => number
   readonly #timer: ReturnType<typeof setInterval>
   #counts = new Map<string, number>()
@@ -38,6 +40,7 @@ export class FirehoseBatcher {
     this.#flushMs = opts.flushMs
     this.#rescanAfterMs = opts.rescanAfterMs
     this.#enqueue = opts.enqueue
+    this.#saveCursor = opts.saveCursor
     this.#now = opts.now ?? Date.now
     this.#timer = setInterval(() => void this.flush(), this.#flushMs)
     this.#timer.unref()
@@ -111,7 +114,7 @@ export class FirehoseBatcher {
     // The counts are stored, so nothing below adds them again. A later flush writes a newer
     // cursor, and the next sighting of a domain queues its detection again.
     try {
-      if (cursor !== null) await setMeta(this.#db, 'jetstream_cursor', String(cursor))
+      if (cursor !== null) await this.#saveCursor(cursor)
       const scans = await this.#db.query<{ domain: string, scanned_at: number }>(
         'SELECT domain, scanned_at FROM scans WHERE domain = ANY($1)',
         [domains],

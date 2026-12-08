@@ -521,6 +521,7 @@ test('the firehose flush publishes detection for exactly the stale domains', asy
     db,
     flushMs: 60_000,
     rescanAfterMs: 1000,
+    saveCursor: async () => {},
     now: () => now,
     enqueue: domain => publishFirehoseDetect(publisher, domain, now),
   })

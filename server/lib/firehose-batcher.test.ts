@@ -1,13 +1,13 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createTestDb } from './db/test-db.ts'
-import { getMeta } from './db/meta.ts'
 import { FirehoseBatcher } from './firehose-batcher.ts'
 import type { Db } from './db/client.ts'
 
 const NOW = 1_760_000_000_000
 
 let db: Db
+const savedCursors: number[] = []
 
 before(async () => {
   db = await createTestDb()
@@ -26,6 +26,7 @@ function makeBatcher(db: Db, enqueued: string[], now = NOW): FirehoseBatcher {
       enqueued.push(domain)
       return true
     },
+    saveCursor: async (cursor) => { savedCursors.push(cursor) },
     now: () => now,
   })
   return batcher
@@ -99,7 +100,7 @@ test('the latest event timestamp becomes the stored cursor', async () => {
   batcher.stop()
 
   assert.equal(batcher.latestCursor(), 9_000)
-  assert.equal(await getMeta(db, 'jetstream_cursor'), '9000')
+  assert.equal(savedCursors.at(-1), 9_000)
 })
 
 test('an empty window writes nothing', async () => {
@@ -122,7 +123,7 @@ test('an empty window writes nothing', async () => {
 
   assert.equal(queries, 0)
   assert.deepEqual(enqueued, [])
-  assert.equal(await getMeta(db, 'jetstream_cursor'), '9000')
+  assert.equal(savedCursors.at(-1), 9_000)
 })
 
 test('a flush in progress is not overlapped, and work recorded meanwhile waits', async () => {
@@ -235,6 +236,7 @@ test('a failure after the upsert commits does not count the batch again', async 
     db,
     flushMs: 60_000,
     rescanAfterMs: 1000,
+    saveCursor: async () => {},
     enqueue: () => {
       if (fail) throw new Error('queue unavailable')
       return true
@@ -283,6 +285,7 @@ test('the first refused enqueue ends the loop for the flush', async () => {
     db,
     flushMs: 60_000,
     rescanAfterMs: 1000,
+    saveCursor: async () => {},
     enqueue: (domain) => {
       offered.push(domain)
       return false
