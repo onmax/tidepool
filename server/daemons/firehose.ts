@@ -10,7 +10,6 @@ import { log } from '../lib/log.ts'
 import { publishFirehoseDetect } from '../lib/pipeline/firehose.ts'
 import { publish } from '../lib/publish.ts'
 import { errorMessage } from '../lib/errors.ts'
-import { setDb } from '../lib/store.ts'
 
 function untilAborted(signal: AbortSignal): Promise<void> {
   return new Promise(resolve => signal.addEventListener('abort', () => resolve(), { once: true }))
@@ -27,7 +26,6 @@ export default defineDaemon<{ cursor: number | null }>({
       return
     }
 
-    setDb(db)
     const inflight = new Set<Promise<void>>()
     const track = (promise: Promise<void>): void => {
       const tracked = promise.catch(err => log.error('[firehose] bluesky receive failed:', errorMessage(err)))

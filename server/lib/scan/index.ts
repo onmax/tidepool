@@ -225,15 +225,7 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
   }
 }
 
-/**
- * Image-capture half of a scan. Validates the og:image, calls the scanner for the
- * screenshot + NSFW classification, and stores the og:image bytes in Blob. The
- * caller passes in the detection outcome so this function doesn't need to redo any of
- * the cheap detection work.
- *
- * Returns the image-related fields the caller should persist. All four image fields can
- * be null independently; failure of one doesn't block the others.
- */
+/** The image fields of a scan. Each one can be null on its own: one failure does not block the others. */
 export interface CaptureOutcome {
   ogImage: string | null
   screenshotKey: string | null
@@ -246,131 +238,46 @@ export interface CaptureOutcome {
   error: string | null
 }
 
+/**
+ * Image-capture half of a scan. Validates the og:image, asks the scanner for the screenshot
+ * and its classification, and stores the og:image bytes in Blob.
+ */
 export async function captureForDomain(
   domain: string,
   finalUrl: string,
   candidateOgImage: string | null,
 ): Promise<CaptureOutcome> {
-  let ogImage: string | null = null
-  let screenshotKey: string | null = null
-  let ogImageKey: string | null = null
-  let nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null = null
-  let nsfwScore: number | null = null
-  let nsfwCategories: string | null = null
-  let nsfwClassifiedAt: number | null = null
-  let vision: VisionResult | null = null
-  let error: string | null = null
-
-  if (candidateOgImage) {
-    ogImage = await validateOgImage(candidateOgImage)
-    if (ogImage) log.debug(`[capture] ${domain} og:image ok: ${ogImage}`)
-    else log.debug(`[capture] ${domain} og:image rejected (${candidateOgImage})`)
-  }
+  const ogImage = candidateOgImage ? await validateOgImage(candidateOgImage) : null
+  if (candidateOgImage) log.debug(`[capture] ${domain} og:image ${ogImage ? `ok: ${ogImage}` : `rejected (${candidateOgImage})`}`)
   const capture = await remoteCapture(finalUrl, domain)
-  if (capture) {
-    screenshotKey = capture.imageKey
-    if (capture.vision) vision = capture.vision
-    if (capture.nsfw) {
-      nsfwLabel = capture.nsfw.label
-      nsfwScore = capture.nsfw.score
-      nsfwCategories = JSON.stringify(capture.nsfw.categories)
-      nsfwClassifiedAt = capture.capturedAt
-    }
-    if (capture.error && !capture.imageKey) {
-      error = `screenshot: ${capture.error}`
-      log.warn(`[capture] ${domain} scanner reported: ${capture.error}`)
-    }
-  }
-  if (ogImage) {
-    ogImageKey = await uploadOgImage(domain, ogImage)
-  }
-
+  const failed = capture?.error && !capture.imageKey ? capture.error : null
+  if (failed) log.warn(`[capture] ${domain} scanner reported: ${failed}`)
+  const nsfw = capture?.nsfw
   return {
     ogImage,
-    screenshotKey,
-    ogImageKey,
-    nsfwLabel,
-    nsfwScore,
-    nsfwCategories,
-    nsfwClassifiedAt,
-    vision,
-    error,
+    screenshotKey: capture?.imageKey ?? null,
+    ogImageKey: ogImage ? await uploadOgImage(domain, ogImage) : null,
+    nsfwLabel: nsfw?.label ?? null,
+    nsfwScore: nsfw?.score ?? null,
+    nsfwCategories: nsfw ? JSON.stringify(nsfw.categories) : null,
+    nsfwClassifiedAt: nsfw && capture ? capture.capturedAt : null,
+    vision: capture?.vision ?? null,
+    error: failed ? `screenshot: ${failed}` : null,
   }
 }
 
-export interface RecaptureOutcome {
-  ogImage: string | null
-  screenshotKey: string | null
-  ogImageKey: string | null
-  nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
-  nsfwScore: number | null
-  nsfwCategories: string | null
-  nsfwClassifiedAt: number | null
-  vision: VisionResult | null
+export interface RecaptureOutcome extends CaptureOutcome {
   finalUrl: string
   title: string | null
   description: string | null
-  error: string | null
 }
 
 /**
- * Refreshes just the image bits of an existing hit: re-fetches HTML to find the current
- * og:image and recaptures the screenshot, then stores both in Blob. Detection
- * signals, confidence and version are untouched; the caller is expected to be operating
- * on a domain already classified as Nuxt. Returns the new image fields plus the live
- * HTML metadata (title, description) so the caller can decide whether to update those
- * too.
+ * Refreshes the images of a known hit from its live page. Detection fields stay as they
+ * are. The live title and description come back so the caller can store them too.
  */
 export async function recaptureImage(domain: string): Promise<RecaptureOutcome> {
-  const url = `https://${domain}/`
-  const html = await scanHtml(url)
-
-  let ogImage: string | null = null
-  let screenshotKey: string | null = null
-  let ogImageKey: string | null = null
-  let nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null = null
-  let nsfwScore: number | null = null
-  let nsfwCategories: string | null = null
-  let nsfwClassifiedAt: number | null = null
-  let vision: VisionResult | null = null
-  let error: string | null = null
-
-  if (html.ogImage) {
-    ogImage = await validateOgImage(html.ogImage)
-    if (ogImage) log.debug(`[recapture] ${domain} og:image ok: ${ogImage}`)
-    else log.debug(`[recapture] ${domain} og:image rejected (${html.ogImage})`)
-  }
-  const capture = await remoteCapture(html.finalUrl, domain)
-  if (capture) {
-    screenshotKey = capture.imageKey
-    if (capture.vision) vision = capture.vision
-    if (capture.nsfw) {
-      nsfwLabel = capture.nsfw.label
-      nsfwScore = capture.nsfw.score
-      nsfwCategories = JSON.stringify(capture.nsfw.categories)
-      nsfwClassifiedAt = capture.capturedAt
-    }
-    if (capture.error && !capture.imageKey) {
-      error = `screenshot: ${capture.error}`
-      log.warn(`[recapture] ${domain} scanner reported: ${capture.error}`)
-    }
-  }
-  if (ogImage) {
-    ogImageKey = await uploadOgImage(domain, ogImage)
-  }
-
-  return {
-    ogImage,
-    screenshotKey,
-    ogImageKey,
-    nsfwLabel,
-    nsfwScore,
-    nsfwCategories,
-    nsfwClassifiedAt,
-    vision,
-    finalUrl: html.finalUrl,
-    title: html.title,
-    description: html.description,
-    error,
-  }
+  const html = await scanHtml(`https://${domain}/`)
+  const captured = await captureForDomain(domain, html.finalUrl, html.ogImage)
+  return { ...captured, finalUrl: html.finalUrl, title: html.title, description: html.description }
 }

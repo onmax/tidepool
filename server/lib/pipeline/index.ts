@@ -1,7 +1,4 @@
-/**
- * Queue pipeline handlers. Every handler reads and writes through the
- * process-wide store, so call `setDb()` once at boot before invoking them.
- */
+/** Queue pipeline handlers. Every handler reads and writes through the store. */
 export type { BlueskyReplyMessage, Messages, PipelineDeps, PublishOptions, Publisher, Topic } from './types.ts'
 export { handleCapture } from './capture.ts'
 export { handleDetect } from './detect.ts'

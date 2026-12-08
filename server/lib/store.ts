@@ -1,21 +1,19 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { config } from './config.ts'
 import type { Db } from './db/client.ts'
+import { db as vitehubDb } from './db/vitehub.ts'
 import type { VisionResult } from './scan/remote.ts'
 
-let db: Db | null = null
+let db: Db = vitehubDb
 const currentTransaction = new AsyncLocalStorage<Db>()
 
-/** Injected once at boot by the `store` plugin (or by tests). */
+/** Replaces ViteHub's default Database, for tests. */
 export function setDb(next: Db): void {
   db = next
 }
 
 function getDb(): Db {
-  const tx = currentTransaction.getStore()
-  if (tx) return tx
-  if (!db) throw new Error('database not initialised; call setDb() first')
-  return db
+  return currentTransaction.getStore() ?? db
 }
 
 /**
