@@ -1,3 +1,4 @@
+import { publicFetch } from 'vite-hub/runtime/fetch'
 import { readCappedBody } from '../capped-body.ts'
 import { errorMessage } from '../errors.ts'
 import { log } from '../log.ts'
@@ -80,7 +81,7 @@ export async function readPostImage(input: PostImageInput, maxBytes: number, con
 
 async function fetchUpstream(url: string, maxBytes: number, context: string): Promise<PostImage | null> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS), redirect: 'follow' })
+    const res = await publicFetch(url, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) })
     if (!res.ok) {
       log.warn(`[reply] ${context}: og:image returned ${res.status}`)
       return null

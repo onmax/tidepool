@@ -1,3 +1,4 @@
+import { publicFetch } from 'vite-hub/runtime/fetch'
 import { log } from '../log.ts'
 import { scanHtml } from './html.ts'
 import { probeNuxtEndpoints } from './probe.ts'
@@ -9,11 +10,13 @@ import type { DetectionResult, DetectionSignal } from './detect.ts'
 import type { BlockSignal } from './block.ts'
 import { uploadOgImage } from '../og-image.ts'
 import { errorMessage } from '../errors.ts'
+import { isEgressBlocked } from './egress.ts'
 import { POLITE_UA } from './fetch-profile.ts'
 
 /** How the scan attempt itself went, independent of whether the site is Nuxt.
  *  `blocked` means a bot-mitigation wall answered instead of the real page, so the
- *  detection result (and any `is_nuxt = 0`) can't be trusted. */
+ *  detection result (and any `is_nuxt = 0`) can't be trusted. It is also the outcome when
+ *  the egress guard refused the address (`blockSignal: 'egress-blocked'`). */
 export type ScanResultOutcome = 'ok' | 'blocked' | 'error'
 
 const OG_IMAGE_HEAD_TIMEOUT_MS = 5_000
@@ -28,9 +31,8 @@ async function validateOgImage(url: string): Promise<string | null> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), OG_IMAGE_HEAD_TIMEOUT_MS)
   try {
-    const res = await fetch(url, {
+    const res = await publicFetch(url, {
       method: 'HEAD',
-      redirect: 'follow',
       signal: controller.signal,
       headers: { 'user-agent': POLITE_UA },
     })
@@ -109,11 +111,12 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
     html = await scanHtml(url)
   }
   catch (err) {
+    const refused = isEgressBlocked(err)
     return {
       domain,
       detection: { isNuxt: false, confidence: 0, nuxtVersion: null, signals: [] },
-      outcome: 'error',
-      blockSignal: null,
+      outcome: refused ? 'blocked' : 'error',
+      blockSignal: refused ? 'egress-blocked' : null,
       httpStatus: null,
       hostingPlatform: null,
       hostingCdn: null,

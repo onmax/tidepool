@@ -84,6 +84,7 @@ The handler records every mention that has a link. It queues a `reply` only when
 - `FIREHOSE_ENABLED=0` stops the firehose.
 - Pages, the read APIs, Blob images and the submit form are public. The form allows 5 submissions per minute per address, counted in the Database, and the two budgets above cap the scans behind it.
 - Every other `/api/` route needs `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie. The operations and the CLI go through ViteHub's own routes, which check the Console key.
+- Every fetch of a URL from a post or a page goes through `publicFetch`, and the screenshot Browser runs with `network: 'public'`. A site that resolves or redirects to a private address is stored as a `blocked` scan (`egress-blocked`) and is not retried.
 - Every response sends `X-Robots-Tag: noindex`, and every page has `<meta name="robots" content="noindex">`.
 
 ## Tests
@@ -91,6 +92,8 @@ The handler records every mention that has a link. It queues a `reply` only when
 ```bash
 pnpm test
 ```
+
+The script runs Node with `--conditions=workerd`, so `publicFetch` uses the build that calls `globalThis.fetch`. The tests stub that function. The Node build, which also checks DNS answers, is tested in ViteHub.
 
 ## Doctor
 

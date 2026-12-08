@@ -109,9 +109,8 @@ beforeEach(async () => {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const page = pages[url]
-    if (page) {
-      return withUrl(new Response(page.html, { status: 200, headers: { 'content-type': 'text/html' } }), page.url ?? url)
-    }
+    if (page?.url) return new Response(null, { status: 302, headers: { location: page.url } })
+    if (page) return withUrl(new Response(page.html, { status: 200, headers: { 'content-type': 'text/html' } }), url)
     return new Response('not found', { status: 404 })
   }) as typeof fetch
 })
@@ -629,11 +628,10 @@ test('a reply for a redirecting domain is answered from a destination that is fr
   assert.equal(await store.hasReplied(message.postUri, 'via-cached-source.example'), true)
 })
 
-test('replies pending anywhere on a two-hop redirect chain are answered by the final destination', async () => {
+test('a reply for a two-hop redirect chain is answered by the final destination', async () => {
   pages['https://hop-a.example/'] = { html: PLAIN_HTML, url: 'https://hop-b.example/' }
   pages['https://hop-b.example/'] = { html: PLAIN_HTML, url: 'https://hop-c.example/' }
   pages['https://hop-c.example/'] = { html: NUXT_HTML }
-  const middle = await pendingReply('hop-b.example', 'hop-b')
   const { publisher, sent } = recordingPublisher()
   const message = replyMessage('hop-a.example', 'hop-a')
 
@@ -642,19 +640,13 @@ test('replies pending anywhere on a two-hop redirect chain are answered by the f
 
   assert.deepEqual(sent.map(s => s.message), [
     { domain: 'hop-a.example', reason: 'reply' },
-    { domain: 'hop-b.example', reason: 'reply', via: ['hop-a.example'] },
-    { domain: 'hop-c.example', reason: 'reply', via: ['hop-a.example', 'hop-b.example'] },
-    { domain: 'hop-c.example', finalUrl: 'https://hop-c.example/', candidateOgImage: null, via: ['hop-a.example', 'hop-b.example'] },
+    { domain: 'hop-c.example', reason: 'reply', via: ['hop-a.example'] },
+    { domain: 'hop-c.example', finalUrl: 'https://hop-c.example/', candidateOgImage: null, via: ['hop-a.example'] },
     { domain: 'hop-c.example' },
   ])
-  assert.match(sent[2]!.options!.idempotencyKey!, /^detect:reply:hop-a\.example>hop-b\.example>hop-c\.example:/)
-  assert.equal(net.blueskyPosts, 2)
-  assert.deepEqual(blueskyRecords.map(record => record.text).sort(), [
-    'hop-a.example redirects to hop-c.example, which is built with Nuxt v4.3.0.',
-    'hop-b.example redirects to hop-c.example, which is built with Nuxt v4.3.0.',
-  ])
+  assert.equal(net.blueskyPosts, 1)
+  assert.deepEqual(blueskyRecords.map(record => record.text), ['hop-a.example redirects to hop-c.example, which is built with Nuxt v4.3.0.'])
   assert.equal(await store.hasReplied(message.postUri, 'hop-a.example'), true)
-  assert.equal(await store.hasReplied(middle.postUri, 'hop-b.example'), true)
 })
 
 test('a reply for a cached redirect is answered at once when the destination is fresh too', async () => {
@@ -701,6 +693,44 @@ test('a redirect back into its own chain is not followed and answers the chain',
   assert.deepEqual(sent, [])
   assert.equal(blueskyRecords[0]!.text, 'loop-a.example redirects to loop-b.example, which redirects to loop-a.example.')
   assert.equal(await store.hasReplied(pending.postUri, 'loop-a.example'), true)
+})
+
+/** Wraps the network stub so a test can read every URL that left the process. */
+function recordRequests(): string[] {
+  const requested: string[] = []
+  const stub = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    requested.push(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+    return stub(input, init)
+  }) as typeof fetch
+  return requested
+}
+
+test('a scan that is sent to a private address is stored as blocked and not retried', async () => {
+  pages['https://sends-to-metadata.example/'] = { html: PLAIN_HTML, url: 'http://169.254.169.254/latest/meta-data/' }
+  const requested = recordRequests()
+  const { publisher, sent } = recordingPublisher()
+
+  // The handler returns. A queue only retries a job whose handler throws.
+  await handleDetect({ domain: 'sends-to-metadata.example', reason: 'firehose' }, { publish: publisher })
+
+  const scan = await store.getScan('sends-to-metadata.example')
+  assert.equal(scan?.outcome, 'blocked')
+  assert.equal(scan?.block_signal, 'egress-blocked')
+  assert.match(scan?.error ?? '', /169\.254\.169\.254/)
+  assert.deepEqual(requested, ['https://sends-to-metadata.example/'])
+  assert.deepEqual(sent, [])
+})
+
+test('a domain that is a private IP literal is stored as blocked without a request', async () => {
+  const requested = recordRequests()
+  const { publisher, sent } = recordingPublisher()
+
+  await handleDetect({ domain: '10.0.0.5', reason: 'firehose' }, { publish: publisher })
+
+  assert.equal((await store.getScan('10.0.0.5'))?.outcome, 'blocked')
+  assert.deepEqual(requested, [])
+  assert.deepEqual(sent, [])
 })
 
 const failingPublisher: Publisher = { send: async () => { throw new Error('queue unavailable') } }
@@ -1009,7 +1039,7 @@ test('a redirect to a skipped domain answers replies pending on the source', asy
 })
 
 test('a reply for a domain that redirects to an unreachable destination says so', async () => {
-  pages['https://via-err-source.example/'] = { html: PLAIN_HTML, url: 'https://via-err-dest.example/' }
+  await seedRedirect('via-err-source.example', 'via-err-dest.example')
   const mocked = globalThis.fetch
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input instanceof Request ? input.url : input).startsWith('https://via-err-dest.example/')) throw new Error('getaddrinfo ENOTFOUND')

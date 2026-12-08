@@ -1,3 +1,4 @@
+import { publicFetch } from 'vite-hub/runtime/fetch'
 import { readCappedBody } from './capped-body.ts'
 import { log } from './log.ts'
 import { errorMessage } from './errors.ts'
@@ -23,8 +24,7 @@ export async function uploadOgImage(domain: string, ogImageUrl: string): Promise
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), OG_FETCH_TIMEOUT_MS)
   try {
-    const res = await fetch(ogImageUrl, {
-      redirect: 'follow',
+    const res = await publicFetch(ogImageUrl, {
       signal: controller.signal,
       headers: { 'user-agent': POLITE_UA },
     })

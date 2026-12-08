@@ -1,3 +1,4 @@
+import { publicFetch } from 'vite-hub/runtime/fetch'
 import { detectFromHtml, type DetectionResult } from './detect.ts'
 import { detectBlock, type BlockSignal } from './block.ts'
 import { detectHosting, type HostingResult } from './hosting.ts'
@@ -75,8 +76,7 @@ async function fetchDocument(url: string, profile: ProfileName): Promise<RawFetc
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
   try {
-    const res = await fetch(url, {
-      redirect: 'follow',
+    const res = await publicFetch(url, {
       signal: controller.signal,
       headers: documentHeaders(profile),
     })

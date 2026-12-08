@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
 import { handleDetect } from '~~/server/lib/pipeline/index.ts'
 import { publish } from '~~/server/lib/publish.ts'
+import { isEgressBlocked } from '~~/server/lib/scan/egress.ts'
 import { recaptureImage } from '~~/server/lib/scan/index.ts'
 import { getScan, recordRescanImage } from '~~/server/lib/store.ts'
 import { toDomain } from '~~/server/lib/submit.ts'
@@ -20,7 +21,11 @@ export default defineOperation({
     if (screenshotOnly) {
       const existing = await getScan(domain)
       if (!existing?.is_nuxt) return { domain, ok: false, error: 'no confirmed Nuxt hit for this domain' }
-      const out = await recaptureImage(domain)
+      const out = await recaptureImage(domain).catch((error: unknown) => {
+        if (isEgressBlocked(error)) return null
+        throw error
+      })
+      if (!out) return { domain, ok: false, error: 'blocked: the site is not on the public internet' }
       await recordRescanImage({ domain, ...out })
       return { domain, ok: !out.error, screenshotKey: out.screenshotKey, ogImageKey: out.ogImageKey, error: out.error }
     }

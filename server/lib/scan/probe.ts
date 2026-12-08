@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { publicFetch } from 'vite-hub/runtime/fetch'
 import type { DetectionSignal } from './detect.ts'
 import { subresourceHeaders, type ProfileName } from './fetch-profile.ts'
 
@@ -15,8 +16,7 @@ async function tryJson(url: string, profile: ProfileName): Promise<{ status: num
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
   try {
-    const res = await fetch(url, {
-      redirect: 'follow',
+    const res = await publicFetch(url, {
       signal: controller.signal,
       headers: subresourceHeaders(profile, 'application/json,*/*'),
     })

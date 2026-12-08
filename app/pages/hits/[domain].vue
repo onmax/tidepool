@@ -101,7 +101,8 @@ const backTo = computed<RouteLocationRaw>(() => {
         <template v-if="data.hostingCdn"> &middot; behind <strong class="hosting">{{ data.hostingCdn }}</strong></template>
       </p>
       <p v-if="data.outcome === 'blocked'" class="blocked-note">
-        last scan was blocked by a bot wall<template v-if="data.blockSignal"> ({{ data.blockSignal }})</template>;
+        <template v-if="data.blockSignal === 'egress-blocked'">last scan was refused: the site is not on the public internet.</template>
+        <template v-else>last scan was blocked by a bot wall<template v-if="data.blockSignal"> ({{ data.blockSignal }})</template>;</template>
         this data may be stale or incomplete.
       </p>
       <ul class="signals">

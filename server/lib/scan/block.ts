@@ -14,6 +14,7 @@ export type BlockSignal
     | 'imperva'
     | 'kasada'
     | 'vercel-challenge'
+    | 'egress-blocked'
     | 'http-401'
     | 'http-403'
     | 'http-429'
