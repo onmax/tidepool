@@ -40,12 +40,12 @@ export type Screenshotter = (url: string, domain: string) => Promise<RemoteCaptu
  */
 async function browserScreenshot(url: string, domain: string): Promise<RemoteCaptureResult> {
   // Imported here so the pipeline stays importable outside the app, in tests.
-  const [{ runBrowser }, { blob }, { analyseImageDetailed, legacyNsfw }] = await Promise.all([
+  const [{ useBrowser }, { blob }, { analyseImageDetailed, legacyNsfw }] = await Promise.all([
     import('vite-hub/browser'),
     import('vite-hub/blob'),
     import('../vision/vision.ts'),
   ])
-  const [browserError, shot] = await runBrowser('capture', { url })
+  const [browserError, shot] = await useBrowser('capture').run({ url })
   if (browserError) {
     const cause = browserError.cause instanceof Error ? `: ${browserError.cause.message}` : ''
     return { imageKey: null, imageUrl: null, width: 0, height: 0, bytes: 0, capturedAt: Date.now(), nsfw: null, vision: null, error: `${browserError.message}${cause}` }

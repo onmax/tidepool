@@ -34,10 +34,13 @@ function hideViewportOverlays(): number {
 
 /** A 1280x800 JPEG of the page, with cookie banners and large overlays hidden, and the page text for the vision model. */
 export default defineBrowser({
+  network: 'public',
   viewport: { width: 1280, height: 800 },
   userAgent: 'Mozilla/5.0 (compatible; Tidepool/0.1)',
-  handler: async (input: { url: string }, { browser }) => {
-    const { page } = await browser.open()
+  run: async (input: { url: string }, { browser }) => {
+    const [openError, session] = await browser.open()
+    if (openError) throw openError
+    const { page } = session
     const host = new URL(input.url).hostname
     await page.setCookies([
       { ...CONSENT_COOKIE, domain: host, path: '/' },
