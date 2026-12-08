@@ -298,3 +298,19 @@ test('the first refused enqueue ends the loop for the flush', async () => {
   batcher.stop()
   assert.deepEqual(offered, ['refused-a.example'])
 })
+
+test('the cursor is saved only after the detections of the batch are handed over', async () => {
+  const steps: string[] = []
+  const batcher = new FirehoseBatcher({
+    db,
+    flushMs: 60_000,
+    rescanAfterMs: 1000,
+    enqueue: (domain) => { steps.push(`enqueue ${domain}`); return true },
+    saveCursor: async (cursor) => { steps.push(`cursor ${cursor}`) },
+    now: () => NOW + 10_000_000,
+  })
+  batcher.record('cursor-order.example', 42)
+  await batcher.flush()
+  batcher.stop()
+  assert.deepEqual(steps, ['enqueue cursor-order.example', 'cursor 42'])
+})

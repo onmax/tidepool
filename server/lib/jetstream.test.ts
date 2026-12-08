@@ -19,6 +19,11 @@ test('a saved cursor resumes with a five second rewind', () => {
   assert.equal(url.searchParams.get('cursor'), String(CURSOR - CURSOR_REWIND_US))
 })
 
+test('a reconnect from the live cursor has no rewind', () => {
+  const url = new URL(jetstreamUrl(BASE, CURSOR, 0))
+  assert.equal(url.searchParams.get('cursor'), String(CURSOR))
+})
+
 test('the rewind never produces a negative cursor', () => {
   const url = new URL(jetstreamUrl(BASE, 1_000))
   assert.equal(url.searchParams.get('cursor'), '0')

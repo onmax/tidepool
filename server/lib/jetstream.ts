@@ -14,7 +14,9 @@ export interface JetstreamOptions {
 
 const POST_COLLECTION = 'app.bsky.feed.post'
 
-/** Rewind applied to any resume point, so events in flight around the previous stop aren't lost. */
+/** Rewind applied to the cursor stored at boot, so events in flight around the previous stop
+ *  aren't lost. A reconnect resumes at the last event this process counted, with no rewind,
+ *  so it does not count those events twice. */
 export const CURSOR_REWIND_US = 5_000_000
 
 /** Cursors older than this are ignored: replaying a day of firehose isn't worth it. */
@@ -27,12 +29,12 @@ export function resumableCursor(saved: number | null | undefined, now = Date.now
   return saved
 }
 
-/** Subscription URL for a cursor in microseconds (null = live tail). */
-export function jetstreamUrl(base: string, cursor: number | null): string {
+/** Subscription URL for a cursor in microseconds (null = live tail), moved back by `rewindUs`. */
+export function jetstreamUrl(base: string, cursor: number | null, rewindUs = CURSOR_REWIND_US): string {
   const url = new URL(base)
   url.searchParams.set('wantedCollections', POST_COLLECTION)
   if (cursor !== null) {
-    url.searchParams.set('cursor', String(Math.max(0, Math.floor(cursor) - CURSOR_REWIND_US)))
+    url.searchParams.set('cursor', String(Math.max(0, Math.floor(cursor) - rewindUs)))
   }
   return url.toString()
 }
@@ -45,7 +47,8 @@ export function startJetstream({ onEvent, signal, cursor = null, getCursor }: Je
 
   const connect = () => {
     if (stopped) return
-    const url = jetstreamUrl(config.jetstreamUrl, getCursor?.() ?? cursor)
+    const live = getCursor?.() ?? null
+    const url = live === null ? jetstreamUrl(config.jetstreamUrl, cursor) : jetstreamUrl(config.jetstreamUrl, live, 0)
     log.info(`[jetstream] connecting to ${url}`)
 
     const ws = new WebSocket(url)

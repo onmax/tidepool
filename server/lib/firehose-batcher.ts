@@ -10,7 +10,7 @@ export interface FirehoseBatcherOptions {
   /** Hand a domain that is due a scan to the publisher. `false` means the publisher takes no
    *  more this flush, so the rest wait for a later sighting. */
   enqueue: (domain: string) => boolean | Promise<boolean>
-  /** Stores the cursor after the counts of a flush are stored. */
+  /** Stores the cursor after the counts of a flush are stored and its detections are handed over. */
   saveCursor: (cursor: number) => Promise<void>
   now?: () => number
 }
@@ -100,7 +100,7 @@ export class FirehoseBatcher {
         domains,
         domains.map(() => now),
         domains.map(() => now),
-        domains.map(domain => batch.get(domain)!),
+        [...batch.values()],
       ])
     }
     catch (err) {
@@ -111,10 +111,9 @@ export class FirehoseBatcher {
       return
     }
 
-    // The counts are stored, so nothing below adds them again. A later flush writes a newer
-    // cursor, and the next sighting of a domain queues its detection again.
+    // The counts are stored, so nothing below adds them again. The cursor is saved last: a
+    // restart before it replays this batch, which counts it again but loses no detection.
     try {
-      if (cursor !== null) await this.#saveCursor(cursor)
       const scans = await this.#db.query<{ domain: string, scanned_at: number }>(
         'SELECT domain, scanned_at FROM scans WHERE domain = ANY($1)',
         [domains],
@@ -125,6 +124,7 @@ export class FirehoseBatcher {
         if (last !== undefined && now - last < this.#rescanAfterMs) continue
         if (!await this.#enqueue(domain)) break
       }
+      if (cursor !== null) await this.#saveCursor(cursor)
     }
     catch (err) {
       log.error('[firehose] flush failed after the counts were stored', err)
