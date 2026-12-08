@@ -13,16 +13,19 @@ const SORTS = new Map([
 
 const FILTERS = new Set(['all', 'nuxt', 'not-nuxt', 'error', 'pending'])
 
-export default defineCachedHandler(async (event): Promise<RecentResponse> => {
-  const eventQuery = getQuery(event)
-  const limit = Math.min(200, Math.max(1, Number(eventQuery.limit) || 100))
-
-  const sortKey = typeof eventQuery.sort === 'string' && SORTS.has(eventQuery.sort) ? eventQuery.sort : 'last_seen'
-  const orderRaw = typeof eventQuery.order === 'string' ? eventQuery.order.toLowerCase() : 'desc'
-  const order = orderRaw === 'asc' ? 'ASC' : 'DESC'
+/** The query parameters, with each one that is not allowed replaced by its default. */
+function recentParams(eventQuery: ReturnType<typeof getQuery>): { limit: number, sortKey: string, sortCol: string, order: 'ASC' | 'DESC', filter: string } {
+  const limit = Math.min(200, Math.max(1, Math.trunc(Number(eventQuery.limit)) || 100))
+  const sort = typeof eventQuery.sort === 'string' ? SORTS.get(eventQuery.sort) : undefined
+  const order = typeof eventQuery.order === 'string' && eventQuery.order.toLowerCase() === 'asc' ? 'ASC' : 'DESC'
   const filter = typeof eventQuery.filter === 'string' && FILTERS.has(eventQuery.filter) ? eventQuery.filter : 'all'
+  return sort
+    ? { limit, sortKey: String(eventQuery.sort), sortCol: sort, order, filter }
+    : { limit, sortKey: 'last_seen', sortCol: 'd.last_seen_at', order, filter }
+}
 
-  const sortCol = SORTS.get(sortKey)!
+export default defineCachedHandler(async (event): Promise<RecentResponse> => {
+  const { limit, sortKey, sortCol, order, filter } = recentParams(getQuery(event))
   // Push unscanned rows to the end regardless of direction when sorting by a scans column.
   const orderClause = sortCol.startsWith('s.')
     ? `${sortCol} IS NULL, ${sortCol} ${order}, d.last_seen_at DESC`
@@ -79,8 +82,9 @@ export default defineCachedHandler(async (event): Promise<RecentResponse> => {
   // The cached handler strips the query string from the request it passes to the handler
   // unless the parameters are listed here.
   allowQuery: ['limit', 'sort', 'order', 'filter'],
-  getKey: event => {
-    const eventQuery = getQuery(event)
-    return `recent:${eventQuery.limit ?? 100}:${eventQuery.sort ?? 'last_seen'}:${eventQuery.order ?? 'desc'}:${eventQuery.filter ?? 'all'}`
+  // Built from the checked parameters, so a request cannot mint a cache entry per raw query.
+  getKey: (event) => {
+    const { limit, sortKey, order, filter } = recentParams(getQuery(event))
+    return `recent:${limit}:${sortKey}:${order}:${filter}`
   },
 })

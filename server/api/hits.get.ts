@@ -25,7 +25,7 @@ interface HitsParams {
 }
 
 async function queryHits ({ page, version, category, sortKey, order, q }: HitsParams): Promise<HitsResponse> {
-  const sortCol = SORTS.get(sortKey)!
+  const sortCol = SORTS.get(sortKey) ?? 's.scanned_at'
   // Rank 1 = most popular, so the natural order is ascending; unranked rows go last.
   const isRank = sortKey === 'rank'
   const rankOrder = isRank ? (order === 'DESC' ? 'DESC' : 'ASC') : order
@@ -33,7 +33,8 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
     ? `${sortCol} IS NULL, ${sortCol} ${rankOrder}, s.scanned_at DESC`
     : `${sortCol} ${order}`
 
-  let where = `s.is_nuxt = 1 AND (s.screenshot_key IS NOT NULL OR s.og_image_key IS NOT NULL)`
+  // A screenshot counts only with a moderation verdict: `imageSourcesFor` hides it otherwise.
+  let where = `s.is_nuxt = 1 AND ((s.screenshot_key IS NOT NULL AND s.nsfw_label IS NOT NULL) OR s.og_image_key IS NOT NULL)`
   const params: unknown[] = []
   if (version) {
     if (version === 'unknown') {
@@ -69,14 +70,14 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
       FROM scans s
       LEFT JOIN domains d     ON d.domain  = s.domain
       LEFT JOIN tranco_rank tw ON tw.domain = s.domain
-      LEFT JOIN tranco_rank ta ON ta.domain = REPLACE(s.domain, 'www.', '')
+      LEFT JOIN tranco_rank ta ON ta.domain = regexp_replace(s.domain, '^www\\.', '')
       WHERE ${where}
       ORDER BY ${orderClause}
       LIMIT $${params.length + 1} OFFSET $${params.length + 2}
     `, pageParams),
   ])
 
-  const total = totalRow!.c
+  const total = Number(totalRow?.c ?? 0)
 
   return {
     total,
@@ -115,7 +116,12 @@ const queryHitsCached = defineCachedFunction(queryHits, {
     `hits:${page}:${version ?? 'all'}:${category ?? 'all'}:${sortKey}:${order.toLowerCase()}`,
 })
 
-export default defineEventHandler((event): HitsResponse | Promise<HitsResponse> => {
+/** A version that npm has published, so the cache holds at most one entry set per release. */
+async function isPublishedVersion(version: string): Promise<boolean> {
+  return (await one<{ found: number }>('SELECT 1 AS found FROM nuxt_versions WHERE version = $1', [version])) !== null
+}
+
+export default defineEventHandler(async (event): Promise<HitsResponse> => {
   const eventQuery = getQuery(event)
   const category = isSiteCategory(eventQuery.category) ? eventQuery.category : null
   const page = parseHitsPage(eventQuery.page)
@@ -126,7 +132,8 @@ export default defineEventHandler((event): HitsResponse | Promise<HitsResponse> 
   const q = sanitizeSearchTerm(eventQuery.q)
 
   const params: HitsParams = { page, version, category, sortKey, order, q }
-  // Filtered queries skip the cache: `q` is a user-supplied free-form string, so caching
-  // it would let arbitrary requests mint unbounded cache entries.
-  return q ? queryHits(params) : queryHitsCached(params)
+  // A search term or a version that npm never published skips the cache, so a request
+  // cannot mint unbounded cache entries.
+  const cacheable = !q && (version === null || version === 'unknown' || await isPublishedVersion(version))
+  return cacheable ? queryHitsCached(params) : queryHits(params)
 })

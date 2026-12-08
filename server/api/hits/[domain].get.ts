@@ -16,7 +16,7 @@ export default defineEventHandler(async (event): Promise<HitDetailResponse> => {
       [domain],
     ),
     one<{ rank: number }>(
-      `SELECT rank FROM tranco_rank WHERE domain = $1 OR domain = REPLACE($1, 'www.', '') LIMIT 1`,
+      `SELECT rank FROM tranco_rank WHERE domain = $1 OR domain = regexp_replace($1, '^www\\.', '') LIMIT 1`,
       [domain],
     ),
   ])
