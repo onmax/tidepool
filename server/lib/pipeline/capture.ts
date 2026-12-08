@@ -2,11 +2,10 @@ import { log } from '../log.ts'
 import { captureForDomain } from '../scan/index.ts'
 import { deleteScreenshot } from '../scan/screenshot.ts'
 import { getScan, recordCapture, withTransaction } from '../store.ts'
+import { keyDays } from './keys.ts'
 import { handoff, publishHandoff, publishPendingHandoffs, stageHandoff } from './outbox.ts'
 import { flushPendingReplies } from './replies.ts'
 import type { Messages, PipelineDeps } from './types.ts'
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * Captures and persists the image columns for a domain, flushes pending replies (for the
@@ -26,8 +25,7 @@ export async function handleCapture(message: Messages['capture'], deps: Pipeline
   if (existing?.captured_at != null && existing.captured_at >= existing.scanned_at) {
     log.debug(`[capture] ${message.domain} already captured for this scan`)
     await flushPendingReplies(message.domain, message.via)
-    // A redelivery can land after UTC midnight, so the previous day's key is checked too.
-    const keys = [now, now - DAY_MS].map(at => handoff('notify', { domain: message.domain }, at).idempotencyKey)
+    const keys = keyDays(now).map(at => handoff('notify', { domain: message.domain }, at).idempotencyKey)
     await publishPendingHandoffs(deps.publish, keys, clock())
     return
   }

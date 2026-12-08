@@ -1,5 +1,16 @@
 import type { Messages, Topic } from './types.ts'
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * The instants whose day keys a redelivery at `now` checks: today and yesterday, because a
+ * redelivery can land after UTC midnight. ViteHub Queue dedup has no time window, so the
+ * keys carry the day (V17).
+ */
+export function keyDays(now: number): number[] {
+  return [now, now - DAY_MS]
+}
+
 /**
  * Deterministic per-topic deduplication key. A UTC day bounds how long a duplicate
  * delivery can be suppressed for: the queue's deduplication window is capped at 24

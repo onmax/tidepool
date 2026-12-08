@@ -10,11 +10,11 @@ import {
   recordVersionCheck,
   withTransaction,
 } from '../store.ts'
+import { keyDays } from './keys.ts'
 import { handoff, publishHandoff, publishPendingHandoffs, stageHandoff, type Handoff } from './outbox.ts'
 import { flushPendingReplies } from './replies.ts'
 import type { Messages, PipelineDeps } from './types.ts'
 
-const DAY_MS = 24 * 60 * 60 * 1000
 
 interface DetectedState {
   isNuxt: boolean
@@ -91,8 +91,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
         await publishHandoff(deps.publish, next, clock())
         return
       }
-      // A redelivery can land after UTC midnight, so the previous day's key is checked too.
-      const pending = next && [next.idempotencyKey, handoffAt(now - DAY_MS)!.idempotencyKey]
+      const pending = next && keyDays(now).flatMap(at => handoffAt(at)?.idempotencyKey ?? [])
       if (pending && await publishPendingHandoffs(deps.publish, pending, clock()) > 0) return
       if (repliesWait && now - existing.scanned_at < config.replyFreshnessMs) await flushPendingReplies(domain, via)
       return
