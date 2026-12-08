@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isAuthorised, isPublicPath } from './access.ts'
 
-test('pages, assets, read APIs and Blob images are public', () => {
-  const paths = ['/', '/hits', '/hits/vitehub.dev', '/recent', '/_nuxt/entry.js', '/favicon.svg', '/_vitehub/blob/screenshots/vitehub.dev.jpg', '/api/stats', '/api/recent', '/api/hits', '/api/hits/vitehub.dev']
+test('pages, assets, read APIs, Blob images and the submit form are public', () => {
+  const paths = ['/_vitehub/forms/submit', '/', '/hits', '/hits/vitehub.dev', '/recent', '/_nuxt/entry.js', '/favicon.svg', '/_vitehub/blob/screenshots/vitehub.dev.jpg', '/api/stats', '/api/recent', '/api/hits', '/api/hits/vitehub.dev']
   for (const path of paths) assert.equal(isPublicPath(path), true, path)
 })
 
@@ -13,8 +13,8 @@ test('ViteHub callbacks and Console routes check their own callers', () => {
   }
 })
 
-test('other APIs and the submit form need the token', () => {
-  const paths = ['/api', '/api/other', '/api/submit', '/api/hitsx', '/api/vitehubx', '/_vitehub/forms/submit']
+test('other APIs need the token', () => {
+  const paths = ['/api', '/api/other', '/api/submit', '/api/hitsx', '/api/vitehubx']
   for (const path of paths) assert.equal(isPublicPath(path), false, path)
 })
 

@@ -4,11 +4,13 @@ import { getScan, recordDomainSeen } from '../lib/store.ts'
 import { queueSubmit, SubmitSchema } from '../lib/submit.ts'
 import { publish } from '../lib/publish.ts'
 
-/** The dashboard's submit form: public, 5 per minute per address, nothing stored. */
+/**
+ * The dashboard's submit form. It is public: Forms allows 5 submissions per minute per address,
+ * and the detect and vision budgets cap the scan work behind it. `store: false`: see PINS.md.
+ */
 export default defineForm({
   schema: SubmitSchema,
   store: false,
-  rateLimit: { limit: 5, window: '1m' },
   onSubmit: async ({ data }) => {
     try {
       return await queueSubmit(data.url, { publish, getScan, recordDomainSeen })

@@ -13,10 +13,10 @@ pnpm install
 pnpm dev
 ```
 
-Submit a site. The submit form needs the token (see Safety):
+Submit a site:
 
 ```bash
-curl -X POST localhost:3000/_vitehub/forms/submit -H "authorization: Bearer $ACCESS_TOKEN" -H 'content-type: application/json' -d '{"url":"vitehub.dev"}'
+curl -X POST localhost:3000/_vitehub/forms/submit -H 'content-type: application/json' -d '{"url":"vitehub.dev"}'
 curl localhost:3000/api/hits
 ```
 
@@ -82,8 +82,8 @@ The handler records every mention that has a link. It queues a `reply` only when
 - The Discord bot answers only in `DISCORD_TEST_GUILD_ID`.
 - `MAX_DETECTS_PER_HOUR` (60) and `MAX_VISION_PER_DAY` (50) cap the volume.
 - `FIREHOSE_ENABLED=0` stops the firehose.
-- Pages, the read APIs and Blob images are public. Every other `/api/` route and the submit form (`/_vitehub/forms/submit`) need `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie. The operations and the CLI go through ViteHub's own routes, which check the Console key.
-- The submit form stays behind the token until the Forms rate limit holds on Workers (vite-hub/vitehub#6372).
+- Pages, the read APIs, Blob images and the submit form are public. The form allows 5 submissions per minute per address, counted in the Database, and the two budgets above cap the scans behind it.
+- Every other `/api/` route needs `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie. The operations and the CLI go through ViteHub's own routes, which check the Console key.
 - Every response sends `X-Robots-Tag: noindex`, and every page has `<meta name="robots" content="noindex">`.
 
 ## Tests

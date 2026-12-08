@@ -4,7 +4,7 @@ The app installs every `vite-hub` and `@vite-hub/*` package from one pkg.pr.new 
 
 - Pinned commit: `61e30f0` (`@61e30f0`), `main` of vite-hub/vitehub.
 
-Every PR that the app needs is merged. One PR is still open: vite-hub/vitehub#6390 (Forms store on Postgres). Until it lands, `server/forms/submit.ts` keeps `store: false`.
+`server/forms/submit.ts` keeps `store: false`. vite-hub/vitehub#6390 (Forms store on Postgres) is in the pin, but Forms reads the dialect only from a file in `server/databases/`. This app sets `database.dialect` in `nuxt.config.ts`, so Forms picks SQLite and `vitehub database generate` fails with `DATABASE_INVALID_CONTRIBUTION_TARGET`.
 
 ## Refresh
 
