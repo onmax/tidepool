@@ -1,0 +1,9 @@
+node_modules
+.nuxt
+.output
+.vitehub
+.git
+.env
+.env.*
+*.log
+*.pid
