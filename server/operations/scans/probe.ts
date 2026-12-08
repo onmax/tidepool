@@ -1,15 +1,15 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { scanDomain } from '~~/server/lib/scan/index.ts'
+import { detectDomain } from '~~/server/lib/scan/index.ts'
 import { toDomain } from '../lib/domain.ts'
 
 export default defineOperation({
-  description: 'Scan one domain now and show the result, without storing it.',
+  description: 'Run detection on one domain now and show the result. It stores nothing and takes no screenshot.',
   kind: 'read',
   input: v.object({ domain: v.string() }),
   cli: { positional: ['domain'] },
   run: async ({ domain }) => {
-    const outcome = await scanDomain(toDomain(domain))
+    const outcome = await detectDomain(toDomain(domain))
     return {
       domain: outcome.domain,
       isNuxt: outcome.detection.isNuxt,
@@ -18,8 +18,7 @@ export default defineOperation({
       signals: outcome.detection.signals,
       finalUrl: outcome.finalUrl,
       title: outcome.title,
-      screenshotKey: outcome.screenshotKey,
-      ogImageKey: outcome.ogImageKey,
+      ogImage: outcome.ogImage,
       error: outcome.error,
     }
   },
