@@ -20,6 +20,27 @@ curl -X POST localhost:3000/_vitehub/forms/submit -H 'content-type: application/
 curl localhost:3000/api/hits
 ```
 
+## Deploy
+
+Every host deploys from `main`. `nuxt.config.ts` picks the host from `VITEHUB_HOST`, `NITRO_PRESET`, or `VERCEL`, which Vercel sets itself. The few lines that differ per host sit there, not in branches. Every host needs a Postgres Database.
+
+| Host | Command | What differs |
+| --- | --- | --- |
+| Vercel | `vercel deploy --prod` | The `firehose` and `discord-gateway/discord` Daemons run in Vercel Daemon containers, from `Dockerfile.vitehub` and `vercel.json`. Every Schedule runs once a day, because Hobby allows no more. KV stays in the Database, and Blob is private. |
+| Cloudflare | `HYPERDRIVE_ID=... MIGRATE_DATABASE_URL=... PUBLIC_URL=... scripts/deploy-cloudflare.sh` | A Durable Object runs each Daemon. Images use Photon. The script migrates, builds with `VITEHUB_HOST=cloudflare` and runs `wrangler deploy`. Wrangler must be on `PATH` and logged in. |
+| Docker | See [Docker](#docker) | One server runs the app, the Queue workers, the Schedules and the Daemons, with Chromium in the image. |
+
+Environment, by name. [`.env.example`](.env.example) lists every variable that the app reads.
+
+- All hosts: `DATABASE_URL`, `ACCESS_TOKEN`, `VITEHUB_CONNECTIONS_KEY`, `PUBLIC_URL`, and `VITEHUB_CONSOLE_KEY_<NAME>` for `vitehub daemon get --url` and the other CLI operations on a deployed app. Set `MAX_DETECTS_PER_HOUR`, `MAX_VISION_PER_DAY` and `FIREHOSE_ENABLED` to change the limits.
+- Vercel: `BROWSER_CDP_URL` (a Browserless or Browserbase URL) for screenshots, a connected Vercel Blob store (`BLOB_STORE_ID`), and Vercel Queues. Run `pnpm exec vitehub prepare` with `VITEHUB_HOST=vercel` after you add or change a Daemon, and commit `vercel.json` and `Dockerfile.vitehub`. A production build fails with `DAEMON_VERCEL_CONFIG_STALE` when they are out of date.
+- Cloudflare: `HYPERDRIVE_ID` and `MIGRATE_DATABASE_URL` (a URL that your machine can reach) for the script, and `PUBLIC_URL`. Push the secrets once with `pnpm exec vitehub env push --host cloudflare --yes`. On the first deploy, pass them with `SECRETS_FILE=<json>`. Set `FIREHOSE_FLUSH_MS=10000`; the script does.
+- Docker: `DATABASE_URL` and the variables above, in `compose.yaml`.
+
+## Docker
+
+The Docker host runs from `Dockerfile` and `compose.yaml`. See those files for the services and the variables that they pass.
+
 ## Try it
 
 The app defines its scan tools once, as operations in `server/operations/scans/`. The CLI, the Console MCP server (`run_operation`) and Agents all call the same files. ViteHub names each operation from its path, so `scans/submit.ts` is `scans.submit`.
