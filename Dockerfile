@@ -6,7 +6,7 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN DEPLOY_HOST=node pnpm build
+RUN pnpm build
 
 FROM node:24-slim
 # Chromium for the `capture` Browser Definition, and fonts so that pages render text.
