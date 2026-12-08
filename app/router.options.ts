@@ -7,7 +7,7 @@ import type { RouterConfig } from 'nuxt/schema'
  * the bottom of the page after clicking "next". Force a scroll to the top when the `page`
  * query changes so the next batch starts from the top.
  */
-export default <RouterConfig> {
+export default {
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) return savedPosition
     if (to.hash) return { el: to.hash, top: 0 }
@@ -17,4 +17,4 @@ export default <RouterConfig> {
     if (to.path !== from.path) return { left: 0, top: 0 }
     return false
   },
-}
+} satisfies RouterConfig

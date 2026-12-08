@@ -60,6 +60,6 @@ export async function handleBlueskyReply(message: Extract<Messages['reply'], { v
 
 /** Sends one reply and marks it sent. A failure throws, and the request stays pending. */
 export async function sendBlueskyReply(target: Parameters<typeof replyOnBluesky>[0], requested: string, domain: string, scan: ScanRow | null): Promise<void> {
-  await replyOnBluesky(target, requested, domain, scan ?? await getScan(domain))
+  await replyOnBluesky(target, requested, domain, scan ?? await getScan(domain) ?? null)
   await markReplySent(target.postUri, requested)
 }

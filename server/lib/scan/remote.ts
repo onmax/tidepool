@@ -1,6 +1,6 @@
 import { config } from '../config.ts'
 import { claimBudget } from '../store.ts'
-import type { SiteCategory } from '../categories.ts'
+import type { SiteCategory } from '#shared/utils/categories'
 
 export type CaptureQuality = 'ok' | 'cookie-wall' | 'bot-challenge' | 'error-page' | 'blank' | 'parked' | 'login-wall' | 'overlay'
 

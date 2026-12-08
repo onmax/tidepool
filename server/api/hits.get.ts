@@ -1,21 +1,18 @@
 import { defineCachedFunction } from 'nitro/cache'
 import { defineEventHandler, getQuery } from 'nuxt/server'
-import type { HitsResponse, Signal } from '#shared/api'
-import { isSiteCategory, type SiteCategory } from '#shared/utils/categories'
-import { sanitizeSearchTerm } from '#shared/utils/search-term'
-import { one, query, type ScanRow } from '../utils/db'
-import { imageSourcesFor } from '../utils/image-url'
+import type { HitsResponse } from '#shared/api'
+import { parseSignals } from '../lib/signals.ts'
 
 const PAGE_SIZE = 30
 
 // Allowlist of safe sort columns. ORDER BY resolves an output alias only as a bare
 // column reference, not inside an expression, so the rank sort names its COALESCE again.
-const SORTS: Record<string, string> = {
-  scanned_at: 's.scanned_at',
-  confidence: 's.confidence',
-  seen_count: 'd.seen_count',
-  rank: 'COALESCE(tw.rank, ta.rank)',
-}
+const SORTS = new Map([
+  ['scanned_at', 's.scanned_at'],
+  ['confidence', 's.confidence'],
+  ['seen_count', 'd.seen_count'],
+  ['rank', 'COALESCE(tw.rank, ta.rank)'],
+])
 
 interface HitsParams {
   page: number
@@ -27,7 +24,7 @@ interface HitsParams {
 }
 
 async function queryHits ({ page, version, category, sortKey, order, q }: HitsParams): Promise<HitsResponse> {
-  const sortCol = SORTS[sortKey]!
+  const sortCol = SORTS.get(sortKey)!
   // Rank 1 = most popular, so the natural order is ascending; unranked rows go last.
   const isRank = sortKey === 'rank'
   const rankOrder = isRank ? (order === 'DESC' ? 'DESC' : 'ASC') : order
@@ -92,7 +89,7 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
       scannedAt: r.scanned_at,
       version: r.nuxt_version,
       confidence: r.confidence,
-      signals: (() => { try { return JSON.parse(r.signals) as Signal[] } catch { return [] } })(),
+      signals: parseSignals(r.signals),
       finalUrl: r.final_url,
       title: r.title,
       image: imageSourcesFor({
@@ -122,7 +119,7 @@ export default defineEventHandler((event): HitsResponse | Promise<HitsResponse> 
   const category = isSiteCategory(eventQuery.category) ? eventQuery.category : null
   const page = Math.max(1, Number(eventQuery.page) || 1)
   const version = typeof eventQuery.version === 'string' ? eventQuery.version : null
-  const sortKey = typeof eventQuery.sort === 'string' && SORTS[eventQuery.sort] ? eventQuery.sort : 'scanned_at'
+  const sortKey = typeof eventQuery.sort === 'string' && SORTS.has(eventQuery.sort) ? eventQuery.sort : 'scanned_at'
   const orderRaw = typeof eventQuery.order === 'string' ? eventQuery.order.toLowerCase() : 'desc'
   const order = orderRaw === 'asc' ? 'ASC' : 'DESC'
   const q = sanitizeSearchTerm(eventQuery.q)

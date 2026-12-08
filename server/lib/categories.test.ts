@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isSiteCategory } from './categories.ts'
+import { isSiteCategory } from '#shared/utils/categories'
 
 test('isSiteCategory accepts only known category slugs', () => {
   assert.equal(isSiteCategory('games'), true)

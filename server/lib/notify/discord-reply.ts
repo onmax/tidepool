@@ -2,6 +2,7 @@ import { useChannel } from 'vite-hub/channels/server'
 import { log } from '../log.ts'
 import type { ScanRow } from '../store.ts'
 import { choosePostImage, postImageUrl } from './image.ts'
+import { errorMessage } from '../errors.ts'
 import { buildReplyBody } from './reply-body.ts'
 
 const IMAGE_FETCH_TIMEOUT_MS = 10_000
@@ -13,7 +14,7 @@ async function fetchImage(url: string): Promise<{ data: ArrayBuffer, type: strin
     return { data: await res.arrayBuffer(), type: res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg' }
   }
   catch (error) {
-    log.warn(`[discord] image fetch failed for ${url}: ${(error as Error).message}`)
+    log.warn(`[discord] image fetch failed for ${url}: ${errorMessage(error)}`)
     return null
   }
 }

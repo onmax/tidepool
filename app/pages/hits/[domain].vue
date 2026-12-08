@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
-import { categoryLabel, isSiteCategory } from '#shared/utils/categories'
-import { fmtNumber } from '~/composables/format'
 
 definePageMeta({ name: 'hits-detail' })
 
 const route = useRoute('hits-detail')
+// SAFETY: the route has one `:domain` segment, so the param is a string.
 const domain = computed(() => route.params.domain as string)
 
 const { data, error, pending } = await useFetch(() => `/api/hits/${encodeURIComponent(domain.value)}`, {
@@ -25,11 +24,11 @@ useHead({
   ]
 })
 
-const CHANNEL_ORDER: Record<string, number> = { discord: 0, bluesky: 1 }
+const CHANNEL_ORDER = new Map([['discord', 0], ['bluesky', 1]])
 const CHANNEL_LABELS: Record<string, string> = { discord: 'Discord', bluesky: 'Bluesky' }
 const sortedNotifications = computed(() => {
   const list = data.value?.notifications ?? []
-  return [...list].sort((a, b) => (CHANNEL_ORDER[a.channel] ?? 99) - (CHANNEL_ORDER[b.channel] ?? 99))
+  return [...list].sort((a, b) => (CHANNEL_ORDER.get(a.channel) ?? 99) - (CHANNEL_ORDER.get(b.channel) ?? 99))
 })
 
 /** Reconstruct the list path from `?sort=&order=` attached by the list page's card link.

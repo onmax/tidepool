@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { SITE_CATEGORIES, type SiteCategory } from './categories.ts'
+import { SITE_CATEGORIES, type SiteCategory } from '#shared/utils/categories'
 import { config } from './config.ts'
 import type { Db } from './db/client.ts'
 import type { VisionResult } from './scan/remote.ts'

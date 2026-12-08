@@ -6,14 +6,14 @@ export const MAX_PAGE_TEXT_LENGTH = 2000
 const NON_TEXT_ELEMENTS = /<(script|style|noscript|template|svg|head|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi
 const UNTERMINATED_RAW_TEXT = /<(?:script|style|title)\b[^>]*>[\s\S]*$/i
 
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: '\'',
-  nbsp: ' ',
-}
+const NAMED_ENTITIES = new Map([
+  ['amp', '&'],
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['apos', '\''],
+  ['nbsp', ' '],
+])
 
 /**
  * Reads the title, meta description, Open Graph title and description and a leading slice
@@ -50,7 +50,7 @@ function decodeEntities(value: string): string {
         : Number.parseInt(entity.slice(1), 10)
       return Number.isInteger(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
     }
-    return NAMED_ENTITIES[entity.toLowerCase()] ?? match
+    return NAMED_ENTITIES.get(entity.toLowerCase()) ?? match
   })
 }
 

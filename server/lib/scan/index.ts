@@ -8,6 +8,7 @@ import { parse as parseHost } from 'tldts'
 import type { DetectionResult, DetectionSignal } from './detect.ts'
 import type { BlockSignal } from './block.ts'
 import { uploadOgImage } from '../og-image.ts'
+import { errorMessage } from '../errors.ts'
 import { POLITE_UA } from './fetch-profile.ts'
 
 /** How the scan attempt itself went, independent of whether the site is Nuxt.
@@ -159,7 +160,7 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
       description: null,
       ogImage: null,
       redirectedTo: null,
-      error: (err as Error).message,
+      error: errorMessage(err),
     }
   }
 

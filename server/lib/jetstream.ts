@@ -1,6 +1,7 @@
 import { config } from './config.ts'
 import { log } from './log.ts'
-import type { JetstreamEvent } from './extract.ts'
+import * as v from 'valibot'
+import { JetstreamEventSchema, type JetstreamEvent } from './extract.ts'
 
 export interface JetstreamOptions {
   onEvent: (event: JetstreamEvent) => void
@@ -61,12 +62,11 @@ export function startJetstream({ onEvent, signal, cursor = null, getCursor }: Je
       if (!data) return
       let parsed: JetstreamEvent
       try {
-        parsed = JSON.parse(data) as JetstreamEvent
+        parsed = v.parse(JetstreamEventSchema, JSON.parse(data))
       } catch {
         return
       }
-      if (parsed.kind !== 'commit') return
-      if (parsed.commit?.operation !== 'create') return
+      if (parsed.commit.operation !== 'create') return
       if (parsed.commit.collection !== POST_COLLECTION) return
       try {
         onEvent(parsed)
@@ -83,7 +83,7 @@ export function startJetstream({ onEvent, signal, cursor = null, getCursor }: Je
     })
 
     ws.addEventListener('error', (err) => {
-      log.error('[jetstream] socket error', (err as ErrorEvent).message || err)
+      log.error('[jetstream] socket error', 'message' in err ? err.message : err)
     })
 
     signal?.addEventListener('abort', () => {

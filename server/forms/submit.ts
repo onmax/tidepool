@@ -1,4 +1,4 @@
-import { HTTPError } from 'h3'
+import { HTTPError } from 'nitro/h3'
 import { defineForm } from 'vite-hub/forms'
 import { getScan, recordDomainSeen } from '../lib/store.ts'
 import { queueSubmit, SubmitSchema } from '../lib/submit.ts'

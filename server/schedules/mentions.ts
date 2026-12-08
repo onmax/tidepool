@@ -10,7 +10,7 @@ const CURSOR_KEY = 'bluesky_mentions_cursor'
 // since the last run and gives each to the Channel, which skips a post that it already ran.
 export default defineSchedule({
   cron: '*/5 * * * *',
-  handler: async () => {
+  run: async () => {
     if (!config.bluesky.handle) return
     const cursor = await getMeta(db, CURSOR_KEY)
     // The first run starts the cursor at now, so it never answers mentions from before the deploy.

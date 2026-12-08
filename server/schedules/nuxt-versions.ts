@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import { defineSchedule } from 'vite-hub/schedule'
 import { getMeta, setMeta } from '../lib/db/meta.ts'
 import { db } from '../lib/db/vitehub.ts'
@@ -14,7 +15,7 @@ const SKIP_IF_FRESHER_MS = 20 * 60 * 60 * 1000
  */
 export default defineSchedule({
   cron: '0 4 * * *',
-  handler: async () => {
+  run: async () => {
     const last = Number(await getMeta(db, INGESTED_AT_KEY) ?? 0)
     if (last > 0 && Date.now() - last < SKIP_IF_FRESHER_MS) {
       log.info(`[nuxt-versions] last ingested ${Math.round((Date.now() - last) / 3_600_000)}h ago; skipping`)
@@ -25,7 +26,7 @@ export default defineSchedule({
       headers: { accept: 'application/vnd.npm.install-v1+json' },
     })
     if (!res.ok) throw new Error(`nuxt registry returned ${res.status}`)
-    const data = await res.json() as { versions?: Record<string, unknown> }
+    const data = v.parse(v.object({ versions: v.optional(v.record(v.string(), v.unknown())) }), await res.json())
     const versions = Object.keys(data.versions ?? {})
 
     const now = Date.now()

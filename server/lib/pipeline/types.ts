@@ -10,6 +10,9 @@ export interface Messages {
     | { via?: 'bluesky', postUri: string, postCid: string, rootUri: string, rootCid: string, authorDid: string, domain: string }
 }
 
+/** The reply message of a Bluesky mention. */
+export type BlueskyReplyMessage = Extract<Messages['reply'], { postUri: string }>
+
 export interface PublishOptions {
   idempotencyKey?: string
   delaySeconds?: number

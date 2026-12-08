@@ -1,4 +1,5 @@
 import type { ScanOutcome } from '../scan/index.ts'
+import { parseSignals } from '../signals.ts'
 import type { ScanRow } from '../store.ts'
 
 /**
@@ -7,18 +8,16 @@ import type { ScanRow } from '../store.ts'
  * itself stays null, but the columns notifications read from are copied over.
  */
 export function outcomeFromScan(scan: ScanRow): ScanOutcome {
-  let signals: ScanOutcome['detection']['signals'] = []
-  try { signals = JSON.parse(scan.signals) as typeof signals }
-  catch {}
   return {
     domain: scan.domain,
     detection: {
       isNuxt: scan.is_nuxt === 1,
       confidence: scan.confidence,
       nuxtVersion: scan.nuxt_version,
-      signals,
+      signals: parseSignals(scan.signals),
     },
     outcome: scan.outcome,
+    // SAFETY: `block_signal` holds the `blockSignal` of the outcome that the scan stored.
     blockSignal: scan.block_signal as ScanOutcome['blockSignal'],
     httpStatus: scan.http_status,
     hostingPlatform: scan.hosting_platform,

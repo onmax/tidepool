@@ -1,11 +1,14 @@
+import * as v from 'valibot'
+
+/** A Jetstream commit event. Other kinds of message do not match the schema. */
 export interface JetstreamEvent {
-  did?: string
-  time_us?: number
-  kind?: string
-  commit?: {
-    operation?: string
-    collection?: string
-    rkey?: string
+  did: string
+  time_us: number
+  kind: 'commit'
+  commit: {
+    operation: string
+    collection: string
+    rkey: string
     cid?: string
     record?: PostRecord
   }
@@ -44,6 +47,41 @@ interface Embed {
   $type?: string
   external?: { uri?: string, title?: string, description?: string }
 }
+
+const StrongRefSchema = v.object({ uri: v.optional(v.string()), cid: v.optional(v.string()) })
+
+const PostRecordSchema: v.GenericSchema<PostRecord> = v.object({
+  $type: v.optional(v.string()),
+  text: v.optional(v.string()),
+  facets: v.optional(v.array(v.object({
+    features: v.optional(v.array(v.object({
+      $type: v.optional(v.string()),
+      uri: v.optional(v.string()),
+      did: v.optional(v.string()),
+      tag: v.optional(v.string()),
+    }))),
+    index: v.optional(v.object({ byteStart: v.number(), byteEnd: v.number() })),
+  }))),
+  embed: v.optional(v.object({
+    $type: v.optional(v.string()),
+    external: v.optional(v.object({ uri: v.optional(v.string()), title: v.optional(v.string()), description: v.optional(v.string()) })),
+  })),
+  langs: v.optional(v.array(v.string())),
+  reply: v.optional(v.object({ root: v.optional(StrongRefSchema), parent: v.optional(StrongRefSchema) })),
+})
+
+export const JetstreamEventSchema: v.GenericSchema<JetstreamEvent> = v.object({
+  did: v.string(),
+  time_us: v.number(),
+  kind: v.literal('commit'),
+  commit: v.object({
+    operation: v.string(),
+    collection: v.string(),
+    rkey: v.string(),
+    cid: v.optional(v.string()),
+    record: v.optional(PostRecordSchema),
+  }),
+})
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"'`)]+/gi
 

@@ -26,6 +26,7 @@ class PoolDb implements Db {
 
   async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
     const result = await this.#queryable.query(sql, withoutNul(params))
+    // SAFETY: the caller states the row type of its own SQL, as with `pg.query<R>()`.
     return result.rows as T[]
   }
 

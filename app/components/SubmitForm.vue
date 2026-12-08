@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { formRoute, useFormAction } from 'vite-hub/forms/vue'
-import type submit from '../../server/forms/submit'
+import { formRoute } from 'vite-hub/forms/vue'
+import type submit from '~~/server/forms/submit'
 
 const { submit: send, data, errors, error, pending, clear } = useFormAction<typeof submit>('submit')
 const errorMessage = computed(() => errors.value.url ?? error.value?.message)
+// The answer fields can be absent, for example on a retry with the same Idempotency-Key.
+const sent = computed(() => {
+  const { domain, status } = data.value ?? {}
+  return domain && status ? { domain, status } : undefined
+})
 
 const STATUS_COPY = {
   'queued': 'queued for scanning. Check back in a minute or two.',
@@ -19,10 +24,10 @@ const STATUS_COPY = {
       {{ errorMessage }}
     </p>
 
-    <div v-if="data" class="status status-ok" role="status">
-      <strong>{{ data.domain }}</strong>
-      {{ STATUS_COPY[data.status] }}
-      <NuxtLink v-if="data.status === 'recently-scanned'" :to="{ name: 'hits-detail', params: { domain: data.domain } }">
+    <div v-if="sent" class="status status-ok" role="status">
+      <strong>{{ sent.domain }}</strong>
+      {{ STATUS_COPY[sent.status] }}
+      <NuxtLink v-if="sent.status === 'recently-scanned'" :to="{ name: 'hits-detail', params: { domain: sent.domain } }">
         see what we know
       </NuxtLink>
     </div>

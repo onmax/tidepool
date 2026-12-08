@@ -5,5 +5,5 @@ import { publish } from '../lib/publish.ts'
 export default defineQueue<Messages['detect']>({
   concurrency: 8,
   retries: { limit: 9, delay: '5s', backoff: 'exponential', maxDelay: '5m' },
-  handler: ({ payload }) => handleDetect(payload, { publish }),
+  run: ({ payload }) => handleDetect(payload, { publish }),
 })

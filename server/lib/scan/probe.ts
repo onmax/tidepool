@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import type { DetectionSignal } from './detect.ts'
 import { subresourceHeaders, type ProfileName } from './fetch-profile.ts'
 
@@ -39,11 +40,12 @@ async function tryJson(url: string, profile: ProfileName): Promise<{ status: num
   }
 }
 
-function looksLikeJson(body: string): unknown | null {
+function looksLikeJson(body: string): Record<string, unknown> | null {
   const trimmed = body.trim()
   if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return null
   try {
-    return JSON.parse(trimmed)
+    const result = v.safeParse(v.record(v.string(), v.unknown()), JSON.parse(trimmed))
+    return result.success ? result.output : null
   } catch {
     return null
   }
@@ -75,7 +77,7 @@ export async function probeNuxtEndpoints(finalUrl: string, profile: ProfileName 
   // Nuxt 3 ships `{ id: "<hash>", timestamp: <number> }`. Requiring both fields filters out
   // any other 200 JSON response at this path that might exist on unrelated sites.
   if (latestRes && latestRes.status === 200) {
-    const parsed = looksLikeJson(latestRes.body) as { id?: string, timestamp?: number } | null
+    const parsed = looksLikeJson(latestRes.body)
     if (parsed && typeof parsed.id === 'string' && typeof parsed.timestamp === 'number') {
       signals.push({ name: 'probe: /_nuxt/builds/latest.json', weight: 6, detail: parsed.id })
       buildId = parsed.id
@@ -86,13 +88,14 @@ export async function probeNuxtEndpoints(finalUrl: string, profile: ProfileName 
   if (buildId) {
     const metaRes = await tryJson(`${origin}/_nuxt/builds/meta/${buildId}.json`, profile)
     if (metaRes && metaRes.status === 200) {
-      const meta = looksLikeJson(metaRes.body) as Record<string, unknown> | null
+      const meta = looksLikeJson(metaRes.body)
       if (meta) {
         signals.push({ name: 'probe: /_nuxt/builds/meta', weight: 3 })
+        const versions = meta.versions
         const candidate = typeof meta.nuxt === 'string'
           ? meta.nuxt
-          : typeof (meta.versions as { nuxt?: unknown } | undefined)?.nuxt === 'string'
-            ? (meta.versions as { nuxt: string }).nuxt
+          : typeof versions === 'object' && versions !== null && 'nuxt' in versions && typeof versions.nuxt === 'string'
+            ? versions.nuxt
             : null
         const match = candidate?.match(/^v?(\d+\.\d+\.\d+)$/)
         if (match && Number(match[1]!.split('.')[0]) >= 2) nuxtVersion = match[1]!

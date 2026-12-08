@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { scanDomain } from '../../lib/scan/index.ts'
+import { scanDomain } from '~~/server/lib/scan/index.ts'
 import { toDomain } from '../lib/domain.ts'
 
 export default defineOperation({

@@ -1,9 +1,9 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { handleDetect, type Publisher } from '../../lib/pipeline/index.ts'
-import { publish } from '../../lib/publish.ts'
-import { recaptureImage } from '../../lib/scan/index.ts'
-import { getScan, recordRescanImage } from '../../lib/store.ts'
+import { handleDetect, type Publisher } from '~~/server/lib/pipeline/index.ts'
+import { publish } from '~~/server/lib/publish.ts'
+import { recaptureImage } from '~~/server/lib/scan/index.ts'
+import { getScan, recordRescanImage } from '~~/server/lib/store.ts'
 import { toDomain } from '../lib/domain.ts'
 
 /** Drops notification messages while detection and capture keep running. */

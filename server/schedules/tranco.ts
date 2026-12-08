@@ -33,7 +33,7 @@ async function stageChunk(tx: Db, rows: TrancoRow[]): Promise<void> {
  */
 export default defineSchedule({
   cron: '0 3 * * *',
-  handler: async () => {
+  run: async () => {
     const last = Number(await getMeta(db, INGESTED_AT_KEY) ?? 0)
     if (last > 0 && Date.now() - last < SKIP_IF_FRESHER_MS) {
       log.info(`[tranco] last ingested ${Math.round((Date.now() - last) / 3_600_000)}h ago; skipping`)

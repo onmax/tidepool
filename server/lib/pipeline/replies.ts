@@ -3,6 +3,7 @@ import { log } from '../log.ts'
 import { shouldSkipDomain } from '../domains.ts'
 import { getScan, pendingRepliesForDomain, type ScanRow } from '../store.ts'
 import { mayReplyTo, sendBlueskyReply } from './bluesky.ts'
+import { errorMessage } from '../errors.ts'
 import { sendDiscordReply } from './discord.ts'
 
 /**
@@ -29,7 +30,7 @@ export async function flushPendingReplies(domain: string, via: readonly string[]
         }
       }
       catch (err) {
-        log.error(`[reply] flush failed for ${requested} -> ${row.post_uri}:`, (err as Error).message)
+        log.error(`[reply] flush failed for ${requested} -> ${row.post_uri}:`, errorMessage(err))
       }
     }
   }

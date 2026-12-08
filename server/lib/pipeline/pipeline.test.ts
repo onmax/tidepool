@@ -21,6 +21,7 @@ type Db = import('../db/client.ts').Db
 type Publisher = import('./index.ts').Publisher
 type Topic = import('./index.ts').Topic
 type Messages = import('./index.ts').Messages
+type BlueskyReplyMessage = import('./index.ts').BlueskyReplyMessage
 type PublishOptions = import('./index.ts').PublishOptions
 
 const BSKY_CID = 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm'
@@ -147,7 +148,7 @@ async function seedScan(domain: string, opts: { isNuxt?: boolean, scannedAt?: nu
   ])
 }
 
-function replyMessage(domain: string, suffix: string): Messages['reply'] {
+function replyMessage(domain: string, suffix: string): BlueskyReplyMessage {
   const uri = `at://did:plc:alice/app.bsky.feed.post/${suffix}`
   return { postUri: uri, postCid: BSKY_CID, rootUri: uri, rootCid: BSKY_CID, authorDid: 'did:plc:alice', domain }
 }
@@ -302,7 +303,7 @@ test('a fresh scan short-circuits reply detection but still flushes the pending 
   assert.equal(await store.hasReplied('at://did:plc:alice/app.bsky.feed.post/race', domain), true)
 })
 
-async function pendingReply(domain: string, suffix: string): Promise<Messages['reply']> {
+async function pendingReply(domain: string, suffix: string): Promise<BlueskyReplyMessage> {
   const message = replyMessage(domain, suffix)
   await store.recordReplyRequest(message)
   return message

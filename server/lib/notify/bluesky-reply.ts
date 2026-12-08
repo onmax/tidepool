@@ -1,5 +1,6 @@
 import { useChannel } from 'vite-hub/channels/server'
 import { log } from '../log.ts'
+import { errorMessage } from '../errors.ts'
 import type { ScanRow } from '../store.ts'
 import { blobUrl, choosePostImage, type PostImageInput } from './image.ts'
 import { buildReplyBody, truncate } from './reply-body.ts'
@@ -37,7 +38,7 @@ async function fetchThumb(urls: string[], context: string): Promise<Blob | undef
       return new Blob([data], { type: res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg' })
     }
     catch (err) {
-      log.warn(`[bluesky] thumb fetch failed for ${context}: ${(err as Error).message}`)
+      log.warn(`[bluesky] thumb fetch failed for ${context}: ${errorMessage(err)}`)
     }
   }
   return undefined

@@ -37,11 +37,14 @@ const SORT_LABELS: Record<Sort, string> = {
 }
 
 const route = useRoute('recent')
+// SAFETY: the route path limits `:filter` to the filter slugs.
 const filterSlug = computed<FilterSlug>(() => (route.params.filter || '') as FilterSlug)
 const activeFilter = computed(
   () => FILTER_OPTIONS.find(o => o.slug === filterSlug.value) ?? FILTER_OPTIONS[0]!,
 )
+// SAFETY: the route path limits `:sort` and `:order` to SORTS and ORDERS.
 const sort = computed<Sort>(() => (route.params.sort || 'last_seen') as Sort)
+// SAFETY: see `sort`.
 const order = computed<Order>(() => (route.params.order || 'desc') as Order)
 
 const { data, pending } = await useFetch<RecentResponse>('/api/recent', {
@@ -120,7 +123,7 @@ function ariaSortValue(key: Sort): 'ascending' | 'descending' | 'none' {
           <th scope="col" class="status">status</th>
           <th
             v-for="key in SORTS"
-            :key="key"
+            :key
             scope="col"
             class="num"
             :aria-sort="ariaSortValue(key)"

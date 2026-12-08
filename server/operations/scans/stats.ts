@@ -1,7 +1,8 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { config } from '../../lib/config.ts'
-import { db } from '../../lib/db/vitehub.ts'
+import { config } from '~~/server/lib/config.ts'
+import { db } from '~~/server/lib/db/vitehub.ts'
+import { parseSignals } from '~~/server/lib/signals.ts'
 
 async function count(sql: string, params: unknown[] = []): Promise<number> {
   return (await db.one<{ c: number }>(sql, params))?.c ?? 0
@@ -31,10 +32,10 @@ export default defineOperation({
       db.query('SELECT domain, seen_count FROM domains ORDER BY seen_count DESC LIMIT 5'),
       db.one<{ c: number | null }>('SELECT MAX(scanned_at) AS c FROM scans'),
     ])
-    const signals: Record<string, number> = {}
+    const signalCounts = new Map<string, number>()
     for (const row of signalRows) {
-      for (const { name } of JSON.parse(row.signals) as Array<{ name: string }>) signals[name] = (signals[name] ?? 0) + 1
+      for (const { name } of parseSignals(row.signals)) signalCounts.set(name, (signalCounts.get(name) ?? 0) + 1)
     }
-    return { domains, scans, nuxtHits, errors, notified, pendingScan, dueForRescan, versions, signals, recentHits, recentErrors, topSeen, lastScanAt: lastScan?.c ?? null }
+    return { domains, scans, nuxtHits, errors, notified, pendingScan, dueForRescan, versions, signals: Object.fromEntries(signalCounts), recentHits, recentErrors, topSeen, lastScanAt: lastScan?.c ?? null }
   },
 })

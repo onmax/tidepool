@@ -17,7 +17,7 @@ onPrehydrate(() => {
   catch { /* localStorage unavailable: leave default (auto) */ }
 })
 
-const mainRef = ref<HTMLElement | null>(null)
+const mainRef = useTemplateRef<HTMLElement>('main')
 const router = useRouter()
 
 router.afterEach((to, from) => {
@@ -41,8 +41,8 @@ router.afterEach((to, from) => {
       </nav>
       <ImageModePicker />
     </header>
-    <main id="main" ref="mainRef" tabindex="-1">
-      <NuxtPage :page-key="route => String(route.name ?? route.path)" />
+    <main id="main" ref="main" tabindex="-1">
+      <NuxtPage :page-key="route => String(route.name)" />
     </main>
     <footer>
       <span class="tagline">watches public sites and notes which ones are built in nuxt.</span>

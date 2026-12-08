@@ -1,16 +1,17 @@
 import { log } from './log.ts'
+import { errorMessage } from './errors.ts'
 import { POLITE_UA } from './scan/fetch-profile.ts'
 
 const OG_FETCH_TIMEOUT_MS = 10_000
 const OG_MAX_BYTES = 20 * 1024 * 1024
 
-const EXTENSIONS: Record<string, string> = {
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-  'image/avif': 'avif',
-  'image/svg+xml': 'svg',
-}
+const EXTENSIONS = new Map([
+  ['image/png', 'png'],
+  ['image/webp', 'webp'],
+  ['image/gif', 'gif'],
+  ['image/avif', 'avif'],
+  ['image/svg+xml', 'svg'],
+])
 
 /**
  * Fetches an upstream og:image and stores the bytes in Blob as `og-images/<domain>.<ext>`.
@@ -42,14 +43,14 @@ export async function uploadOgImage(domain: string, ogImageUrl: string): Promise
     }
     // Imported here so the pipeline stays importable outside the app, in tests.
     const { blob } = await import('vite-hub/blob')
-    const extension = EXTENSIONS[type.split(';')[0]!.trim().toLowerCase()] ?? 'jpg'
+    const extension = EXTENSIONS.get(type.split(';')[0]!.trim().toLowerCase()) ?? 'jpg'
     const filename = domain.replace(/[^a-z0-9.-]/gi, '_')
     const [error, stored] = await blob.put(`og-images/${filename}.${extension}`, bytes, { contentType: type })
     if (error) throw error
     return stored.pathname
   }
   catch (err) {
-    log.warn(`[blob] og:image fetch/upload failed for ${domain}: ${(err as Error).message}`)
+    log.warn(`[blob] og:image fetch/upload failed for ${domain}: ${errorMessage(err)}`)
     return null
   }
   finally {

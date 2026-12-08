@@ -1,16 +1,15 @@
 import { defineCachedHandler } from 'nitro/cache'
 import { getQuery } from 'nuxt/server'
 import type { RecentResponse } from '#shared/api'
-import { query } from '../utils/db'
 
 /** Allowlist mapping URL-friendly sort names to SQL fragments. */
-const SORTS: Record<string, string> = {
-  last_seen: 'd.last_seen_at',
-  first_seen: 'd.first_seen_at',
-  seen_count: 'd.seen_count',
-  scanned_at: 's.scanned_at',
-  confidence: 's.confidence',
-}
+const SORTS = new Map([
+  ['last_seen', 'd.last_seen_at'],
+  ['first_seen', 'd.first_seen_at'],
+  ['seen_count', 'd.seen_count'],
+  ['scanned_at', 's.scanned_at'],
+  ['confidence', 's.confidence'],
+])
 
 const FILTERS = new Set(['all', 'nuxt', 'not-nuxt', 'error', 'pending'])
 
@@ -18,12 +17,12 @@ export default defineCachedHandler(async (event): Promise<RecentResponse> => {
   const eventQuery = getQuery(event)
   const limit = Math.min(200, Math.max(1, Number(eventQuery.limit) || 100))
 
-  const sortKey = typeof eventQuery.sort === 'string' && SORTS[eventQuery.sort] ? eventQuery.sort : 'last_seen'
+  const sortKey = typeof eventQuery.sort === 'string' && SORTS.has(eventQuery.sort) ? eventQuery.sort : 'last_seen'
   const orderRaw = typeof eventQuery.order === 'string' ? eventQuery.order.toLowerCase() : 'desc'
   const order = orderRaw === 'asc' ? 'ASC' : 'DESC'
   const filter = typeof eventQuery.filter === 'string' && FILTERS.has(eventQuery.filter) ? eventQuery.filter : 'all'
 
-  const sortCol = SORTS[sortKey]!
+  const sortCol = SORTS.get(sortKey)!
   // Push unscanned rows to the end regardless of direction when sorting by a scans column.
   const orderClause = sortCol.startsWith('s.')
     ? `${sortCol} IS NULL, ${sortCol} ${order}, d.last_seen_at DESC`

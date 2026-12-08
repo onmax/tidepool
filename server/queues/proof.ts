@@ -10,12 +10,12 @@ export interface ProofMessage { id: string, kind: 'retry' | 'sleep', n?: number 
 export default defineQueue<ProofMessage>({
   concurrency: 2,
   retries: { limit: 3, delay: '5s', backoff: 'exponential', maxDelay: '5m' },
-  handler: async (job) => {
+  run: async (job) => {
     const { id, kind, n = 0 } = job.payload
     const start = Date.now()
     if (kind === 'retry') {
       await setMeta(db, `proof:${id}:${job.attempts}`, JSON.stringify({ at: start }))
-      if (job.attempts === 1) return job.retry({ delay: 20 })
+      if (job.attempts === 1) return job.retry({ delay: '20s' })
       return
     }
     await new Promise(resolve => setTimeout(resolve, 5_000))

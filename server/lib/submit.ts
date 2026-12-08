@@ -15,7 +15,7 @@ export interface SubmitDeps {
   now?: () => number
 }
 
-export interface SubmitResult {
+export type SubmitResult = {
   domain: string
   status: 'queued' | 'recently-scanned'
   /** When the domain was last scanned, for `recently-scanned`. */

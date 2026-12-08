@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { db } from '../../lib/db/vitehub.ts'
+import { db } from '~~/server/lib/db/vitehub.ts'
 import { toDomain } from '../lib/domain.ts'
 
 export default defineOperation({

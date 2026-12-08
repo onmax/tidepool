@@ -9,6 +9,7 @@ import {
 import { consola } from 'consola'
 import { z } from 'zod'
 import { MAX_PAGE_TEXT_LENGTH } from './page-text.ts'
+import { errorMessage } from '../errors.ts'
 
 const log = consola.withTag('vision')
 
@@ -189,7 +190,7 @@ export async function analyseImageDetailed(
       log.warn(`${context.domain} ${context.kind} unparsable output from ${modelId} (${err.finishReason})`)
       return { result: null, finishReason: err.finishReason ?? null, usage: err.usage ?? null, latencyMs }
     }
-    log.warn(`${context.domain} ${context.kind} vision failed on ${modelId}: ${(err as Error).message}`)
+    log.warn(`${context.domain} ${context.kind} vision failed on ${modelId}: ${errorMessage(err)}`)
     return { result: null, finishReason: null, usage: null, latencyMs }
   }
 }
@@ -213,7 +214,7 @@ export function normaliseVision(raw: RawVisionOutput, model: string): VisionResu
 }
 
 function isOneOf<T extends string>(values: readonly T[], value: string): value is T {
-  return (values as readonly string[]).includes(value)
+  return values.some(item => item === value)
 }
 
 /**

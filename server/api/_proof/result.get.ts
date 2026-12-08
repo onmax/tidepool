@@ -1,5 +1,6 @@
+import * as v from 'valibot'
 import { createError, defineEventHandler, getQuery } from 'nuxt/server'
-import { db } from '../../lib/db/vitehub.ts'
+import { db } from '~~/server/lib/db/vitehub.ts'
 
 interface Span { start: number, end: number }
 
@@ -10,7 +11,8 @@ export default defineEventHandler(async (event) => {
     'SELECT key, value FROM meta WHERE key LIKE $1 ORDER BY key',
     [`proof:${id}:%`],
   )
-  const runs = rows.map(row => ({ run: Number(row.key.split(':')[2]), ...JSON.parse(row.value) as { at?: number, start?: number, end?: number } }))
+  const RunSchema = v.object({ at: v.optional(v.number()), start: v.optional(v.number()), end: v.optional(v.number()) })
+  const runs = rows.map(row => ({ run: Number(row.key.split(':')[2]), ...v.parse(RunSchema, JSON.parse(row.value)) }))
   const spans = runs.filter((run): run is typeof run & Span => run.start !== undefined && run.end !== undefined)
   // The most spans that are open at the same time.
   const edges = spans.flatMap(({ start, end }) => [[start, 1], [end, -1]] as const)

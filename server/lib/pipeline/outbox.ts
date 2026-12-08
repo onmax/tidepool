@@ -1,3 +1,5 @@
+import * as v from 'valibot'
+import { errorMessage } from '../errors.ts'
 import { log } from '../log.ts'
 import {
   enqueueOutbox,
@@ -8,6 +10,7 @@ import {
   unpublishedOutbox,
   withTransaction,
   type OutboxCursor,
+  type OutboxRow,
 } from '../store.ts'
 import { idempotencyKey } from './keys.ts'
 import type { Messages, Publisher, Topic } from './types.ts'
@@ -15,7 +18,28 @@ import type { Messages, Publisher, Topic } from './types.ts'
 /** A message one handler passes to the next, with its deduplication key. */
 export type Handoff = { [T in Topic]: { topic: T, message: Messages[T], idempotencyKey: string } }[Topic]
 
+const TOPICS = ['detect', 'capture', 'notify', 'reply'] as const
+
+const MESSAGE_SCHEMAS: { [T in Topic]: v.GenericSchema<Messages[T]> } = {
+  detect: v.object({ domain: v.string(), reason: v.picklist(['firehose', 'submit', 'reply', 'redirect', 'rescan']), via: v.optional(v.array(v.string())) }),
+  capture: v.object({ domain: v.string(), finalUrl: v.string(), candidateOgImage: v.nullable(v.string()), via: v.optional(v.array(v.string())) }),
+  notify: v.object({ domain: v.string() }),
+  reply: v.union([
+    v.object({ via: v.literal('discord'), messageId: v.string(), thread: v.string(), authorId: v.string(), domain: v.string() }),
+    v.object({ via: v.optional(v.literal('bluesky')), postUri: v.string(), postCid: v.string(), rootUri: v.string(), rootCid: v.string(), authorDid: v.string(), domain: v.string() }),
+  ]),
+}
+
+/** The message that a stored outbox row holds. Throws when the row does not match its topic. */
+function storedHandoff(row: OutboxRow): Handoff {
+  const topic = v.parse(v.picklist(TOPICS), row.topic)
+  const message = v.parse(MESSAGE_SCHEMAS[topic], JSON.parse(row.payload))
+  // SAFETY: `message` passed the schema of `topic`, and TypeScript cannot correlate the two halves of a union.
+  return { topic, message, idempotencyKey: row.idempotency_key } as Handoff
+}
+
 export function handoff<T extends Topic>(topic: T, message: Messages[T], now: number): Extract<Handoff, { topic: T }> {
+  // SAFETY: `topic` and `message` come from the same `T`, so the object is the `T` member of `Handoff`.
   return { topic, message, idempotencyKey: idempotencyKey(topic, message, now) } as Extract<Handoff, { topic: T }>
 }
 
@@ -37,7 +61,8 @@ export async function publishPendingHandoffs(publish: Publisher, keys: string[],
   const rows = await unpublishedOutbox(keys)
   for (const row of rows) {
     log.info(`[outbox] republishing ${row.idempotency_key}`)
-    await deliver(publish, row.topic as Topic, JSON.parse(row.payload) as Messages[Topic], row.idempotency_key, now)
+    const next = storedHandoff(row)
+    await deliver(publish, next.topic, next.message, next.idempotencyKey, now)
   }
   return rows.length
 }
@@ -47,13 +72,13 @@ async function deliver(publish: Publisher, topic: Topic, message: Messages[Topic
     await publish.send(topic, message, { idempotencyKey: key })
   }
   catch (err) {
-    await markOutboxFailed(key, (err as Error).message).catch((markErr: unknown) => {
-      log.warn(`[outbox] could not record the failure of ${key}: ${(markErr as Error).message}`)
+    await markOutboxFailed(key, errorMessage(err)).catch((markErr: unknown) => {
+      log.warn(`[outbox] could not record the failure of ${key}: ${errorMessage(markErr)}`)
     })
     throw err
   }
   await markOutboxPublished(key, now).catch((err: unknown) => {
-    log.warn(`[outbox] ${key} was published but could not be marked: ${(err as Error).message}`)
+    log.warn(`[outbox] ${key} was published but could not be marked: ${errorMessage(err)}`)
   })
 }
 
@@ -81,12 +106,13 @@ export async function sweepOutbox(publish: Publisher, now = Date.now()): Promise
       const rows = await lockDueOutbox(now - OUTBOX_MIN_AGE_MS, OUTBOX_BATCH_SIZE, cursor)
       for (const row of rows) {
         try {
-          await deliver(publish, row.topic as Topic, JSON.parse(row.payload) as Messages[Topic], row.idempotency_key, now)
+          const next = storedHandoff(row)
+          await deliver(publish, next.topic, next.message, next.idempotencyKey, now)
           result.published++
         }
         catch (err) {
           result.failed++
-          log.warn(`[outbox] could not publish ${row.idempotency_key}: ${(err as Error).message}`)
+          log.warn(`[outbox] could not publish ${row.idempotency_key}: ${errorMessage(err)}`)
           return true
         }
         cursor = { createdAt: row.created_at, id: row.id }

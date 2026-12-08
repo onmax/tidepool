@@ -1,7 +1,6 @@
 import { createError, defineEventHandler, getRouterParam } from 'nuxt/server'
-import type { HitDetailResponse, Signal } from '#shared/api'
-import { one, query, type DomainRow, type NotificationRow, type ScanRow } from '../../utils/db'
-import { imageSourcesFor } from '../../utils/image-url'
+import type { HitDetailResponse } from '#shared/api'
+import { parseSignals } from '~~/server/lib/signals.ts'
 
 export default defineEventHandler(async (event): Promise<HitDetailResponse> => {
   const domain = getRouterParam(event, 'domain')
@@ -29,7 +28,7 @@ export default defineEventHandler(async (event): Promise<HitDetailResponse> => {
     scannedAt: scan.scanned_at,
     version: scan.nuxt_version,
     confidence: scan.confidence,
-    signals: (() => { try { return JSON.parse(scan.signals) as Signal[] } catch { return [] } })(),
+    signals: parseSignals(scan.signals),
     finalUrl: scan.final_url,
     title: scan.title,
     error: scan.error,

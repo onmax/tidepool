@@ -1,6 +1,5 @@
 import type { StatsResponse, VersionBucket } from '#shared/api'
 import { defineEventHandler } from 'nuxt/server'
-import { one, query } from '../utils/db'
 
 interface ScanCountsRow {
   scans: number

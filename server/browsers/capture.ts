@@ -48,7 +48,7 @@ export default defineBrowser({
       localStorage.setItem('cookie-consent', 'accepted')
       localStorage.setItem('OptanonAlertBoxClosed', new Date().toISOString())
     })
-    await page.goto(input.url, { timeoutMs: 30_000 })
+    await page.goto(input.url, { timeout: '30s' })
     await new Promise(resolve => setTimeout(resolve, 800))
     const pageText = await extractPageText(page)
     await page.addStyle(CONSENT_HIDE_CSS)

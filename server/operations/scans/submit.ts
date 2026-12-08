@@ -1,8 +1,8 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { publish } from '../../lib/publish.ts'
-import { getScan, recordDomainSeen } from '../../lib/store.ts'
-import { queueSubmit, SubmitSchema } from '../../lib/submit.ts'
+import { publish } from '~~/server/lib/publish.ts'
+import { getScan, recordDomainSeen } from '~~/server/lib/store.ts'
+import { queueSubmit, SubmitSchema } from '~~/server/lib/submit.ts'
 
 export default defineOperation({
   description: 'Submit a site for a scan. A domain that was scanned recently is not queued again.',

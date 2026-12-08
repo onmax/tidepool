@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { fmtNumber } from '~/composables/format'
 
 definePageMeta({ name: 'index' })
 

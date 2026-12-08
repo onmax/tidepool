@@ -14,7 +14,7 @@ import {
   type VisionResult,
 } from './vision.ts'
 import { MAX_PAGE_TEXT_LENGTH } from './page-text.ts'
-import { SITE_CATEGORIES as STORED_SITE_CATEGORIES } from '../categories.ts'
+import { SITE_CATEGORIES as STORED_SITE_CATEGORIES } from '#shared/utils/categories'
 
 const CONTEXT: VisionContext = { url: 'https://example.com/pricing', domain: 'example.com', kind: 'screenshot' }
 const IMAGE = new Uint8Array([0xff, 0xd8, 0xff])

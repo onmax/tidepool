@@ -55,6 +55,6 @@ export async function handleDiscordReply(message: Extract<Messages['reply'], { v
 
 /** Sends one reply and marks it sent. A failure throws, and the request stays pending. */
 export async function sendDiscordReply(target: { messageId: string, thread: string }, requested: string, domain: string, scan: ScanRow | null): Promise<void> {
-  await replyOnDiscord(target, domain, scan ?? await getScan(domain), requested === domain ? undefined : requested)
+  await replyOnDiscord(target, domain, scan ?? await getScan(domain) ?? null, requested === domain ? undefined : requested)
   await markReplySent(target.messageId, requested)
 }

@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 import type { HitsResponse } from '#shared/api'
-import { categoryLabel, isSiteCategory, SITE_CATEGORIES } from '#shared/utils/categories'
-import { sanitizeSearchTerm } from '#shared/utils/search-term'
 
 const SORTS = ['scanned_at', 'rank', 'seen_count', 'confidence'] as const
 const ORDERS = ['asc', 'desc'] as const
@@ -26,12 +24,14 @@ const route = useRoute('hits-list')
 const page = computed(() => Math.max(1, Number(route.query.page) || 1))
 const version = computed(() => typeof route.query.version === 'string' ? route.query.version : null)
 const category = computed(() => isSiteCategory(route.query.category) ? route.query.category : null)
+// SAFETY: the route path limits `:sort` to SORTS.
 const sort = computed<Sort>(() => (route.params.sort || 'scanned_at') as Sort)
+// SAFETY: the route path limits `:order` to ORDERS.
 const order = computed<Order>(() => (route.params.order || 'desc') as Order)
 
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const searchTerm = computed(() => typeof route.query.q === 'string' ? route.query.q : '')
-const inputEl = ref<HTMLInputElement | null>(null)
+const inputEl = useTemplateRef<HTMLInputElement>('search-input')
 const router = useRouter()
 
 let inputDebounceTimer: ReturnType<typeof setTimeout> | null = null
@@ -80,7 +80,7 @@ onMounted(() => {
       })
     }
     catch (err) {
-      if ((err as { name?: string }).name === 'AbortError') return
+      if (err instanceof Error && err.name === 'AbortError') return
       throw err
     }
     finally {
@@ -119,6 +119,7 @@ function sortPath(opt: typeof SORT_OPTIONS[number]): RouteLocationRaw {
 }
 
 function selectCategory(event: Event) {
+  // SAFETY: only the category `<select>` calls this handler.
   const value = (event.target as HTMLSelectElement).value
   const { page: _omit, category: _category, ...rest } = route.query
   router.push({
@@ -148,14 +149,10 @@ function detailPath(domain: string): RouteLocationRaw {
 
 /** Deep-equal for the subset of LocationQuery we care about (flat string|null|undefined). */
 function queryEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
-  const aKeys = Object.keys(a).filter(k => a[k] !== undefined)
-  const bKeys = Object.keys(b).filter(k => b[k] !== undefined)
-  if (aKeys.length !== bKeys.length) return false
-  for (const k of aKeys) {
-    if (!Object.prototype.hasOwnProperty.call(b, k)) return false
-    if (String(a[k]) !== String(b[k])) return false
-  }
-  return true
+  const aEntries = Object.entries(a).filter(([, value]) => value !== undefined)
+  const bValues = new Map(Object.entries(b).filter(([, value]) => value !== undefined))
+  if (aEntries.length !== bValues.size) return false
+  return aEntries.every(([key, value]) => bValues.has(key) && String(value) === String(bValues.get(key)))
 }
 
 function buildNextQuery(trimmed: string): Record<string, string> {
@@ -171,7 +168,7 @@ function buildNextQuery(trimmed: string): Record<string, string> {
 function commit(rawTerm: string) {
   const term = sanitizeSearchTerm(rawTerm)
   const next = buildNextQuery(term)
-  if (queryEqual(next, route.query as Record<string, unknown>)) return
+  if (queryEqual(next, route.query)) return
   router.replace({ name: 'hits-list', params: { sort: sort.value, order: order.value }, query: next })
 }
 
@@ -222,7 +219,7 @@ onUnmounted(() => { if (inputDebounceTimer) clearTimeout(inputDebounceTimer) })
         <label for="hits-search" class="control-label">search:</label>
         <input
           id="hits-search"
-          ref="inputEl"
+          ref="search-input"
           v-model="search"
           type="search"
           placeholder="filter sites…"

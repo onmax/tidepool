@@ -138,7 +138,7 @@ const layout = computed(() => {
   const totalWeight = items.reduce((sum, b) => sum + (isCompact(b) ? EOL_BAR_WEIGHT : 1), 0)
   const unitW = n > 0 ? (plotW - totalGaps - totalBarGaps) / totalWeight : 0
 
-  const bars = [] as Array<MinorBucket & {
+  const bars: Array<MinorBucket & {
     x: number
     y: number
     w: number
@@ -146,7 +146,7 @@ const layout = computed(() => {
     cx: number
     labelY: number
     minorLabel: string
-  }>
+  }> = []
   let cursor = PADDING.left
   let prevEnd = cursor
   const groups: MajorGroup[] = []

@@ -34,14 +34,12 @@ interface ImageSources {
 const props = defineProps<{
   image: ImageSources
   alt: string
-  width?: number
-  height?: number
   loading?: 'eager' | 'lazy'
   fetchpriority?: 'high' | 'auto' | 'low'
 }>()
 
-const W = computed(() => props.width ?? 1280)
-const H = computed(() => props.height ?? 800)
+const W = 1280
+const H = 800
 
 const hasScreenshot = computed(() => !!props.image.screenshotKey)
 const hasOg = computed(() => !!(props.image.ogImageKey || props.image.ogImageUrl))
@@ -79,7 +77,7 @@ function reveal(): void { revealed.value = true }
       v-if="image.ogImageKey"
       provider="vitehub"
       :src="image.ogImageKey"
-      :alt="alt"
+      :alt
       class="hit-image-source hit-image-og"
       :width="W"
       :height="H"
@@ -91,7 +89,7 @@ function reveal(): void { revealed.value = true }
     <img
       v-else-if="image.ogImageUrl"
       :src="image.ogImageUrl"
-      :alt="alt"
+      :alt
       class="hit-image-source hit-image-og"
       :width="W"
       :height="H"
