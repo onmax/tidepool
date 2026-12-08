@@ -2,6 +2,7 @@ import { env } from 'vite-hub/env'
 
 // The host comes from DEPLOY_HOST (node, cloudflare or vercel), then VITEHUB_HOST, which the
 // Vercel Daemon image build sets. Node is the default.
+// SAFETY: DEPLOY_HOST and VITEHUB_HOST hold one of these three hosts.
 const host = (process.env.DEPLOY_HOST ?? process.env.VITEHUB_HOST ?? 'node') as 'node' | 'cloudflare' | 'vercel'
 
 // The read APIs tolerate a few seconds of staleness, so let the CDN absorb the repeat
@@ -13,7 +14,7 @@ const cdnCache = () => ({
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   devtools: { enabled: false },
-  modules: ['@nuxt/image', 'vite-hub/nuxt'],
+  modules: ['@nuxt/image', 'vite-hub/nuxt', 'vite-doctor/nuxt'],
   vitehub: {
     host,
     queue: true,

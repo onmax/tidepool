@@ -2,7 +2,11 @@
   "name": "tidepool",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
+  "imports": {
+    "#shared/*": "./shared/*.ts"
+  },
   "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=24.15"
@@ -13,23 +17,24 @@
     "preview": "node .output/server/index.mjs",
     "test": "node --test 'server/lib/**/*.test.ts'",
     "test:types": "nuxt typecheck",
-    "db:migrate": "vitehub database migrate"
+    "db:migrate": "vitehub database migrate",
+    "check:doctor": "vite-doctor --extends strict"
   },
   "dependencies": {
     "@chat-adapter/discord": "^4.45.0",
     "@nuxt/image": "^2.2.0",
-    "@vite-hub/agent": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/agent@c8e8865",
-    "@vite-hub/blob": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/blob@c8e8865",
-    "@vite-hub/browser": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/browser@c8e8865",
-    "@vite-hub/channels": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/channels@c8e8865",
-    "@vite-hub/connections": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/connections@c8e8865",
-    "@vite-hub/daemon": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/daemon@c8e8865",
-    "@vite-hub/database": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/database@c8e8865",
-    "@vite-hub/forms": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/forms@c8e8865",
-    "@vite-hub/kv": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/kv@c8e8865",
-    "@vite-hub/queue": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/queue@c8e8865",
-    "@vite-hub/rate-limit": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/rate-limit@c8e8865",
-    "@vite-hub/schedule": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/schedule@c8e8865",
+    "@vite-hub/agent": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/agent@61e30f0",
+    "@vite-hub/blob": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/blob@61e30f0",
+    "@vite-hub/browser": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/browser@61e30f0",
+    "@vite-hub/channels": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/channels@61e30f0",
+    "@vite-hub/connections": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/connections@61e30f0",
+    "@vite-hub/daemon": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/daemon@61e30f0",
+    "@vite-hub/database": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/database@61e30f0",
+    "@vite-hub/forms": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/forms@61e30f0",
+    "@vite-hub/kv": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/kv@61e30f0",
+    "@vite-hub/queue": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/queue@61e30f0",
+    "@vite-hub/rate-limit": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/rate-limit@61e30f0",
+    "@vite-hub/schedule": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/schedule@61e30f0",
     "ai": "^7.1.0",
     "consola": "^3.4.0",
     "defu": "^6.1.7",
@@ -45,7 +50,7 @@
     "sharp": "^0.35.6",
     "tldts": "^7.0.0",
     "valibot": "^1.5.0",
-    "vite-hub": "https://pkg.pr.new/vite-hub/vitehub/vite-hub@c8e8865",
+    "vite-hub": "https://pkg.pr.new/vite-hub/vitehub/vite-hub@61e30f0",
     "vue": "^3.5.0",
     "vue-router": "^5.0.7",
     "zod": "^4.6.7"
@@ -55,6 +60,7 @@
     "@types/node": "26.6.11",
     "@types/pg": "^8.23.1",
     "typescript": "6.0.3",
+    "vite-doctor": "https://pkg.pr.new/vite-doctor@752c5b4",
     "vue-tsc": "3.3.14"
   }
 }
