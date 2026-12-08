@@ -16,7 +16,7 @@ const { onBlueskyMention } = await import('./bluesky.ts')
 const { setScreenshotter } = await import('../scan/remote.ts')
 const { FirehoseBatcher } = await import('../firehose-batcher.ts')
 const { publishFirehoseDetect } = await import('./firehose.ts')
-const { flushPendingReplies, sweepPendingReplies, REPLY_MAX_ATTEMPTS, REPLY_SWEEP_MIN_AGE_MS } = await import('./replies.ts')
+const { flushPendingReplies, sweepPendingReplies, REPLY_MAX_AGE_MS, REPLY_MAX_ATTEMPTS, REPLY_SWEEP_MIN_AGE_MS } = await import('./replies.ts')
 const { sweepOutbox, OUTBOX_BATCH_SIZE, OUTBOX_MAX_ATTEMPTS, OUTBOX_MIN_AGE_MS, OUTBOX_RETENTION_MS } = await import('./outbox.ts')
 type OutboxRow = import('../store.ts').OutboxRow
 type Db = import('../db/client.ts').Db
@@ -376,11 +376,33 @@ test('the reply sweep answers a request whose flush failed and that no scan flus
   await flushPendingReplies(domain)
   failing.bluesky = false
 
-  assert.deepEqual(await sweepPendingReplies(Date.now()), { sent: 0, ignored: 0, failed: 0 })
+  const { publisher } = recordingPublisher()
+  assert.equal((await sweepPendingReplies(publisher, Date.now())).sent, 0)
   const later = Date.now() + REPLY_SWEEP_MIN_AGE_MS + 1
-  assert.deepEqual(await sweepPendingReplies(later), { sent: 1, ignored: 0, failed: 0 })
+  assert.equal((await sweepPendingReplies(publisher, later)).sent, 1)
   assert.equal(net.blueskyPosts, 1)
   assert.equal(await store.hasReplied(message.postUri, domain), true)
+})
+
+test('the reply sweep publishes detection again for a request that has no fresh scan', async () => {
+  const domain = 'reply-unscanned.example'
+  await pendingReply(domain, 'unscanned')
+  const { publisher, sent } = recordingPublisher()
+  await sweepPendingReplies(publisher, Date.now() + REPLY_SWEEP_MIN_AGE_MS + 1)
+  assert.deepEqual(sent.filter(s => s.message.domain === domain).map(s => [s.topic, s.message]), [['detect', { domain, reason: 'reply' }]])
+  assert.equal(net.blueskyPosts, 0)
+})
+
+test('the reply sweep ends a request that waited too long, even when a fresh scan exists', async () => {
+  const domain = 'reply-expired.example'
+  await seedScan(domain, { scannedAt: Date.now() })
+  const message = await pendingReply(domain, 'expired')
+  await db.query('UPDATE reply_requests SET requested_at = $1 WHERE post_uri = $2', [Date.now() - REPLY_MAX_AGE_MS - 1, message.postUri])
+  const { publisher } = recordingPublisher()
+  assert.ok((await sweepPendingReplies(publisher, Date.now())).expired >= 1)
+  const row = await db.one<{ status: string }>('SELECT status FROM reply_requests WHERE post_uri = $1', [message.postUri])
+  assert.equal(row?.status, 'failed')
+  assert.equal(net.blueskyPosts, 0)
 })
 
 test('a reply that keeps failing ends as failed after the attempt cap', async () => {
@@ -393,7 +415,7 @@ test('a reply that keeps failing ends as failed after the attempt cap', async ()
 
   const row = await db.one<{ status: string, attempts: number }>('SELECT status, attempts FROM reply_requests WHERE post_uri = $1', [message.postUri])
   assert.deepEqual(row, { status: 'failed', attempts: REPLY_MAX_ATTEMPTS })
-  await sweepPendingReplies(Date.now() + REPLY_SWEEP_MIN_AGE_MS + 1)
+  await sweepPendingReplies(recordingPublisher().publisher, Date.now() + REPLY_SWEEP_MIN_AGE_MS + 1)
   assert.equal(net.blueskyPosts, 0)
 })
 

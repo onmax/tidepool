@@ -3,21 +3,26 @@ import { log } from '../log.ts'
 import { shouldSkipDomain } from '../domains.ts'
 import {
   getScan,
+  expirePendingReplies,
   markReplyFailed,
   markReplyIgnored,
+  pendingRepliesBefore,
   pendingRepliesForDomain,
-  pendingRepliesWithFreshScan,
   type ReplyRequestRow,
   type ScanRow,
 } from '../store.ts'
 import { mayReplyTo, sendBlueskyReply } from './bluesky.ts'
 import { errorMessage } from '../errors.ts'
 import { inTestGuild, sendDiscordReply } from './discord.ts'
+import { idempotencyKey } from './keys.ts'
+import type { Messages, Publisher } from './types.ts'
 
 /** Failed sends after which a request ends as `failed`. */
 export const REPLY_MAX_ATTEMPTS = 5
 /** The sweep leaves a younger request to the flush at the end of its scan. */
 export const REPLY_SWEEP_MIN_AGE_MS = 10 * 60_000
+/** A request that no scan answered in this time ends as `failed`, so a late reply never goes out. */
+export const REPLY_MAX_AGE_MS = 2 * 24 * 60 * 60_000
 const REPLY_SWEEP_LIMIT = 100
 
 type ReplyOutcome = 'sent' | 'ignored' | 'failed'
@@ -67,20 +72,37 @@ export interface ReplySweepResult {
   sent: number
   ignored: number
   failed: number
+  /** Requests with no reply-fresh scan, for which detection was published again. */
+  rescanned: number
+  /** Requests older than `REPLY_MAX_AGE_MS`, ended as `failed`. */
+  expired: number
 }
 
 /**
- * Answers pending requests older than `REPLY_SWEEP_MIN_AGE_MS` whose domain has a
- * reply-fresh scan, at the end of any redirect chain. This catches a request whose flush
- * failed and that no later scan flushes again.
+ * Catches requests that no flush will answer. A request older than `REPLY_MAX_AGE_MS` ends
+ * as `failed`. A request older than `REPLY_SWEEP_MIN_AGE_MS` is answered when its domain has
+ * a reply-fresh scan at the end of its redirect chain. Otherwise its detection is published
+ * again, for a request whose first publish failed or whose scan went stale.
  */
-export async function sweepPendingReplies(now = Date.now()): Promise<ReplySweepResult> {
-  const result: ReplySweepResult = { sent: 0, ignored: 0, failed: 0 }
-  const rows = await pendingRepliesWithFreshScan(now - config.replyFreshnessMs, now - REPLY_SWEEP_MIN_AGE_MS, REPLY_SWEEP_LIMIT)
+export async function sweepPendingReplies(publish: Publisher, now = Date.now()): Promise<ReplySweepResult> {
+  const result: ReplySweepResult = { sent: 0, ignored: 0, failed: 0, rescanned: 0, expired: 0 }
+  result.expired = await expirePendingReplies(now - REPLY_MAX_AGE_MS)
+  const rows = await pendingRepliesBefore(now - REPLY_SWEEP_MIN_AGE_MS, REPLY_SWEEP_LIMIT)
+  const rescan = new Set<string>()
   for (const row of rows) {
     const destination = await freshDestination(row.domain, now)
-    if (!destination) continue
-    result[await answer(row, destination.domain, destination.scan)]++
+    if (destination) result[await answer(row, destination.domain, destination.scan)]++
+    else rescan.add(row.domain)
+  }
+  for (const domain of rescan) {
+    const detect: Messages['detect'] = { domain, reason: 'reply' }
+    try {
+      await publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect, now) })
+      result.rescanned++
+    }
+    catch (err) {
+      log.error(`[reply] could not publish detection for ${domain}:`, errorMessage(err))
+    }
   }
   return result
 }

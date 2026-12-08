@@ -430,14 +430,22 @@ export async function pendingRepliesForDomain(domain: string): Promise<ReplyRequ
  * Pending requests made before `before` whose own domain has a scan from `freshSince` or
  * later, oldest first.
  */
-export async function pendingRepliesWithFreshScan(freshSince: number, before: number, limit: number): Promise<ReplyRequestRow[]> {
-  return getDb().query<ReplyRequestRow>(`
-    SELECT r.* FROM reply_requests r
-    JOIN scans s ON s.domain = r.domain
-    WHERE r.status = 'pending' AND r.requested_at < $1 AND s.scanned_at >= $2
-    ORDER BY r.requested_at ASC
-    LIMIT $3
-  `, [before, freshSince, limit])
+/** The oldest pending requests made before `before`. */
+export async function pendingRepliesBefore(before: number, limit: number): Promise<ReplyRequestRow[]> {
+  return getDb().query<ReplyRequestRow>(
+    `SELECT * FROM reply_requests WHERE status = 'pending' AND requested_at < $1 ORDER BY requested_at ASC LIMIT $2`,
+    [before, limit],
+  )
+}
+
+/** Ends every pending request made before `before` as `failed`, and returns how many. */
+export async function expirePendingReplies(before: number): Promise<number> {
+  const rows = await getDb().query<{ post_uri: string }>(`
+    UPDATE reply_requests SET status = 'failed', last_error = 'expired: no scan answered it in time'
+    WHERE status = 'pending' AND requested_at < $1
+    RETURNING post_uri
+  `, [before])
+  return rows.length
 }
 
 export async function markReplySent(postUri: string, domain: string): Promise<void> {

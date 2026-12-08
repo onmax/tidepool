@@ -8,5 +8,5 @@ import { publish } from '../lib/publish.ts'
 export default defineSchedule({
   cron: '*/5 * * * *',
   // Publishes the outbox rows left unpublished, then answers the replies left pending.
-  run: async () => ({ outbox: await sweepOutbox(publish), replies: await sweepPendingReplies() }),
+  run: async () => ({ outbox: await sweepOutbox(publish), replies: await sweepPendingReplies(publish) }),
 })
