@@ -137,3 +137,11 @@ test('measures scan freshness from after the scan lookup', async () => {
   assert.equal(r.status, 'queued')
   assert.equal(published.length, 1)
 })
+
+test('operations accept the domains a submission accepts and refuse the rest', async () => {
+  const { toDomain } = await import('../operations/lib/domain.ts')
+  assert.equal(toDomain('https://Example.com/path?q=1'), 'example.com')
+  for (const input of ['127.0.0.1', 'http://localhost:3000/', 'http://[::1]/', '10.0.0.1', 'not a domain']) {
+    assert.throws(() => toDomain(input), `${input} was accepted`)
+  }
+})
