@@ -10,7 +10,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /**
  * Captures and persists the image columns for a domain, flushes pending replies (for the
  * domain and every domain in `via` that redirected to it), and publishes a notification
- * message. Notification runs after capture so the embeds can use the screenshot as a
+ * message unless the message says `notify: false`. Notification runs after capture so the embeds can use the screenshot as a
  * thumbnail. The notification is written to the outbox in the same transaction as the
  * capture.
  *
@@ -44,7 +44,7 @@ export async function handleCapture(message: Messages['capture'], deps: Pipeline
       error: captured.error,
     })
     const stored = await getScan(message.domain)
-    if (!stored || stored.is_nuxt !== 1) return null
+    if (!stored || stored.is_nuxt !== 1 || message.notify === false) return null
     const next = handoff('notify', { domain: message.domain }, now)
     await stageHandoff(next, now)
     return next

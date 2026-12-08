@@ -1,9 +1,12 @@
 export type Topic = 'detect' | 'capture' | 'notify' | 'reply'
 
 export interface Messages {
-  /** `via` lists the domains that redirected here, in order, when the message follows a redirect. */
-  detect: { domain: string, reason: 'firehose' | 'submit' | 'reply' | 'redirect' | 'rescan', via?: string[] }
-  capture: { domain: string, finalUrl: string, candidateOgImage: string | null, via?: string[] }
+  /**
+   * `via` lists the domains that redirected here, in order, when the message follows a redirect.
+   * `notify: false` means the capture that follows publishes no notification.
+   */
+  detect: { domain: string, reason: 'firehose' | 'submit' | 'reply' | 'redirect' | 'rescan', via?: string[], notify?: false }
+  capture: { domain: string, finalUrl: string, candidateOgImage: string | null, via?: string[], notify?: false }
   notify: { domain: string }
   reply:
     | { via: 'discord', messageId: string, thread: string, authorId: string, domain: string }

@@ -182,6 +182,23 @@ test('detect publishes capture for a Nuxt hit and stores the merged detection', 
   assert.equal((await store.getScan('detect-nuxt.example'))?.is_nuxt, 0)
 })
 
+test('a rescan without notifications carries the intent through the outbox to a capture that publishes no notification', async () => {
+  const domain = 'rescan-quiet.example'
+  await seedScan(domain, { scannedAt: Date.now() })
+  pages[`https://${domain}/`] = { html: NUXT_HTML }
+  const now = Date.now()
+
+  await assert.rejects(handleDetect({ domain, reason: 'rescan', notify: false }, { publish: failingPublisher, now: () => now }), /queue unavailable/)
+  const { publisher, sent } = recordingPublisher()
+  await sweepOutbox(publisher, now + OUTBOX_MIN_AGE_MS + 1)
+  assert.deepEqual(sent.map(s => s.message), [{ domain, finalUrl: `https://${domain}/`, candidateOgImage: null, notify: false }])
+
+  const capture = recordingPublisher()
+  await handleCapture(sent[0]!.message as Messages['capture'], { publish: capture.publisher })
+  assert.deepEqual(capture.sent, [])
+  assert.ok((await store.getScan(domain))?.screenshot_key)
+})
+
 test('detect publishes detection for the destination of a cross-domain redirect', async () => {
   pages['https://detect-redirect.example/'] = { html: PLAIN_HTML, url: 'https://detect-destination.example/' }
   const { publisher, sent } = recordingPublisher()

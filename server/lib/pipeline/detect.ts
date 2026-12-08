@@ -29,12 +29,14 @@ interface DetectedState {
  */
 function nextHandoff(message: Messages['detect'], state: DetectedState, now: number): Handoff | null {
   const via = message.via ?? []
+  const notify = message.notify === false ? { notify: false as const } : {}
   if (state.redirectedTo && state.redirectedTo !== message.domain) {
     if (shouldSkipDomain(state.redirectedTo) || via.includes(state.redirectedTo)) return null
     return handoff('detect', {
       domain: state.redirectedTo,
       reason: message.reason === 'reply' ? 'reply' : 'redirect',
       via: [...via, message.domain],
+      ...notify,
     }, now)
   }
   if (state.isNuxt && state.finalUrl) {
@@ -43,6 +45,7 @@ function nextHandoff(message: Messages['detect'], state: DetectedState, now: num
       finalUrl: state.finalUrl,
       candidateOgImage: state.ogImage,
       ...(via.length > 0 ? { via } : {}),
+      ...notify,
     }, now)
   }
   return null

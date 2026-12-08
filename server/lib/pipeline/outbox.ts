@@ -21,8 +21,8 @@ export type Handoff = { [T in Topic]: { topic: T, message: Messages[T], idempote
 const TOPICS = ['detect', 'capture', 'notify', 'reply'] as const
 
 const MESSAGE_SCHEMAS: { [T in Topic]: v.GenericSchema<Messages[T]> } = {
-  detect: v.object({ domain: v.string(), reason: v.picklist(['firehose', 'submit', 'reply', 'redirect', 'rescan']), via: v.optional(v.array(v.string())) }),
-  capture: v.object({ domain: v.string(), finalUrl: v.string(), candidateOgImage: v.nullable(v.string()), via: v.optional(v.array(v.string())) }),
+  detect: v.object({ domain: v.string(), reason: v.picklist(['firehose', 'submit', 'reply', 'redirect', 'rescan']), via: v.optional(v.array(v.string())), notify: v.optional(v.literal(false)) }),
+  capture: v.object({ domain: v.string(), finalUrl: v.string(), candidateOgImage: v.nullable(v.string()), via: v.optional(v.array(v.string())), notify: v.optional(v.literal(false)) }),
   notify: v.object({ domain: v.string() }),
   reply: v.union([
     v.object({ via: v.literal('discord'), messageId: v.string(), thread: v.string(), authorId: v.string(), domain: v.string() }),

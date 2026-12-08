@@ -1,15 +1,10 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { handleDetect, type Publisher } from '~~/server/lib/pipeline/index.ts'
+import { handleDetect } from '~~/server/lib/pipeline/index.ts'
 import { publish } from '~~/server/lib/publish.ts'
 import { recaptureImage } from '~~/server/lib/scan/index.ts'
 import { getScan, recordRescanImage } from '~~/server/lib/store.ts'
 import { toDomain } from '../lib/domain.ts'
-
-/** Drops notification messages while detection and capture keep running. */
-const withoutNotifications: Publisher = {
-  send: (topic, message, options) => topic === 'notify' ? Promise.resolve() : publish.send(topic, message, options),
-}
 
 export default defineOperation({
   description: 'Scan one domain again, ignoring how recent its last scan is.',
@@ -29,7 +24,7 @@ export default defineOperation({
       await recordRescanImage({ domain, ...out })
       return { domain, ok: !out.error, screenshotKey: out.screenshotKey, ogImageKey: out.ogImageKey, error: out.error }
     }
-    await handleDetect({ domain, reason: 'rescan' }, { publish: noNotify ? withoutNotifications : publish })
+    await handleDetect({ domain, reason: 'rescan', ...(noNotify ? { notify: false as const } : {}) }, { publish })
     const stored = await getScan(domain)
     return {
       domain,
