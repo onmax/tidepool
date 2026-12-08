@@ -2,7 +2,7 @@
 
 A Nuxt app on `vite-hub/nuxt`. It finds sites built with Nuxt, scans them, and shows the hits in a dashboard.
 
-Private. A hit goes to a `sink` Channel, which writes a row in `notifications` and posts nowhere. The only live replies answer a mention, and only for an allow-listed Bluesky account or in one Discord test server.
+This is a demo port of [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) by Daniel Roe to [ViteHub](https://vitehub.dev). It runs the same code on Cloudflare Workers, Vercel and Docker. A hit goes to a `sink` Channel, which writes a row in `notifications` and posts nowhere. The only live replies answer a mention, and only for an allow-listed Bluesky account or in one Discord test server.
 
 ## Run it
 
@@ -74,7 +74,7 @@ The handler records every mention that has a link. It queues a `reply` only when
 | `server/daemons/` | `firehose`, the Jetstream reader. The cursor lives in `meta.jetstream_cursor` and is mirrored to the Daemon state. |
 | `server/browsers/capture.ts` | The screenshot: a 1280x800 JPEG with cookie banners hidden, stored in Blob as `screenshots/<domain>.jpg`. |
 | `server/api/_proof/`, `server/queues/proof.ts` | Token-guarded proof routes for retry later and queue concurrency. Not part of the product. |
-| `PINS.md` | The ViteHub preview build that the app installs from pkg.pr.new. |
+| `PINS.md` | The ViteHub commit that the app installs from pkg.pr.new, and what is still open. |
 
 ## Safety
 
