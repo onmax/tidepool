@@ -91,3 +91,15 @@ The handler records every mention that has a link. It queues a `reply` only when
 ```bash
 pnpm test
 ```
+
+## Doctor
+
+```bash
+pnpm check:doctor
+```
+
+`doctor.config.json` turns off three rules for a few files:
+
+- `no-browser-api` in `server/browsers/capture.ts` and `server/lib/vision/page-text.ts`: that code runs in the page, not on the server.
+- `no-process-env-in-server` in `server/lib/config.ts`: it is the one module that reads env vars, and plain Node tests import it.
+- `no-caller-chosen-result-type` in `server/lib/db/` and `server/utils/db.ts`: `query<T>` lets each caller give the row type of its own SQL.
