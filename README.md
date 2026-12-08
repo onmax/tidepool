@@ -130,5 +130,5 @@ pnpm check:doctor
 `doctor.config.json` turns off three rules for a few files:
 
 - `no-browser-api` in `server/browsers/capture.ts` and `server/lib/vision/page-text.ts`: that code runs in the page, not on the server.
-- `no-process-env-in-server` in `server/lib/config.ts`: it is the one module that reads env vars, and plain Node tests import it.
-- `no-caller-chosen-result-type` in `server/lib/db/` and `server/utils/db.ts`: `query<T>` lets each caller give the row type of its own SQL.
+- `no-process-env-in-server` in `server/lib/config.ts`: it is the one module that reads env vars. `useRuntimeConfig()` needs the Nitro app, and the plain Node tests import this module without it.
+- `no-caller-chosen-result-type` in the three files that declare `query<T>` (`server/lib/db/client.ts`, `server/lib/db/vitehub.ts`, `server/utils/db.ts`): each caller gives the row type of its own SQL. The rule flags each signature, so it cannot be scoped to the one cast.

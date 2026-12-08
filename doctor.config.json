@@ -19,7 +19,8 @@
     },
     {
       "files": [
-        "server/lib/db/**",
+        "server/lib/db/client.ts",
+        "server/lib/db/vitehub.ts",
         "server/utils/db.ts"
       ],
       "rules": {
