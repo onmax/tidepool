@@ -81,13 +81,6 @@ export interface VisionAnalysis {
   latencyMs: number
 }
 
-/** The shape of the `nsfw_*` columns, which predate the vision model. */
-export interface LegacyNsfw {
-  label: SafetyLabel
-  score: null
-  categories: { model: string }
-}
-
 const REQUEST_TIMEOUT_MS = 20_000
 const MAX_ALT_TEXT_LENGTH = 300
 
@@ -275,8 +268,4 @@ function describeContext(context: VisionContext): string {
 
 function refusedResult(model: string): VisionResult {
   return { model, safety: 'nsfw', capture: 'ok', category: 'other', altText: '' }
-}
-
-export function legacyNsfw(vision: VisionResult | null): LegacyNsfw | null {
-  return vision ? { label: vision.safety, score: null, categories: { model: vision.model } } : null
 }

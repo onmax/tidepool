@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { config } from './config.ts'
 import type { Db } from './db/client.ts'
 import { db as vitehubDb } from './db/vitehub.ts'
-import type { VisionResult } from './scan/remote.ts'
+import type { VisionResult } from './scan/screenshot.ts'
 
 let db: Db = vitehubDb
 const currentTransaction = new AsyncLocalStorage<Db>()
@@ -63,13 +63,6 @@ export interface ScanRow {
   /** NSFW classification: 'safe' renders normally on-site, 'suggestive' renders normally
    *  too, 'nsfw' gets blurred with a click-to-reveal control. Null = never classified. */
   nsfw_label: 'safe' | 'suggestive' | 'nsfw' | null
-  /** Null for rows classified by the vision model. Older rows carry the nsfwjs
-   *  dominant-category score. */
-  nsfw_score: number | null
-  /** JSON `{ "model": "<gateway model id>" }` for rows classified by the vision model.
-   *  Older rows hold the raw nsfwjs score set, or `{ skipped: 'too-large', bytes: N }`
-   *  when the image was too large to classify safely. */
-  nsfw_categories: string | null
   /** When classification last ran (ms). */
   nsfw_classified_at: number | null
   /** Vision-model description of the screenshot, suitable for alt text. */
@@ -105,9 +98,8 @@ export async function getScan(domain: string): Promise<ScanRow | undefined> {
  * because the site has since changed.
  * Title is updated only when the new fetch returned one; existing titles aren't blanked.
  *
- * A fresh classification replaces the whole NSFW group: label, score, categories and
- * timestamp describe one classification, so mixing a new label with an older model's
- * score would misreport the row.
+ * A fresh classification replaces the label and its timestamp together, so the row never
+ * pairs a new label with the time of an older one.
  */
 export async function recordRescanImage(input: {
   domain: string
@@ -117,8 +109,6 @@ export async function recordRescanImage(input: {
   screenshotKey: string | null
   ogImageKey: string | null
   nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
-  nsfwScore: number | null
-  nsfwCategories: string | null
   nsfwClassifiedAt: number | null
   vision: VisionResult | null
   error: string | null
@@ -133,15 +123,13 @@ export async function recordRescanImage(input: {
       screenshot_key = COALESCE($5, screenshot_key),
       og_image_key = COALESCE($6, og_image_key),
       nsfw_label = COALESCE($7, nsfw_label),
-      nsfw_score = CASE WHEN $7 IS NOT NULL THEN $8 ELSE nsfw_score END,
-      nsfw_categories = CASE WHEN $7 IS NOT NULL THEN $9 ELSE nsfw_categories END,
-      nsfw_classified_at = CASE WHEN $7 IS NOT NULL THEN $10 ELSE nsfw_classified_at END,
-      alt_text = COALESCE($11, alt_text),
-      capture_quality = COALESCE($12, capture_quality),
-      site_category = COALESCE($13, site_category),
-      vision_model = COALESCE($14, vision_model),
-      error = $15
-    WHERE domain = $16
+      nsfw_classified_at = CASE WHEN $7 IS NOT NULL THEN $8 ELSE nsfw_classified_at END,
+      alt_text = COALESCE($9, alt_text),
+      capture_quality = COALESCE($10, capture_quality),
+      site_category = COALESCE($11, site_category),
+      vision_model = COALESCE($12, vision_model),
+      error = $13
+    WHERE domain = $14
   `, [
     Date.now(),
     input.finalUrl,
@@ -150,8 +138,6 @@ export async function recordRescanImage(input: {
     input.screenshotKey,
     input.ogImageKey,
     input.nsfwLabel,
-    input.nsfwScore,
-    input.nsfwCategories,
     input.nsfwClassifiedAt,
     input.vision?.altText ?? null,
     input.vision?.capture ?? null,
@@ -246,8 +232,6 @@ export async function recordCapture(input: {
   screenshotKey: string | null
   ogImageKey: string | null
   nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
-  nsfwScore: number | null
-  nsfwCategories: string | null
   nsfwClassifiedAt: number | null
   error: string | null
   vision?: VisionResult | null
@@ -259,26 +243,22 @@ export async function recordCapture(input: {
       screenshot_key = COALESCE($2, screenshot_key),
       og_image_key = COALESCE($3, og_image_key),
       nsfw_label = COALESCE($4, nsfw_label),
-      nsfw_score = CASE WHEN $4 IS NOT NULL THEN $5 ELSE nsfw_score END,
-      nsfw_categories = CASE WHEN $4 IS NOT NULL THEN $6 ELSE nsfw_categories END,
-      nsfw_classified_at = CASE WHEN $4 IS NOT NULL THEN $7 ELSE nsfw_classified_at END,
-      alt_text = COALESCE($8, alt_text),
-      capture_quality = COALESCE($9, capture_quality),
-      site_category = COALESCE($10, site_category),
-      vision_model = COALESCE($11, vision_model),
-      error = COALESCE($12, error),
-      captured_at = $14,
-      outcome = CASE WHEN $16 THEN 'blocked' ELSE outcome END,
-      block_signal = CASE WHEN $16 THEN 'egress-blocked' ELSE block_signal END
-    WHERE domain = $13 AND scanned_at = $15
+      nsfw_classified_at = CASE WHEN $4 IS NOT NULL THEN $5 ELSE nsfw_classified_at END,
+      alt_text = COALESCE($6, alt_text),
+      capture_quality = COALESCE($7, capture_quality),
+      site_category = COALESCE($8, site_category),
+      vision_model = COALESCE($9, vision_model),
+      error = COALESCE($10, error),
+      captured_at = $12,
+      outcome = CASE WHEN $14 THEN 'blocked' ELSE outcome END,
+      block_signal = CASE WHEN $14 THEN 'egress-blocked' ELSE block_signal END
+    WHERE domain = $11 AND scanned_at = $13
     RETURNING domain
   `, [
     input.ogImage,
     input.screenshotKey,
     input.ogImageKey,
     input.nsfwLabel,
-    input.nsfwScore,
-    input.nsfwCategories,
     input.nsfwClassifiedAt,
     input.vision?.altText ?? null,
     input.vision?.capture ?? null,

@@ -74,8 +74,6 @@ const BASE_ROW: ScanRow = {
   screenshot_key: SCREENSHOT_KEY,
   og_image_key: null,
   nsfw_label: 'safe',
-  nsfw_score: null,
-  nsfw_categories: null,
   nsfw_classified_at: null,
   alt_text: null,
   capture_quality: null,

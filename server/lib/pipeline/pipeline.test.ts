@@ -13,7 +13,7 @@ const { defineChannel } = await import('vite-hub/channels')
 const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
 const { default: sink } = await import('../../channels/sink.ts')
 const { onBlueskyMention } = await import('./bluesky.ts')
-const { setScreenshotter } = await import('../scan/remote.ts')
+const { setScreenshotter } = await import('../scan/screenshot.ts')
 const { FirehoseBatcher } = await import('../firehose-batcher.ts')
 const { publishFirehoseDetect } = await import('./firehose.ts')
 const { flushPendingReplies, sweepPendingReplies, REPLY_MAX_AGE_MS, REPLY_MAX_ATTEMPTS, REPLY_SWEEP_MIN_AGE_MS } = await import('./replies.ts')
@@ -39,12 +39,7 @@ const NUXT_HTML = `<!doctype html><html><head>
 
 const SHOT = {
   imageKey: 'shots/site.jpg',
-  imageUrl: null,
-  width: 1280,
-  height: 800,
-  bytes: 1000,
   capturedAt: 0,
-  nsfw: { label: 'safe', score: null, categories: { model: 'gemini-test' } },
   vision: VISION,
   error: null,
 } as const

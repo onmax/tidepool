@@ -1,6 +1,6 @@
 import { log } from '../log.ts'
 import { captureForDomain } from '../scan/index.ts'
-import { deleteScreenshot } from '../scan/remote.ts'
+import { deleteScreenshot } from '../scan/screenshot.ts'
 import { getScan, recordCapture, withTransaction } from '../store.ts'
 import { handoff, publishHandoff, publishPendingHandoffs, stageHandoff } from './outbox.ts'
 import { flushPendingReplies } from './replies.ts'
@@ -41,8 +41,6 @@ export async function handleCapture(message: Messages['capture'], deps: Pipeline
       screenshotKey: captured.screenshotKey,
       ogImageKey: captured.ogImageKey,
       nsfwLabel: captured.nsfwLabel,
-      nsfwScore: captured.nsfwScore,
-      nsfwCategories: captured.nsfwCategories,
       nsfwClassifiedAt: captured.nsfwClassifiedAt,
       vision: captured.vision,
       blocked: captured.blocked,

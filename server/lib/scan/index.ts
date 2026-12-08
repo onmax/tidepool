@@ -3,7 +3,7 @@ import { log } from '../log.ts'
 import { scanHtml } from './html.ts'
 import { probeNuxtEndpoints } from './probe.ts'
 import { huntNuxtVersion, scanReferencedJs } from './js.ts'
-import { remoteCapture, type CaptureOptions, type VisionResult } from './remote.ts'
+import { captureScreenshot, type CaptureOptions, type VisionResult } from './screenshot.ts'
 import { canonicalDomain } from '../domains.ts'
 import { parse as parseHost } from 'tldts'
 import type { DetectionResult, DetectionSignal } from './detect.ts'
@@ -234,8 +234,6 @@ export interface CaptureOutcome {
   screenshotKey: string | null
   ogImageKey: string | null
   nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
-  nsfwScore: number | null
-  nsfwCategories: string | null
   nsfwClassifiedAt: number | null
   vision: VisionResult | null
   /** The Browser egress policy refused the page, so the scan is stored as `blocked`. */
@@ -255,19 +253,17 @@ export async function captureForDomain(
 ): Promise<CaptureOutcome> {
   const ogImage = candidateOgImage ? await validateOgImage(candidateOgImage) : null
   if (candidateOgImage) log.debug(`[capture] ${domain} og:image ${ogImage ? `ok: ${ogImage}` : `rejected (${candidateOgImage})`}`)
-  const capture = await remoteCapture(finalUrl, domain, options)
+  const capture = await captureScreenshot(finalUrl, domain, options)
   const failed = capture?.error && !capture.imageKey ? capture.error : null
   if (failed) log.warn(`[capture] ${domain} scanner reported: ${failed}`)
-  const nsfw = capture?.nsfw
+  const vision = capture?.vision ?? null
   return {
     ogImage,
     screenshotKey: capture?.imageKey ?? null,
     ogImageKey: ogImage ? await uploadOgImage(domain, ogImage) : null,
-    nsfwLabel: nsfw?.label ?? null,
-    nsfwScore: nsfw?.score ?? null,
-    nsfwCategories: nsfw ? JSON.stringify(nsfw.categories) : null,
-    nsfwClassifiedAt: nsfw && capture ? capture.capturedAt : null,
-    vision: capture?.vision ?? null,
+    nsfwLabel: vision?.safety ?? null,
+    nsfwClassifiedAt: vision && capture ? capture.capturedAt : null,
+    vision,
     blocked: capture?.blocked === true,
     error: failed ? `screenshot: ${failed}` : null,
   }

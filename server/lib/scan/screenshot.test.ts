@@ -11,7 +11,7 @@ setDb(db)
 after(() => db.close())
 
 const { recaptureImage } = await import('./index.ts')
-const { remoteCapture, setScreenshotter } = await import('./remote.ts')
+const { captureScreenshot, setScreenshotter } = await import('./screenshot.ts')
 
 const VISION = { model: 'gemini-test', safety: 'safe', capture: 'ok', category: 'docs', altText: 'Docs page' } as const
 
@@ -23,12 +23,7 @@ test('recaptureImage hands the vision result back', async () => {
   })) as typeof fetch
   setScreenshotter(async () => ({
     imageKey: 'k/shot.jpg',
-    imageUrl: null,
-    width: 1280,
-    height: 800,
-    bytes: 1234,
     capturedAt: 1234,
-    nsfw: { label: 'safe', score: null, categories: { model: 'gemini-test' } },
     vision: VISION,
     error: null,
   }))
@@ -50,7 +45,7 @@ test('no screenshot is taken when no vision model can moderate it', async () => 
   setScreenshotter(async () => { shots++; return null })
   process.env.AI_GATEWAY_API_KEY = ''
   try {
-    assert.equal(await remoteCapture('https://example.com/', 'example.com'), null)
+    assert.equal(await captureScreenshot('https://example.com/', 'example.com'), null)
     assert.equal(shots, 0)
   }
   finally {
@@ -63,9 +58,9 @@ test('submitted scans use only their share of the vision budget', async () => {
   setScreenshotter(async () => { shots++; return null })
   process.env.MAX_SUBMIT_VISION_PER_DAY = '1'
   try {
-    await remoteCapture('https://a.example/', 'a.example', { submitted: true })
-    await remoteCapture('https://b.example/', 'b.example', { submitted: true })
-    await remoteCapture('https://c.example/', 'c.example')
+    await captureScreenshot('https://a.example/', 'a.example', { submitted: true })
+    await captureScreenshot('https://b.example/', 'b.example', { submitted: true })
+    await captureScreenshot('https://c.example/', 'c.example')
     assert.equal(shots, 2)
   }
   finally {

@@ -4,14 +4,12 @@ import type { FinishReason } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
 import {
   analyseImageDetailed,
-  legacyNsfw,
   normaliseAltText,
   normalisePageText,
   normaliseVision,
   SITE_CATEGORIES,
   type RawVisionOutput,
   type VisionContext,
-  type VisionResult,
 } from './vision.ts'
 import { MAX_PAGE_TEXT_LENGTH } from './page-text.ts'
 import { SITE_CATEGORIES as STORED_SITE_CATEGORIES } from '#shared/utils/categories'
@@ -114,22 +112,6 @@ test('normalisePageText collapses whitespace, strips control characters and caps
   assert.equal(normalisePageText('  Title: A\u0000 page\nBody  text '), 'Title: A page Body text')
   const long = normalisePageText('a'.repeat(MAX_PAGE_TEXT_LENGTH + 500))
   assert.equal(long.length, MAX_PAGE_TEXT_LENGTH)
-})
-
-test('legacyNsfw derives the flat nsfw field from a vision result', () => {
-  const vision: VisionResult = {
-    model: 'test/mock-vision',
-    safety: 'suggestive',
-    capture: 'overlay',
-    category: 'blog',
-    altText: 'A blog post behind a newsletter modal.',
-  }
-  assert.deepEqual(legacyNsfw(vision), {
-    label: 'suggestive',
-    score: null,
-    categories: { model: 'test/mock-vision' },
-  })
-  assert.equal(legacyNsfw(null), null)
 })
 
 test('analyseImageDetailed normalises the alt text it returns', async () => {

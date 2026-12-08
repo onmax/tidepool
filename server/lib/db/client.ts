@@ -12,8 +12,8 @@ export interface Db {
 }
 
 /**
- * Postgres `text` cannot hold NUL, while scraped titles and the SQLite history can. Strips
- * it from string parameters, including the arrays passed to `unnest`.
+ * Postgres `text` cannot hold NUL, and a scraped title can contain it. Strips NUL from
+ * string parameters, including the arrays passed to `unnest`.
  */
 export function withoutNul(params: unknown[]): unknown[] {
   return params.map(value =>

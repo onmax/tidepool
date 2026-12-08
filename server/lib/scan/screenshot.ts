@@ -17,26 +17,19 @@ export interface VisionResult {
   altText: string
 }
 
-export interface RemoteCaptureResult {
+export interface ScreenshotResult {
+  /** The Blob key of the JPEG. Null when the capture or the upload failed. */
   imageKey: string | null
-  imageUrl: string | null
-  width: number
-  height: number
-  bytes: number
   capturedAt: number
-  nsfw: {
-    label: 'safe' | 'suggestive' | 'nsfw'
-    score: number | null
-    categories: Record<string, unknown>
-  } | null
-  vision?: VisionResult | null
+  /** The vision model's verdict. A stored screenshot always has one. */
+  vision: VisionResult | null
   /** The Browser `network: 'public'` policy refused the page or one of its redirects. */
   blocked?: boolean
   error: string | null
 }
 
 /** Takes the screenshot and reads it with the vision model. Returns null when there is none. */
-export type Screenshotter = (url: string, domain: string) => Promise<RemoteCaptureResult | null>
+export type Screenshotter = (url: string, domain: string) => Promise<ScreenshotResult | null>
 
 /**
  * Runs the `capture` Browser Definition, reads the JPEG with the vision model, and stores it
@@ -44,14 +37,14 @@ export type Screenshotter = (url: string, domain: string) => Promise<RemoteCaptu
  * has its own key, so a slow capture cannot overwrite the image of a newer one. A screenshot that
  * no moderation read is never stored, so it can never be served.
  */
-async function browserScreenshot(url: string, domain: string): Promise<RemoteCaptureResult> {
+async function browserScreenshot(url: string, domain: string): Promise<ScreenshotResult> {
   // Imported here so the pipeline stays importable outside the app, in tests.
-  const [{ useBrowser }, { blob }, { analyseImageDetailed, legacyNsfw }] = await Promise.all([
+  const [{ useBrowser }, { blob }, { analyseImageDetailed }] = await Promise.all([
     import('vite-hub/browser'),
     import('vite-hub/blob'),
     import('../vision/vision.ts'),
   ])
-  const failed = (error: string, blocked = false): RemoteCaptureResult => ({ imageKey: null, imageUrl: null, width: 0, height: 0, bytes: 0, capturedAt: Date.now(), nsfw: null, vision: null, blocked, error })
+  const failed = (error: string, blocked = false): ScreenshotResult => ({ imageKey: null, capturedAt: Date.now(), vision: null, blocked, error })
   const [browserError, shot] = await useBrowser('capture').run({ url })
   if (browserError) {
     const cause = browserError.cause instanceof Error ? `: ${browserError.cause.message}` : ''
@@ -63,12 +56,7 @@ async function browserScreenshot(url: string, domain: string): Promise<RemoteCap
   const [blobError] = await blob.put(pathname, shot.image, { contentType: 'image/jpeg' })
   return {
     imageKey: blobError ? null : pathname,
-    imageUrl: null,
-    width: 1280,
-    height: 800,
-    bytes: shot.image.byteLength,
     capturedAt: Date.now(),
-    nsfw: legacyNsfw(vision),
     vision,
     error: blobError ? `blob: ${blobError.message}` : null,
   }
@@ -99,7 +87,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * scan also needs room in `MAX_SUBMIT_VISION_PER_DAY`, so the form cannot use the whole
  * budget. Without `AI_GATEWAY_API_KEY` nothing can moderate a screenshot, so none is taken.
  */
-export async function remoteCapture(url: string, domain: string, options: CaptureOptions = {}): Promise<RemoteCaptureResult | null> {
+export async function captureScreenshot(url: string, domain: string, options: CaptureOptions = {}): Promise<ScreenshotResult | null> {
   if (!config.visionEnabled) return null
   const now = Date.now()
   if (options.submitted && !await claimBudget('vision-submit', config.maxSubmitVisionPerDay, DAY_MS, now)) return null
