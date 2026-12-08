@@ -1,3 +1,4 @@
+import { readCappedBody } from './capped-body.ts'
 import { log } from './log.ts'
 import { errorMessage } from './errors.ts'
 import { POLITE_UA } from './scan/fetch-profile.ts'
@@ -36,9 +37,9 @@ export async function uploadOgImage(domain: string, ogImageUrl: string): Promise
       log.warn(`[blob] og:image ${ogImageUrl} has non-image content-type ${type}`)
       return null
     }
-    const bytes = new Uint8Array(await res.arrayBuffer())
-    if (bytes.byteLength > OG_MAX_BYTES) {
-      log.warn(`[blob] og:image ${ogImageUrl} is ${bytes.byteLength} bytes; skipping`)
+    const bytes = await readCappedBody(res, OG_MAX_BYTES)
+    if (!bytes) {
+      log.warn(`[blob] og:image ${ogImageUrl} is over ${OG_MAX_BYTES} bytes; skipping`)
       return null
     }
     // Imported here so the pipeline stays importable outside the app, in tests.

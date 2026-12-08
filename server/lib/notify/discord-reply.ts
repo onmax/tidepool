@@ -1,4 +1,5 @@
 import { useChannel } from 'vite-hub/channels/server'
+import { readCappedBody } from '../capped-body.ts'
 import { log } from '../log.ts'
 import type { ScanRow } from '../store.ts'
 import { choosePostImage, postImageUrl } from './image.ts'
@@ -6,12 +7,19 @@ import { errorMessage } from '../errors.ts'
 import { buildReplyBody } from './reply-body.ts'
 
 const IMAGE_FETCH_TIMEOUT_MS = 10_000
+/** Discord refuses attachments over 10 MB. */
+const IMAGE_MAX_BYTES = 8 * 1024 * 1024
 
 async function fetchImage(url: string): Promise<{ data: ArrayBuffer, type: string } | null> {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS), redirect: 'follow' })
     if (!res.ok) return null
-    return { data: await res.arrayBuffer(), type: res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg' }
+    const data = await readCappedBody(res, IMAGE_MAX_BYTES)
+    if (!data) {
+      log.warn(`[discord] image ${url} is over ${IMAGE_MAX_BYTES} bytes; skipping`)
+      return null
+    }
+    return { data: data.buffer, type: res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg' }
   }
   catch (error) {
     log.warn(`[discord] image fetch failed for ${url}: ${errorMessage(error)}`)

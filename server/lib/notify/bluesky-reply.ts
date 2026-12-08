@@ -1,4 +1,5 @@
 import { useChannel } from 'vite-hub/channels/server'
+import { readCappedBody } from '../capped-body.ts'
 import { log } from '../log.ts'
 import { errorMessage } from '../errors.ts'
 import type { ScanRow } from '../store.ts'
@@ -30,9 +31,9 @@ async function fetchThumb(urls: string[], context: string): Promise<Blob | undef
         log.warn(`[bluesky] thumb fetch returned ${res.status} for ${context}`)
         continue
       }
-      const data = await res.arrayBuffer()
-      if (data.byteLength > THUMB_MAX_BYTES) {
-        log.warn(`[bluesky] thumb for ${context} is ${data.byteLength} bytes; trying the next source`)
+      const data = await readCappedBody(res, THUMB_MAX_BYTES)
+      if (!data) {
+        log.warn(`[bluesky] thumb for ${context} is over ${THUMB_MAX_BYTES} bytes; trying the next source`)
         continue
       }
       return new Blob([data], { type: res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg' })
