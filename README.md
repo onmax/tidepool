@@ -73,7 +73,6 @@ The handler records every mention that has a link. It queues a `reply` only when
 | `server/lib/` | Pipeline, store, detection, Jetstream, batcher. |
 | `server/daemons/` | `firehose`, the Jetstream reader. The cursor lives in `meta.jetstream_cursor` and is mirrored to the Daemon state. |
 | `server/browsers/capture.ts` | The screenshot: a 1280x800 JPEG with cookie banners hidden, stored in Blob as `screenshots/<domain>.jpg`. |
-| `server/api/_proof/`, `server/queues/proof.ts` | Token-guarded proof routes for retry later and queue concurrency. Not part of the product. |
 | `PINS.md` | The ViteHub commit that the app installs from pkg.pr.new, and what is still open. |
 
 ## Safety
@@ -83,7 +82,7 @@ The handler records every mention that has a link. It queues a `reply` only when
 - The Discord bot answers only in `DISCORD_TEST_GUILD_ID`.
 - `MAX_DETECTS_PER_HOUR` (60) and `MAX_VISION_PER_DAY` (50) cap the volume.
 - `FIREHOSE_ENABLED=0` stops the firehose.
-- Pages, the read APIs and Blob images are public. `/api/_proof/*`, every other `/api/` route and the submit form (`/_vitehub/forms/submit`) need `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie. The operations and the CLI go through ViteHub's own routes, which check the Console key.
+- Pages, the read APIs and Blob images are public. Every other `/api/` route and the submit form (`/_vitehub/forms/submit`) need `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie. The operations and the CLI go through ViteHub's own routes, which check the Console key.
 - The submit form stays behind the token until the Forms rate limit holds on Workers (vite-hub/vitehub#6372).
 - Every response sends `X-Robots-Tag: noindex`, and every page has `<meta name="robots" content="noindex">`.
 

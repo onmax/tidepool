@@ -13,8 +13,8 @@ test('ViteHub callbacks and Console routes check their own callers', () => {
   }
 })
 
-test('the proof routes, other APIs and the submit form need the token', () => {
-  const paths = ['/api/_proof/burst', '/api/_proof/retry', '/api/_proof/result', '/api', '/api/other', '/api/submit', '/api/hitsx', '/api/vitehubx', '/_vitehub/forms/submit']
+test('other APIs and the submit form need the token', () => {
+  const paths = ['/api', '/api/other', '/api/submit', '/api/hitsx', '/api/vitehubx', '/_vitehub/forms/submit']
   for (const path of paths) assert.equal(isPublicPath(path), false, path)
 })
 
