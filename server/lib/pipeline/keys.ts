@@ -6,9 +6,10 @@ import type { Messages, Topic } from './types.ts'
  * hours, and a domain legitimately earns a fresh scan once a day. Detection keys include
  * the reason, so a reply-triggered scan is not suppressed by that day's firehose scan.
  * Messages that follow a redirect include the redirect chain, so two domains redirecting
- * to the same destination are not collapsed into one delivery.
+ * to the same destination are not collapsed into one delivery. A rescan is asked for on
+ * purpose, so its handoffs key on the instant (`once`) and a second rescan that day runs too.
  */
-export function idempotencyKey<T extends Topic>(topic: T, message: Messages[T], now: number): string {
+export function idempotencyKey<T extends Topic>(topic: T, message: Messages[T], now: number, once = false): string {
   const target = 'via' in message && message.via?.length
     ? [...message.via, message.domain].join('>')
     : message.domain
@@ -17,5 +18,5 @@ export function idempotencyKey<T extends Topic>(topic: T, message: Messages[T], 
     : 'postUri' in message
     ? `${message.postUri}:${message.domain}`
     : 'reason' in message ? `${message.reason}:${target}` : target
-  return `${topic}:${subject}:${new Date(now).toISOString().slice(0, 10)}`
+  return `${topic}:${subject}:${once ? now : new Date(now).toISOString().slice(0, 10)}`
 }

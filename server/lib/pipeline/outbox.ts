@@ -38,9 +38,9 @@ function storedHandoff(row: OutboxRow): Handoff {
   return { topic, message, idempotencyKey: row.idempotency_key } as Handoff
 }
 
-export function handoff<T extends Topic>(topic: T, message: Messages[T], now: number): Extract<Handoff, { topic: T }> {
+export function handoff<T extends Topic>(topic: T, message: Messages[T], now: number, once = false): Extract<Handoff, { topic: T }> {
   // SAFETY: `topic` and `message` come from the same `T`, so the object is the `T` member of `Handoff`.
-  return { topic, message, idempotencyKey: idempotencyKey(topic, message, now) } as Extract<Handoff, { topic: T }>
+  return { topic, message, idempotencyKey: idempotencyKey(topic, message, now, once) } as Extract<Handoff, { topic: T }>
 }
 
 /**

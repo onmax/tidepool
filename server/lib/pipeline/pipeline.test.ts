@@ -225,10 +225,13 @@ test('detect rescans a fresh row when the reason is rescan', async () => {
   pages['https://detect-rescan.example/'] = { html: NUXT_HTML }
   const { publisher, sent } = recordingPublisher()
 
-  await handleDetect({ domain: 'detect-rescan.example', reason: 'rescan' }, { publish: publisher })
+  await handleDetect({ domain: 'detect-rescan.example', reason: 'rescan' }, { publish: publisher, now: () => 1_000 })
+  await handleDetect({ domain: 'detect-rescan.example', reason: 'rescan' }, { publish: publisher, now: () => 2_000 })
 
-  assert.equal(sent.length, 1)
-  assert.equal(sent[0]!.topic, 'capture')
+  assert.deepEqual(sent.map(s => [s.topic, s.options?.idempotencyKey]), [
+    ['capture', 'capture:detect-rescan.example:1000'],
+    ['capture', 'capture:detect-rescan.example:2000'],
+  ])
 })
 
 test('capture persists the screenshot result and publishes notify', async () => {

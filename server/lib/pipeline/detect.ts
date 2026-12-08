@@ -30,6 +30,7 @@ interface DetectedState {
 function nextHandoff(message: Messages['detect'], state: DetectedState, now: number): Handoff | null {
   const via = message.via ?? []
   const notify = message.notify === false ? { notify: false as const } : {}
+  const once = message.reason === 'rescan'
   if (state.redirectedTo && state.redirectedTo !== message.domain) {
     if (shouldSkipDomain(state.redirectedTo) || via.includes(state.redirectedTo)) return null
     return handoff('detect', {
@@ -37,7 +38,7 @@ function nextHandoff(message: Messages['detect'], state: DetectedState, now: num
       reason: message.reason === 'reply' ? 'reply' : 'redirect',
       via: [...via, message.domain],
       ...notify,
-    }, now)
+    }, now, once)
   }
   if (state.isNuxt && state.finalUrl) {
     return handoff('capture', {
@@ -46,7 +47,7 @@ function nextHandoff(message: Messages['detect'], state: DetectedState, now: num
       candidateOgImage: state.ogImage,
       ...(via.length > 0 ? { via } : {}),
       ...notify,
-    }, now)
+    }, now, once)
   }
   return null
 }
