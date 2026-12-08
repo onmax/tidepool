@@ -35,6 +35,7 @@ const EMPTY_SCAN: Omit<ScanRow, 'domain' | 'scanned_at' | 'is_nuxt' | 'confidenc
   og_image: null,
   screenshot_key: null,
   og_image_key: null,
+  captured_at: null,
   nsfw_label: null,
   nsfw_score: null,
   nsfw_categories: null,
