@@ -257,7 +257,6 @@ test('notify writes a sink row once across two deliveries and posts nowhere', as
   await handleNotify({ domain: 'notify-once.example' })
   await handleNotify({ domain: 'notify-once.example' })
 
-  assert.equal(await store.hasNotified('notify-once.example', 'sink'), true)
   assert.equal(net.blueskyPosts, 0)
   assert.equal(net.discord, 0)
   const rows = await db.query('SELECT 1 FROM notifications WHERE domain = $1', ['notify-once.example'])
@@ -269,7 +268,7 @@ test('notify ignores a domain that is not Nuxt', async () => {
 
   await handleNotify({ domain: 'notify-plain.example' })
 
-  assert.equal(await store.hasNotified('notify-plain.example', 'sink'), false)
+  assert.equal((await db.query('SELECT 1 FROM notifications WHERE domain = $1', ['notify-plain.example'])).length, 0)
 })
 
 test('reply answers an @-mention from a fresh scan without publishing detection', async () => {

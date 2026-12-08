@@ -16,44 +16,6 @@ import { POLITE_UA } from './fetch-profile.ts'
  *  detection result (and any `is_nuxt = 0`) can't be trusted. */
 export type ScanResultOutcome = 'ok' | 'blocked' | 'error'
 
-export interface ScanOutcome {
-  domain: string
-  detection: DetectionResult
-  outcome: ScanResultOutcome
-  blockSignal: BlockSignal | null
-  httpStatus: number | null
-  hostingPlatform: string | null
-  hostingCdn: string | null
-  finalUrl: string | null
-  title: string | null
-  /** og:description / twitter:description / <meta name="description">, trimmed. */
-  description: string | null
-  /** og:image URL declared by the site, validated as reachable and image-typed. */
-  ogImage: string | null
-  /** Blob key for the captured screenshot, when upload succeeded. */
-  screenshotKey: string | null
-  /** Blob key for the uploaded copy of the og:image, when both fetch and upload
-   *  succeeded. */
-  ogImageKey: string | null
-  /** NSFW classification of the screenshot, when classification ran. The scanner only
-   *  classifies its own screenshot; og:image-only rows stay unclassified (null) on the
-   *  steady-state path. The backfill script fills both in retrospectively. */
-  nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
-  nsfwScore: number | null
-  nsfwCategories: string | null
-  nsfwClassifiedAt: number | null
-  /** The vision model's verdict on the screenshot: `ok` when it shows the page, a wall
-   *  or failure state otherwise, `null` when the capture was never classified. */
-  captureQuality: string | null
-  /** Structured screenshot reading from the scanner's vision model, when it ran. */
-  vision: VisionResult | null
-  /** Set when the HTML fetch followed a redirect to a different registrable domain. The
-   *  outcome itself doesn't include detection results in that case; the destination should
-   *  be scanned independently. */
-  redirectedTo: string | null
-  error: string | null
-}
-
 const OG_IMAGE_HEAD_TIMEOUT_MS = 5_000
 
 /**
@@ -62,7 +24,7 @@ const OG_IMAGE_HEAD_TIMEOUT_MS = 5_000
  * dashboard <img>) can trust the URL without their own validation. Returns the validated
  * URL on success or null on any failure mode (network error, non-2xx, non-image type).
  */
-export async function validateOgImage(url: string): Promise<string | null> {
+async function validateOgImage(url: string): Promise<string | null> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), OG_IMAGE_HEAD_TIMEOUT_MS)
   try {
@@ -333,46 +295,6 @@ export async function captureForDomain(
     nsfwClassifiedAt,
     vision,
     error,
-  }
-}
-
-/**
- * Convenience wrapper that runs detection then capture in series, returning the unified
- * `ScanOutcome` shape. Used by the rescan CLI and the image-less backfill script, where
- * the caller wants the combined behaviour in a single process. The daemon's main scan
- * pipeline calls `detectDomain` and `captureForDomain` directly so they can run on
- * separate queues.
- */
-export async function scanDomain(domain: string): Promise<ScanOutcome> {
-  const detected = await detectDomain(domain)
-  // No detection work, no capture: short-circuit so the outcome matches what the daemon
-  // would have written before the queue split.
-  if (!detected.detection.isNuxt || !detected.finalUrl) {
-    return {
-      ...detected,
-      screenshotKey: null,
-      ogImageKey: null,
-      nsfwLabel: null,
-      nsfwScore: null,
-      nsfwCategories: null,
-      nsfwClassifiedAt: null,
-      captureQuality: null,
-      vision: null,
-    }
-  }
-  const captured = await captureForDomain(detected.domain, detected.finalUrl, detected.ogImage)
-  return {
-    ...detected,
-    ogImage: captured.ogImage,
-    screenshotKey: captured.screenshotKey,
-    ogImageKey: captured.ogImageKey,
-    nsfwLabel: captured.nsfwLabel,
-    nsfwScore: captured.nsfwScore,
-    nsfwCategories: captured.nsfwCategories,
-    nsfwClassifiedAt: captured.nsfwClassifiedAt,
-    captureQuality: captured.vision?.capture ?? null,
-    vision: captured.vision,
-    error: detected.error ?? captured.error,
   }
 }
 

@@ -12,7 +12,7 @@ export const APP_PASSWORD = 'abcd-efgh-ijkl-mnop'
 export const signIns: string[] = []
 
 /** A PDS that knows one account, for tests. */
-export const fakePds: typeof fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+const fakePds: typeof fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   if (!url.endsWith('/xrpc/com.atproto.server.createSession')) return new Response('not found', { status: 404 })
   const body = v.parse(v.object({ identifier: v.string(), password: v.string() }), JSON.parse(String(init?.body ?? (input instanceof Request ? await input.clone().text() : '{}'))))

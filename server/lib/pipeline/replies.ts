@@ -18,7 +18,7 @@ import { inTestGuild, sendDiscordReply } from './discord.ts'
 export const REPLY_MAX_ATTEMPTS = 5
 /** The sweep leaves a younger request to the flush at the end of its scan. */
 export const REPLY_SWEEP_MIN_AGE_MS = 10 * 60_000
-export const REPLY_SWEEP_LIMIT = 100
+const REPLY_SWEEP_LIMIT = 100
 
 type ReplyOutcome = 'sent' | 'ignored' | 'failed'
 

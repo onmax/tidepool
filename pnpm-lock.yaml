@@ -254,9 +254,6 @@ importers:
       consola:
         specifier: ^3.4.0
         version: 3.4.2
-      defu:
-        specifier: ^6.1.7
-        version: 6.1.7
       drizzle-kit:
         specifier: 1.0.0-rc.6
         version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@electric-sql/pglite@0.6.1)(@libsql/client@0.18.0)(@types/pg@8.23.1)(pg@8.23.1)(postgres@3.4.10)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7))
@@ -266,9 +263,6 @@ importers:
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
-      h3:
-        specifier: ^2.0.8
-        version: 2.0.8(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       nitro:
         specifier: ^3.0.261103-rc
         version: 3.0.261103-rc

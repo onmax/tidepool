@@ -84,7 +84,7 @@ async function deliver(publish: Publisher, topic: Topic, message: Messages[Topic
 
 export const OUTBOX_MIN_AGE_MS = 60_000
 export const OUTBOX_BATCH_SIZE = 50
-export const OUTBOX_MAX_BATCHES = 20
+const OUTBOX_MAX_BATCHES = 20
 export const OUTBOX_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
 /** A row that failed this many times is not sent again. The prune deletes it after the retention time. */
 export const OUTBOX_MAX_ATTEMPTS = 10
