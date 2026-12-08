@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
 import { detectDomain } from '~~/server/lib/scan/index.ts'
-import { toDomain } from '../lib/domain.ts'
+import { toDomain } from '~~/server/lib/submit.ts'
 
 export default defineOperation({
   description: 'Run detection on one domain now and show the result. It stores nothing and takes no screenshot.',

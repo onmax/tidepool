@@ -46,6 +46,14 @@ export const SubmitSchema = v.object({
 })
 
 /**
+ * Accepts a bare domain or a URL and returns its canonical domain, with the same checks as
+ * a submission. Throws for an IP address, localhost, or a domain on the skip list.
+ */
+export function toDomain(input: string): string {
+  return v.parse(SubmitSchema, { url: input }).url
+}
+
+/**
  * Records the sighting of a submitted domain and publishes detection unless the stored
  * scan is recent enough.
  */

@@ -4,7 +4,7 @@ import { handleDetect } from '~~/server/lib/pipeline/index.ts'
 import { publish } from '~~/server/lib/publish.ts'
 import { recaptureImage } from '~~/server/lib/scan/index.ts'
 import { getScan, recordRescanImage } from '~~/server/lib/store.ts'
-import { toDomain } from '../lib/domain.ts'
+import { toDomain } from '~~/server/lib/submit.ts'
 
 export default defineOperation({
   description: 'Scan one domain again, ignoring how recent its last scan is.',

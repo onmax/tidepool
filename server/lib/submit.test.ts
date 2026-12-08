@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as v from 'valibot'
-import { queueSubmit, SubmitSchema, type SubmitDeps } from './submit.ts'
+import { queueSubmit, SubmitSchema, toDomain, type SubmitDeps } from './submit.ts'
 import type { Messages, Publisher } from './pipeline/index.ts'
 import type { ScanRow } from './store.ts'
 
@@ -139,8 +139,7 @@ test('measures scan freshness from after the scan lookup', async () => {
   assert.equal(published.length, 1)
 })
 
-test('operations accept the domains a submission accepts and refuse the rest', async () => {
-  const { toDomain } = await import('../operations/lib/domain.ts')
+test('operations accept the domains a submission accepts and refuse the rest', () => {
   assert.equal(toDomain('https://Example.com/path?q=1'), 'example.com')
   for (const input of ['127.0.0.1', 'http://localhost:3000/', 'http://[::1]/', '10.0.0.1', 'not a domain']) {
     assert.throws(() => toDomain(input), `${input} was accepted`)
