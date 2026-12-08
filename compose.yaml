@@ -1,16 +1,29 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      target: app
     restart: unless-stopped
     # One replica: the firehose Daemon holds a Lease, and a second process only waits.
     environment:
       DATABASE_URL: postgres://tidepool:tidepool@db:5432/tidepool
       ACCESS_TOKEN: ${ACCESS_TOKEN:?set ACCESS_TOKEN}
+      # Signs Blob URLs and other ViteHub tokens.
+      VITEHUB_SECRET: ${VITEHUB_SECRET:?set VITEHUB_SECRET}
+      VITEHUB_CONSOLE_KEY_CI: ${VITEHUB_CONSOLE_KEY_CI:-}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      VITEHUB_PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      BLOB_PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}/_vitehub/blob
+      # Set to 1 behind a reverse proxy or tunnel that sets the forwarded headers.
+      VITEHUB_TRUST_PROXY: ${VITEHUB_TRUST_PROXY:-0}
+      BROWSER_CDP_URL: http://browser:9222
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
+      VISION_MODEL: ${VISION_MODEL:-google/gemini-3.5-flash-lite}
       MAX_DETECTS_PER_HOUR: ${MAX_DETECTS_PER_HOUR:-60}
       MAX_VISION_PER_DAY: ${MAX_VISION_PER_DAY:-50}
       MAX_SUBMIT_VISION_PER_DAY: ${MAX_SUBMIT_VISION_PER_DAY:-20}
       FIREHOSE_ENABLED: ${FIREHOSE_ENABLED:-0}
-      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      FIREHOSE_FLUSH_MS: ${FIREHOSE_FLUSH_MS:-2000}
       VITEHUB_CONNECTIONS_KEY: ${VITEHUB_CONNECTIONS_KEY:-}
       BLUESKY_HANDLE: ${BLUESKY_HANDLE:-}
       BLUESKY_REPLY_ALLOW_DIDS: ${BLUESKY_REPLY_ALLOW_DIDS:-}
@@ -23,10 +36,26 @@ services:
     # The Blob fs store: screenshots and og:images survive a recreated container.
     volumes:
       - blob:/app/.vitehub/data
+    networks: [internet, cdp, data]
     stop_grace_period: 40s
     depends_on:
       db:
         condition: service_healthy
+      browser:
+        condition: service_started
+  # Chromium opens submitted pages, so it runs apart from the app and the database: it holds
+  # no secrets, and its networks reach only the internet and the app's CDP client.
+  browser:
+    build:
+      context: .
+      target: browser
+    restart: unless-stopped
+    # Docker's default seccomp profile lets a process create the user namespaces of the
+    # Chromium sandbox only with CAP_SYS_ADMIN. Chromium runs as `node`, and
+    # no-new-privileges stops it from gaining more.
+    cap_add: [SYS_ADMIN]
+    security_opt: ['no-new-privileges:true']
+    networks: [browser-internet, cdp]
   db:
     image: postgres:17
     environment:
@@ -35,10 +64,18 @@ services:
       POSTGRES_DB: tidepool
     volumes:
       - db:/var/lib/postgresql/data
+    networks: [data]
     healthcheck:
       test: ['CMD', 'pg_isready', '-U', 'tidepool']
       interval: 5s
       retries: 10
+networks:
+  internet: {}
+  browser-internet: {}
+  cdp:
+    internal: true
+  data:
+    internal: true
 volumes:
   db:
   blob:

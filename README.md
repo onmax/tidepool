@@ -86,6 +86,7 @@ The handler records every mention that has a link. It queues a `reply` only when
 - A screenshot is taken only when `AI_GATEWAY_API_KEY` is set, and is stored in Blob only after the vision model has read it. A page or reply never shows a screenshot that has no verdict. An `nsfw` one is blurred on the page and marked as a spoiler or with a self-label in a reply.
 - Every other `/api/` route needs `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie. The operations and the CLI go through ViteHub's own routes, which check the Console key.
 - Every fetch of a URL from a post or a page goes through `publicFetch`, and the screenshot Browser runs with `network: 'public'`. A site that resolves or redirects to a private address is stored as a `blocked` scan (`egress-blocked`) and is not retried.
+- With `compose.yaml`, Chromium runs in its own `browser` container with its sandbox on. That container holds no secrets, and its networks reach the internet and the app's CDP client, not the database. The app sets `BROWSER_CDP_URL=http://browser:9222`. Chromium still resolves a host again after the guard checks it, and its network is NAT to the host, so the host's own LAN is not cut off.
 - Every response sends `X-Robots-Tag: noindex`, and every page has `<meta name="robots" content="noindex">`.
 
 ## Tests
