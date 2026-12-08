@@ -238,6 +238,8 @@ export interface CaptureOutcome {
   nsfwCategories: string | null
   nsfwClassifiedAt: number | null
   vision: VisionResult | null
+  /** The Browser egress policy refused the page, so the scan is stored as `blocked`. */
+  blocked: boolean
   error: string | null
 }
 
@@ -266,6 +268,7 @@ export async function captureForDomain(
     nsfwCategories: nsfw ? JSON.stringify(nsfw.categories) : null,
     nsfwClassifiedAt: nsfw && capture ? capture.capturedAt : null,
     vision: capture?.vision ?? null,
+    blocked: capture?.blocked === true,
     error: failed ? `screenshot: ${failed}` : null,
   }
 }

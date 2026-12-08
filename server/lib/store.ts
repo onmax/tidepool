@@ -130,8 +130,8 @@ export async function recordRescanImage(input: {
       final_url = $2,
       title = COALESCE($3, title),
       og_image = $4,
-      screenshot_key = $5,
-      og_image_key = $6,
+      screenshot_key = COALESCE($5, screenshot_key),
+      og_image_key = COALESCE($6, og_image_key),
       nsfw_label = COALESCE($7, nsfw_label),
       nsfw_score = CASE WHEN $7 IS NOT NULL THEN $8 ELSE nsfw_score END,
       nsfw_categories = CASE WHEN $7 IS NOT NULL THEN $9 ELSE nsfw_categories END,
@@ -233,8 +233,15 @@ export async function recordDetection(input: {
  * capture with no screenshot, such as one the vision budget refused, keeps the stored
  * screenshot and its classification.
  */
+/**
+ * Stores the images of the scan that started at `scannedAt`. Returns false, and writes
+ * nothing, when a newer detection has replaced that scan, so a slow capture cannot store
+ * its images over the newer scan. A capture that the Browser egress policy refused marks
+ * the scan `blocked` (`egress-blocked`).
+ */
 export async function recordCapture(input: {
   domain: string
+  scannedAt: number
   ogImage: string | null
   screenshotKey: string | null
   ogImageKey: string | null
@@ -244,12 +251,13 @@ export async function recordCapture(input: {
   nsfwClassifiedAt: number | null
   error: string | null
   vision?: VisionResult | null
-}): Promise<void> {
-  await getDb().query(`
+  blocked?: boolean
+}): Promise<boolean> {
+  const rows = await getDb().query<{ domain: string }>(`
     UPDATE scans SET
       og_image = $1,
       screenshot_key = COALESCE($2, screenshot_key),
-      og_image_key = $3,
+      og_image_key = COALESCE($3, og_image_key),
       nsfw_label = COALESCE($4, nsfw_label),
       nsfw_score = CASE WHEN $4 IS NOT NULL THEN $5 ELSE nsfw_score END,
       nsfw_categories = CASE WHEN $4 IS NOT NULL THEN $6 ELSE nsfw_categories END,
@@ -259,8 +267,11 @@ export async function recordCapture(input: {
       site_category = COALESCE($10, site_category),
       vision_model = COALESCE($11, vision_model),
       error = COALESCE($12, error),
-      captured_at = $14
-    WHERE domain = $13
+      captured_at = $14,
+      outcome = CASE WHEN $16 THEN 'blocked' ELSE outcome END,
+      block_signal = CASE WHEN $16 THEN 'egress-blocked' ELSE block_signal END
+    WHERE domain = $13 AND scanned_at = $15
+    RETURNING domain
   `, [
     input.ogImage,
     input.screenshotKey,
@@ -276,7 +287,10 @@ export async function recordCapture(input: {
     input.error,
     input.domain,
     Date.now(),
+    input.scannedAt,
+    input.blocked === true,
   ])
+  return rows.length > 0
 }
 
 export interface VersionCheckRow {

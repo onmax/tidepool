@@ -1,5 +1,7 @@
 import { config } from '../config.ts'
+import { log } from '../log.ts'
 import { claimBudget, releaseBudget } from '../store.ts'
+import { isEgressBlocked } from './egress.ts'
 import type { SiteCategory } from '#shared/utils/categories'
 
 export type CaptureQuality = 'ok' | 'cookie-wall' | 'bot-challenge' | 'error-page' | 'blank' | 'parked' | 'login-wall' | 'overlay'
@@ -28,6 +30,8 @@ export interface RemoteCaptureResult {
     categories: Record<string, unknown>
   } | null
   vision?: VisionResult | null
+  /** The Browser `network: 'public'` policy refused the page or one of its redirects. */
+  blocked?: boolean
   error: string | null
 }
 
@@ -36,7 +40,8 @@ export type Screenshotter = (url: string, domain: string) => Promise<RemoteCaptu
 
 /**
  * Runs the `capture` Browser Definition, reads the JPEG with the vision model, and stores it
- * in Blob as `screenshots/<domain>.jpg` only when the model gave a verdict. A screenshot that
+ * in Blob as `screenshots/<domain>/<time>.jpg` only when the model gave a verdict. Each capture
+ * has its own key, so a slow capture cannot overwrite the image of a newer one. A screenshot that
  * no moderation read is never stored, so it can never be served.
  */
 async function browserScreenshot(url: string, domain: string): Promise<RemoteCaptureResult> {
@@ -46,15 +51,15 @@ async function browserScreenshot(url: string, domain: string): Promise<RemoteCap
     import('vite-hub/blob'),
     import('../vision/vision.ts'),
   ])
-  const failed = (error: string): RemoteCaptureResult => ({ imageKey: null, imageUrl: null, width: 0, height: 0, bytes: 0, capturedAt: Date.now(), nsfw: null, vision: null, error })
+  const failed = (error: string, blocked = false): RemoteCaptureResult => ({ imageKey: null, imageUrl: null, width: 0, height: 0, bytes: 0, capturedAt: Date.now(), nsfw: null, vision: null, blocked, error })
   const [browserError, shot] = await useBrowser('capture').run({ url })
   if (browserError) {
     const cause = browserError.cause instanceof Error ? `: ${browserError.cause.message}` : ''
-    return failed(`${browserError.message}${cause}`)
+    return failed(`${browserError.message}${cause}`, isEgressBlocked(browserError))
   }
   const { result: vision } = await analyseImageDetailed(config.visionModel, shot.image, 'image/jpeg', { url, domain, kind: 'screenshot', pageText: shot.pageText })
   if (!vision) return failed('vision: no verdict, screenshot not stored')
-  const pathname = `screenshots/${domain.replace(/[^a-z0-9.-]/gi, '_')}.jpg`
+  const pathname = `screenshots/${domain.replace(/[^a-z0-9.-]/gi, '_')}/${Date.now()}.jpg`
   const [blobError] = await blob.put(pathname, shot.image, { contentType: 'image/jpeg' })
   return {
     imageKey: blobError ? null : pathname,
@@ -70,6 +75,13 @@ async function browserScreenshot(url: string, domain: string): Promise<RemoteCap
 }
 
 let screenshotter: Screenshotter = browserScreenshot
+
+/** Deletes a screenshot that no scan row points to. A failure only leaves an orphan, so it is logged. */
+export async function deleteScreenshot(key: string): Promise<void> {
+  const { blob } = await import('vite-hub/blob')
+  const [error] = await blob.delete(key)
+  if (error) log.warn(`[capture] could not delete ${key}: ${error.message}`)
+}
 
 export function setScreenshotter(next: Screenshotter): void {
   screenshotter = next

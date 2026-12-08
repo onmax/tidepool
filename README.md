@@ -93,7 +93,7 @@ The handler records every mention that has a link. It queues a `reply` only when
 | `server/operations/scans/` | `vitehub scans submit`, `status`, `stats`, `rescan`, `probe`. The folder gives the section and the file gives the verb. |
 | `server/lib/` | Pipeline, store, detection, Jetstream, batcher. |
 | `server/daemons/` | `firehose`, the Jetstream reader. Its cursor is the Daemon state, so `vitehub daemon get firehose` shows it. |
-| `server/browsers/capture.ts` | The screenshot: a 1280x800 JPEG with cookie banners hidden, stored in Blob as `screenshots/<domain>.jpg`. |
+| `server/browsers/capture.ts` | The screenshot: a 1280x800 JPEG with cookie banners hidden, stored in Blob as `screenshots/<domain>/<time>.jpg`, one key per capture. |
 | `PINS.md` | The ViteHub commit that the app installs from pkg.pr.new, and what is still open. |
 
 ## Safety

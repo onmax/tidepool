@@ -99,8 +99,10 @@ test('detection, capture and vision writes share one row without clobbering each
     hostingPlatform: 'vercel',
     hostingCdn: 'cloudflare',
   })
-  await store.recordCapture({
+  const scannedAt = (await store.getScan('vision.example'))!.scanned_at
+  assert.equal(await store.recordCapture({
     domain: 'vision.example',
+    scannedAt,
     ogImage: 'https://vision.example/og.png',
     screenshotKey: '/shots/vision.jpg',
     ogImageKey: '/og/vision.jpg',
@@ -110,7 +112,7 @@ test('detection, capture and vision writes share one row without clobbering each
     nsfwClassifiedAt: 1234,
     error: null,
     vision: { model: 'gemini', safety: 'safe', capture: 'ok', category: 'saas', altText: 'A SaaS landing page' },
-  })
+  }), true)
 
   const row = await store.getScan('vision.example')
   assert.equal(row?.alt_text, 'A SaaS landing page')
@@ -121,6 +123,20 @@ test('detection, capture and vision writes share one row without clobbering each
   assert.equal(row?.nsfw_score, 0.01)
   assert.equal(row?.error, 'detect-warn')
   assert.equal(row?.hosting_platform, 'vercel')
+})
+
+test('a capture of a replaced scan stores nothing, and a blocked capture marks the scan blocked', async () => {
+  const capture = { domain: 'vision.example', ogImage: null, screenshotKey: null, ogImageKey: null, nsfwLabel: null, nsfwScore: null, nsfwCategories: null, nsfwClassifiedAt: null, error: 'screenshot: blocked' }
+  const before = (await store.getScan('vision.example'))!
+  assert.equal(await store.recordCapture({ ...capture, scannedAt: before.scanned_at - 1, blocked: true }), false)
+  assert.equal((await store.getScan('vision.example'))?.screenshot_key, '/shots/vision.jpg')
+
+  assert.equal(await store.recordCapture({ ...capture, scannedAt: before.scanned_at, blocked: true }), true)
+  const row = await store.getScan('vision.example')
+  assert.equal(row?.outcome, 'blocked')
+  assert.equal(row?.block_signal, 'egress-blocked')
+  assert.equal(row?.screenshot_key, '/shots/vision.jpg')
+  assert.equal(row?.og_image_key, '/og/vision.jpg')
 })
 
 test('recordRescanImage writes the vision columns and replaces the whole NSFW group', async () => {
@@ -202,6 +218,7 @@ test('a rescan that could not classify leaves the existing classification alone'
   assert.equal(row?.vision_model, 'gemini')
   assert.equal(row?.title, 'Rescanned')
   assert.equal(row?.error, 'screenshot: scanner unavailable')
+  assert.equal(row?.screenshot_key, '/k/rescan.jpg', 'a failed rescan keeps the last screenshot')
 
   await db.query(
     `UPDATE scans SET nsfw_label = 'suggestive', nsfw_score = 0.66, nsfw_categories = '{"Sexy":0.66}' WHERE domain = $1`,
