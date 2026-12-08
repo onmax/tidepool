@@ -26,11 +26,16 @@ export interface PostImage {
 
 const UPSTREAM_TIMEOUT_MS = 10_000
 
-type BlobReader = (key: string) => Promise<Blob | null>
+type BlobReader = (key: string, maxBytes: number) => Promise<Blob | null>
 
-async function readFromBlob(key: string): Promise<Blob | null> {
+/** Reads a Blob object after `head` shows that it is at most `maxBytes`, because `get` reads all of it into memory. */
+async function readFromBlob(key: string, maxBytes: number): Promise<Blob | null> {
   // Imported here so the pipeline stays importable outside the app, in tests.
   const { blob } = await import('vite-hub/blob')
+  const [headError, object] = await blob.head(key)
+  if (headError) throw headError
+  if (!object) return null
+  if (object.size === undefined || object.size > maxBytes) throw new Error(`its size (${object.size ?? 'unknown'}) is over ${maxBytes} bytes`)
   const [error, file] = await blob.get(key)
   if (error) throw error
   return file
@@ -69,7 +74,7 @@ export async function readPostImage(input: PostImageInput, maxBytes: number, con
   for (const key of keys) {
     if (!key) continue
     try {
-      const file = await readBlob(key)
+      const file = await readBlob(key, maxBytes)
       if (!file) log.warn(`[reply] ${context}: ${key} is not in Blob`)
       else if (file.size > maxBytes) log.warn(`[reply] ${context}: ${key} is over ${maxBytes} bytes; trying the next source`)
       else return { data: new Uint8Array(await file.arrayBuffer()), type: file.type || 'image/jpeg' }
