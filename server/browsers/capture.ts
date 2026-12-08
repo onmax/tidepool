@@ -32,6 +32,28 @@ function hideViewportOverlays(): number {
   return hidden
 }
 
+/**
+ * Resolves when the DOM has had no change for 300 ms, or after 3 s. Scripts add consent
+ * banners and hydrate content after the load event, and the page has no network-idle wait.
+ */
+function domSettled(): Promise<void> {
+  return new Promise((resolve) => {
+    let quiet = setTimeout(done, 300)
+    const cap = setTimeout(done, 3000)
+    const observer = new MutationObserver(() => {
+      clearTimeout(quiet)
+      quiet = setTimeout(done, 300)
+    })
+    function done() {
+      observer.disconnect()
+      clearTimeout(quiet)
+      clearTimeout(cap)
+      resolve()
+    }
+    observer.observe(document, { childList: true, subtree: true, attributes: true, characterData: true })
+  })
+}
+
 /** A 1280x800 JPEG of the page, with cookie banners and large overlays hidden, and the page text for the vision model. */
 export default defineBrowser({
   network: 'public',
@@ -52,11 +74,10 @@ export default defineBrowser({
       localStorage.setItem('OptanonAlertBoxClosed', new Date().toISOString())
     })
     await page.goto(input.url, { timeout: '30s' })
-    await new Promise(resolve => setTimeout(resolve, 800))
+    await page.evaluate(domSettled)
     const pageText = await extractPageText(page)
     await page.addStyle(CONSENT_HIDE_CSS)
     await page.evaluate(hideViewportOverlays)
-    await new Promise(resolve => setTimeout(resolve, 200))
     return { image: await page.screenshot({ type: 'jpeg', quality: 80 }), pageText }
   },
 })
