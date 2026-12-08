@@ -1,3 +1,5 @@
+import { Unzip, UnzipInflate } from 'fflate'
+
 export interface TrancoRow {
   domain: string
   rank: number
@@ -22,4 +24,38 @@ export function* parseTrancoCsv(csv: string): Generator<TrancoRow> {
     if (!Number.isFinite(rank) || !domain) continue
     yield { domain, rank }
   }
+}
+
+/**
+ * Rows from the zipped Tranco CSV in `body`. The archive is unzipped and parsed as it
+ * arrives, so the app holds one network chunk and one partial line, not the whole list.
+ */
+export async function* trancoRowsFromZip(body: ReadableStream<Uint8Array>): AsyncGenerator<TrancoRow> {
+  const decoder = new TextDecoder()
+  let text = ''
+  let found = false
+  const unzip = new Unzip((file) => {
+    if (found) return
+    found = true
+    file.ondata = (error, data, final) => {
+      if (error) throw error
+      text += decoder.decode(data, { stream: !final })
+    }
+    file.start()
+  })
+  unzip.register(UnzipInflate)
+
+  const reader = body.getReader()
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    unzip.push(value)
+    const cut = text.lastIndexOf('\n') + 1
+    if (cut === 0) continue
+    yield* parseTrancoCsv(text.slice(0, cut))
+    text = text.slice(cut)
+  }
+  unzip.push(new Uint8Array(0), true)
+  if (!found) throw new Error('tranco archive contained no file')
+  yield* parseTrancoCsv(text)
 }

@@ -1,8 +1,7 @@
-import { unzipSync } from 'fflate'
 import { defineSchedule } from 'vite-hub/schedule'
 import { getMeta, setMeta } from '../lib/db/meta.ts'
 import { db } from '../lib/db/vitehub.ts'
-import { parseTrancoCsv, type TrancoRow } from '../lib/ingest/tranco.ts'
+import { trancoRowsFromZip, type TrancoRow } from '../lib/ingest/tranco.ts'
 import { log } from '../lib/log.ts'
 import type { Db } from '../lib/db/client.ts'
 
@@ -27,8 +26,8 @@ async function stageChunk(tx: Db, rows: TrancoRow[]): Promise<void> {
  * Replaces the `tranco_rank` contents with today's ranking of domains we've scanned.
  * Skipped when the previous run is less than 20 hours old.
  *
- * The CSV is staged into a temporary table and matched against `scans` in Postgres, so
- * the app never holds the domain list in memory. Both probes are primary-key lookups
+ * The archive is unzipped as it downloads, and the CSV is staged into a temporary table
+ * and matched against `scans` in Postgres, so the app never holds the domain list in memory. Both probes are primary-key lookups
  * on `scans`.
  */
 export default defineSchedule({
@@ -42,18 +41,15 @@ export default defineSchedule({
 
     log.info(`[tranco] downloading ${TRANCO_URL}`)
     const res = await fetch(TRANCO_URL)
-    if (!res.ok) throw new Error(`tranco returned ${res.status}`)
-
-    const archive = unzipSync(new Uint8Array(await res.arrayBuffer()))
-    const csvBytes = Object.values(archive)[0]
-    if (!csvBytes) throw new Error('tranco archive contained no file')
+    const body = res.ok ? res.body : null
+    if (!body) throw new Error(`tranco returned ${res.status}`)
 
     const now = Date.now()
     const count = await db.transaction(async (tx) => {
       await tx.exec(`CREATE TEMP TABLE ${STAGING_TABLE} (domain text PRIMARY KEY, rank integer NOT NULL) ON COMMIT DROP`)
 
       let chunk: TrancoRow[] = []
-      for (const row of parseTrancoCsv(new TextDecoder().decode(csvBytes))) {
+      for await (const row of trancoRowsFromZip(body)) {
         chunk.push(row)
         if (chunk.length >= STAGE_CHUNK) {
           await stageChunk(tx, chunk)
