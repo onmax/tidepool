@@ -120,7 +120,7 @@ test('detection, capture and vision writes share one row without clobbering each
   assert.equal(row?.site_category, 'saas')
   assert.equal(row?.vision_model, 'gemini')
   assert.equal(row?.nsfw_label, 'safe')
-  assert.equal(row?.error, 'detect-warn')
+  assert.equal(row?.error, null)
   assert.equal(row?.hosting_platform, 'vercel')
 })
 

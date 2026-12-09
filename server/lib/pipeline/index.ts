@@ -10,4 +10,4 @@ export { sweepOutbox, type SweepResult } from './outbox.ts'
 export { handleReply } from './reply.ts'
 
 /** Every pipeline Queue retries 9 times over about 20 minutes, then gives up. */
-export const PIPELINE_RETRIES: QueueRetries = { limit: 9, delay: '5s', backoff: 'exponential', maxDelay: '5m' }
+export const PIPELINE_RETRIES = { limit: 9, delay: '5s', backoff: 'exponential', maxDelay: '5m' } as const satisfies QueueRetries

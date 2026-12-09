@@ -205,7 +205,7 @@ export async function recordCapture(input: {
       capture_quality = CASE WHEN $4::text IS NULL THEN scans.capture_quality ELSE $7 END,
       site_category = CASE WHEN $4::text IS NULL THEN scans.site_category ELSE $8 END,
       vision_model = CASE WHEN $4::text IS NULL THEN scans.vision_model ELSE $9 END,
-      error = COALESCE($10, scans.error),
+      error = $10,
       captured_at = $12,
       outcome = CASE WHEN $14 THEN 'blocked' ELSE scans.outcome END,
       block_signal = CASE WHEN $14 THEN 'egress-blocked' ELSE scans.block_signal END

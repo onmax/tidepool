@@ -246,6 +246,7 @@ export interface CaptureOutcome {
 /**
  * Image-capture half of a scan. Validates the og:image, asks the scanner for the screenshot
  * and its classification, and stores the og:image bytes in Blob once the screenshot has a verdict.
+ * A failure that a later attempt can fix throws: see `captureScreenshot`.
  */
 export async function captureForDomain(
   domain: string,
@@ -260,7 +261,7 @@ export async function captureForDomain(
   const vision = capture?.vision ?? null
   return {
     ogImage,
-    screenshotKey: vision ? capture?.imageKey ?? null : null,
+    screenshotKey: capture?.imageKey ?? null,
     ogImageKey: vision && ogImage ? await uploadOgImage(domain, ogImage) : null,
     nsfwLabel: vision?.safety ?? null,
     nsfwClassifiedAt: vision && capture ? capture.capturedAt : null,

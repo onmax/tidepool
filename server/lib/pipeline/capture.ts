@@ -1,5 +1,6 @@
+import { errorMessage } from '../errors.ts'
 import { log } from '../log.ts'
-import { captureForDomain } from '../scan/index.ts'
+import { captureForDomain, type CaptureOutcome } from '../scan/index.ts'
 import { deleteImage } from '../scan/screenshot.ts'
 import { getScan, recordCapture, withTransaction } from '../store.ts'
 import { handoff, publishHandoff, publishPendingHandoffs, stageHandoff } from './outbox.ts'
@@ -16,6 +17,9 @@ import type { Messages, PipelineDeps } from './types.ts'
  * A redelivery for a scan that already has its capture does not capture again: it flushes
  * the replies and publishes the notification that is still in the outbox. A capture for a
  * scan that a newer detection replaced stores nothing and deletes its images.
+ *
+ * A failure that a retry could fix throws, and the scan stays due its capture. On the last
+ * attempt the failure is stored as the final outcome, and the scan keeps its earlier images.
  */
 export async function handleCapture(message: Messages['capture'], deps: PipelineDeps): Promise<void> {
   const clock = deps.now ?? Date.now
@@ -31,7 +35,15 @@ export async function handleCapture(message: Messages['capture'], deps: Pipeline
     await publishPendingHandoffs(deps.publish, [handoff('notify', { domain: message.domain }).idempotencyKey], clock())
     return
   }
-  const captured = await captureForDomain(message.domain, message.finalUrl, message.candidateOgImage, { submitted: message.submitted === true })
+  let captured: CaptureOutcome
+  try {
+    captured = await captureForDomain(message.domain, message.finalUrl, message.candidateOgImage, { submitted: message.submitted === true })
+  }
+  catch (error) {
+    if (!deps.lastAttempt) throw error
+    log.warn(`[capture] ${message.domain} failed on its last attempt: ${errorMessage(error)}`)
+    captured = { ogImage: existing.og_image, screenshotKey: null, ogImageKey: null, nsfwLabel: null, nsfwClassifiedAt: null, vision: null, blocked: false, error: `screenshot: ${errorMessage(error)}` }
+  }
   const { replaced, notify } = await withTransaction(async () => {
     const replaced = await recordCapture({
       domain: message.domain,

@@ -27,15 +27,12 @@ beforeEach(async () => {
   setVisionVerdict(VERDICT)
 })
 
-test('a capture without a verdict stores neither image', async () => {
+test('a capture without a verdict throws and stores neither image', async () => {
   const originalFetch = globalThis.fetch
   globalThis.fetch = (async () => new Response(null, { status: 200, headers: { 'content-type': 'image/png' } })) as typeof fetch
   setVisionVerdict(null)
   try {
-    const outcome = await captureForDomain('example.com', 'https://example.com/', 'https://example.com/og.png')
-    assert.equal(outcome.screenshotKey, null)
-    assert.equal(outcome.ogImageKey, null)
-    assert.equal(outcome.nsfwLabel, null)
+    await assert.rejects(captureForDomain('example.com', 'https://example.com/', 'https://example.com/og.png'), /no verdict/)
     const [, listed] = await blob.list()
     assert.deepEqual(listed?.items, [])
   }
@@ -51,12 +48,12 @@ test('a capture with a verdict stores the screenshot in Blob', async () => {
   assert.deepEqual(new Uint8Array(await file!.arrayBuffer()), SHOT.image)
 })
 
-test('a capture that failed before the vision model read it gives its vision slot back', async () => {
+test('a capture that failed before the vision model read it throws and gives its vision slot back', async () => {
   hub.setBrowser('capture', () => { throw new Error('timeout') })
   process.env.MAX_VISION_PER_DAY = '1'
   try {
-    await captureScreenshot('https://a.example/', 'a.example')
-    await captureScreenshot('https://b.example/', 'b.example')
+    await assert.rejects(captureScreenshot('https://a.example/', 'a.example'), /timeout/)
+    await assert.rejects(captureScreenshot('https://b.example/', 'b.example'), /timeout/)
     assert.equal(hub.browserRuns.length, 2)
   }
   finally {
@@ -75,11 +72,11 @@ test('no screenshot is taken when no vision model can moderate it', async () => 
   }
 })
 
-test('submitted scans use only their share of the vision budget', async () => {
+test('submitted scans use only their share of the vision budget, and a spent budget throws', async () => {
   process.env.MAX_SUBMIT_VISION_PER_DAY = '1'
   try {
     await captureScreenshot('https://a.example/', 'a.example', { submitted: true })
-    await captureScreenshot('https://b.example/', 'b.example', { submitted: true })
+    await assert.rejects(captureScreenshot('https://b.example/', 'b.example', { submitted: true }), /budget is spent/)
     await captureScreenshot('https://c.example/', 'c.example')
     assert.equal(hub.browserRuns.length, 2)
   }

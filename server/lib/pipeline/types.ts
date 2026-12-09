@@ -33,4 +33,6 @@ export interface PipelineDeps {
   publish: Publisher
   /** Defaults to Date.now. */
   now?: () => number
+  /** The Queue delivers this message no more, so a failure that a retry could fix is stored as final. */
+  lastAttempt?: boolean
 }

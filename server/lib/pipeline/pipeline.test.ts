@@ -480,7 +480,7 @@ test('a capture refused by the vision budget keeps the stored screenshot', async
   const day = Math.floor(Date.now() / 86_400_000) * 86_400_000
   await db.query(`INSERT INTO budgets (name, window_start, used) VALUES ('vision', $1, 1000000) ON CONFLICT (name, window_start) DO UPDATE SET used = 1000000`, [day])
   try {
-    await handleCapture({ ...message, scannedAt: scannedAt + 2000 }, { publish: publisher })
+    await assert.rejects(handleCapture({ ...message, scannedAt: scannedAt + 2000 }, { publish: publisher }), /budget is spent/)
   }
   finally {
     await db.query(`DELETE FROM budgets WHERE name = 'vision'`)
@@ -490,6 +490,27 @@ test('a capture refused by the vision budget keeps the stored screenshot', async
   assert.ok(stored)
   assert.equal(scan?.screenshot_key, stored)
   assert.equal(scan?.nsfw_label, 'safe')
+})
+
+test('a transient capture failure throws, the last attempt stores it, and a good capture clears the error', async () => {
+  const scannedAt = Date.now() - 1000
+  await seedScan('retry-capture.example', { scannedAt })
+  const { publisher } = recordingPublisher()
+  const message: Messages['capture'] = { domain: 'retry-capture.example', scannedAt, finalUrl: 'https://retry-capture.example/', candidateOgImage: null, notify: false }
+  hub.setBrowser('capture', () => { throw new Error('timeout') })
+  await assert.rejects(handleCapture(message, { publish: publisher }), /timeout/)
+  assert.equal((await store.getScan('retry-capture.example'))?.captured_at, null)
+
+  await handleCapture(message, { publish: publisher, lastAttempt: true })
+  const failed = await store.getScan('retry-capture.example')
+  assert.ok(failed?.captured_at)
+  assert.match(failed?.error ?? '', /timeout/)
+
+  hub.setBrowser('capture', () => SHOT)
+  await handleCapture({ ...message, recapture: true }, { publish: publisher })
+  const captured = await store.getScan('retry-capture.example')
+  assert.equal(captured?.error, null)
+  assert.ok(captured?.screenshot_key)
 })
 
 test('duplicate reply delivery records one request and reuses the detection key', async () => {
