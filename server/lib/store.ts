@@ -57,11 +57,9 @@ export interface ScanRow {
   /** Third-party CDN fronting the site (e.g. 'cloudflare', 'fastly'), independent of
    *  the platform: vercel + cloudflare is a common combination. */
   hosting_cdn: string | null
-  /** Blob key (e.g. `screenshots/example.com.jpg`) for the screenshot
-   *  uploaded at scan time. Null if the capture failed. */
+  /** Blob key of the screenshot. Null when no capture had a verdict. */
   screenshot_key: string | null
-  /** Blob key for the upstream og:image, re-uploaded so the dashboard can render
-   *  it through the same provider as the screenshot. */
+  /** Blob key of the og:image copy, stored only after the vision model read it. */
   og_image_key: string | null
   /** NSFW classification: 'safe' renders normally on-site, 'suggestive' renders normally
    *  too, 'nsfw' gets blurred with a click-to-reveal control. Null = never classified. */
@@ -164,19 +162,12 @@ export async function recordDetection(input: {
 }
 
 /**
- * Capture-stage update: image keys, validated og:image URL, NSFW classification, and the
- * vision fields when the scanner returned them. Runs after `recordDetection` for
- * confirmed-Nuxt rows; the error column is COALESCE'd so a capture-side error doesn't
- * clobber a detection-side one, and absent vision output leaves earlier values alone. A
- * capture with no screenshot, such as one the vision budget refused, keeps the stored
- * screenshot and its classification.
- */
-/**
  * Capture-stage write for the scan that started at `scannedAt`. A capture with a verdict
  * replaces the screenshot, the og:image copy and the vision columns together, so the row
  * never pairs an image with the verdict of another one. A capture without a verdict keeps
- * the images and verdict of the last good capture. A Browser egress block stores the scan
- * as `blocked`, like detection does.
+ * the images and verdict of the last good capture. The error column takes the error of this
+ * capture, so a good capture clears it. A Browser egress block stores the scan as `blocked`,
+ * like detection does.
  *
  * Returns null when a newer scan replaced this one, else the Blob keys that no column
  * points to anymore.
