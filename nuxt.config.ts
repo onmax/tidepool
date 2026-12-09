@@ -99,7 +99,6 @@ export default defineNuxtConfig({
     // Nothing here is meant to be indexed.
     '/**': { headers: { 'x-robots-tag': 'noindex' } },
     '/api/stats': cdnCache(),
-    '/api/hits/*': cdnCache(),
     '/api/recent': cdnCache(),
   },
   app: {

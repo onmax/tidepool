@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getRouterParam } from 'nuxt/server'
 import type { HitDetailResponse } from '#shared/api'
 import { domainReport } from '~~/server/lib/reports.ts'
+import { CDN_CACHE } from '~~/server/lib/hits-query.ts'
 import { parseSignals } from '~~/server/lib/signals.ts'
 
 export default defineEventHandler(async (event): Promise<HitDetailResponse> => {
@@ -9,6 +10,7 @@ export default defineEventHandler(async (event): Promise<HitDetailResponse> => {
 
   const { scan, seen, notifications, rank } = await domainReport(domain)
   if (!scan) throw createError({ status: 404, statusText: 'not found' })
+  event.res.headers.set('cache-control', CDN_CACHE)
 
   return {
     rank,
