@@ -84,3 +84,31 @@ test('submitted scans use only their share of the vision budget, and a spent bud
     delete process.env.MAX_SUBMIT_VISION_PER_DAY
   }
 })
+
+async function withOgImage(run: () => Promise<void>): Promise<void> {
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (async () => new Response(new Uint8Array([0x89, 0x50, 0x4E, 0x47]), { headers: { 'content-type': 'image/png' } })) as typeof fetch
+  try {
+    await run()
+  }
+  finally {
+    globalThis.fetch = originalFetch
+  }
+}
+
+async function visionCallsToday(): Promise<number> {
+  return (await db.one<{ used: number }>(`SELECT used FROM budgets WHERE name = 'vision'`))?.used ?? 0
+}
+
+test('the og:image is stored only after the vision model read it too', () => withOgImage(async () => {
+  const outcome = await captureForDomain('example.com', 'https://example.com/', 'https://example.com/og.png')
+  assert.match(outcome.ogImageKey ?? '', /^og-images\/example\.com\/\d+\.png$/)
+  assert.equal(await visionCallsToday(), 2)
+}))
+
+test('an og:image with an nsfw verdict is not stored', () => withOgImage(async () => {
+  setVisionVerdict({ ...VERDICT, safety: 'nsfw' })
+  const outcome = await captureForDomain('example.com', 'https://example.com/', 'https://example.com/og.png')
+  assert.ok(outcome.screenshotKey)
+  assert.equal(outcome.ogImageKey, null)
+}))

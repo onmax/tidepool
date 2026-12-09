@@ -42,13 +42,12 @@ export async function handleCapture(message: Messages['capture'], deps: Pipeline
   catch (error) {
     if (!deps.lastAttempt) throw error
     log.warn(`[capture] ${message.domain} failed on its last attempt: ${errorMessage(error)}`)
-    captured = { ogImage: existing.og_image, screenshotKey: null, ogImageKey: null, nsfwLabel: null, nsfwClassifiedAt: null, vision: null, blocked: false, error: `screenshot: ${errorMessage(error)}` }
+    captured = { screenshotKey: null, ogImageKey: null, nsfwLabel: null, nsfwClassifiedAt: null, vision: null, blocked: false, error: `screenshot: ${errorMessage(error)}` }
   }
   const { replaced, notify } = await withTransaction(async () => {
     const replaced = await recordCapture({
       domain: message.domain,
       scannedAt: message.scannedAt,
-      ogImage: captured.ogImage,
       screenshotKey: captured.screenshotKey,
       ogImageKey: captured.ogImageKey,
       nsfwLabel: captured.nsfwLabel,

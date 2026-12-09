@@ -104,7 +104,6 @@ test('detection, capture and vision writes share one row without clobbering each
   assert.deepEqual(await store.recordCapture({
     domain: 'vision.example',
     scannedAt,
-    ogImage: 'https://vision.example/og.png',
     screenshotKey: '/shots/vision.jpg',
     ogImageKey: '/og/vision.jpg',
     nsfwLabel: 'safe',
@@ -125,7 +124,7 @@ test('detection, capture and vision writes share one row without clobbering each
 })
 
 test('a capture of a replaced scan stores nothing, and a blocked capture marks the scan blocked', async () => {
-  const capture = { domain: 'vision.example', ogImage: null, screenshotKey: null, ogImageKey: null, nsfwLabel: null, nsfwClassifiedAt: null, vision: null, error: 'screenshot: blocked' }
+  const capture = { domain: 'vision.example', screenshotKey: null, ogImageKey: null, nsfwLabel: null, nsfwClassifiedAt: null, vision: null, error: 'screenshot: blocked' }
   assert.equal(await store.recordCapture({ ...capture, scannedAt: 4_999, blocked: true }), null)
   assert.equal((await store.getScan('vision.example'))?.screenshot_key, '/shots/vision.jpg')
 
@@ -141,7 +140,6 @@ test('a capture with a verdict replaces both images and the verdict together, an
   const replaced = await store.recordCapture({
     domain: 'vision.example',
     scannedAt: 5_000,
-    ogImage: null,
     screenshotKey: '/shots/vision-2.jpg',
     ogImageKey: null,
     nsfwLabel: 'nsfw',
@@ -165,7 +163,6 @@ test('a capture without a verdict keeps the images and verdict of the last good 
   const replaced = await store.recordCapture({
     domain: 'vision.example',
     scannedAt: 5_000,
-    ogImage: null,
     screenshotKey: null,
     ogImageKey: null,
     nsfwLabel: null,

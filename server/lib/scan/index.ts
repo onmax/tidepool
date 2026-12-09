@@ -1,4 +1,3 @@
-import { publicFetch } from 'vite-hub/runtime/fetch'
 import { log } from '../log.ts'
 import { scanHtml } from './html.ts'
 import { probeNuxtEndpoints } from './probe.ts'
@@ -9,39 +8,15 @@ import { canonicalDomain } from '../domains.ts'
 import { parse as parseHost } from 'tldts'
 import type { DetectionResult, DetectionSignal } from './detect.ts'
 import type { BlockSignal } from './block.ts'
-import { uploadOgImage } from '../og-image.ts'
+import { storeOgImage } from '../og-image.ts'
 import { errorMessage } from '../errors.ts'
 import { isEgressBlocked } from './egress.ts'
-import { POLITE_UA } from './fetch-profile.ts'
 
 /** How the scan attempt itself went, independent of whether the site is Nuxt.
  *  `blocked` means a bot-mitigation wall answered instead of the real page, so the
  *  detection result (and a false `is_nuxt`) can't be trusted. It is also the outcome when
  *  the egress guard refused the address (`blockSignal: 'egress-blocked'`). */
 export type ScanResultOutcome = 'ok' | 'blocked' | 'error'
-
-const OG_IMAGE_HEAD_TIMEOUT_MS = 5_000
-
-/**
- * HEAD-requests the declared og:image to confirm it's reachable and serves an image
- * content-type. We do this once at scan time so the downstream consumers (Discord embed,
- * dashboard <img>) can trust the URL without their own validation. Returns the validated
- * URL on success or null on any failure mode (network error, non-2xx, non-image type).
- */
-async function validateOgImage(url: string): Promise<string | null> {
-  try {
-    const res = await publicFetch(url, {
-      method: 'HEAD',
-      signal: AbortSignal.timeout(OG_IMAGE_HEAD_TIMEOUT_MS),
-      headers: { 'user-agent': POLITE_UA },
-    })
-    if (!res.ok) return null
-    const type = res.headers.get('content-type') || ''
-    if (!/^image\//i.test(type)) return null
-    return res.url
-  }
-  catch { return null }
-}
 
 const CONFIDENCE_THRESHOLD = 5
 
@@ -83,8 +58,7 @@ export interface DetectionOutcome {
   finalUrl: string | null
   title: string | null
   description: string | null
-  /** og:image origin URL declared by the site. Validated as reachable and image-typed.
-   *  The image bytes don't get fetched/uploaded here; `captureForDomain` does that. */
+  /** og:image URL declared by the site. `captureForDomain` fetches it and has the vision model read it. */
   ogImage: string | null
   redirectedTo: string | null
   error: string | null
@@ -229,10 +203,10 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
 
 /**
  * The image fields of a capture. The screenshot, the og:image copy and the verdict come
- * together: both images are stored only when the vision model read the screenshot.
+ * together: both images are stored only when the vision model read the screenshot, and the
+ * og:image only when the model also passed it.
  */
 export interface CaptureOutcome {
-  ogImage: string | null
   screenshotKey: string | null
   ogImageKey: string | null
   nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
@@ -244,9 +218,9 @@ export interface CaptureOutcome {
 }
 
 /**
- * Image-capture half of a scan. Validates the og:image, asks the scanner for the screenshot
- * and its classification, and stores the og:image bytes in Blob once the screenshot has a verdict.
- * A failure that a later attempt can fix throws: see `captureScreenshot`.
+ * Image-capture half of a scan. Asks the scanner for the screenshot and its classification, and
+ * once the screenshot has a verdict, stores the og:image that the vision model passed. A failure
+ * that a later attempt can fix throws: see `captureScreenshot`.
  */
 export async function captureForDomain(
   domain: string,
@@ -254,15 +228,12 @@ export async function captureForDomain(
   candidateOgImage: string | null,
   options: CaptureOptions = {},
 ): Promise<CaptureOutcome> {
-  const ogImage = candidateOgImage ? await validateOgImage(candidateOgImage) : null
-  if (candidateOgImage) log.debug(`[capture] ${domain} og:image ${ogImage ? `ok: ${ogImage}` : `rejected (${candidateOgImage})`}`)
   const capture = await captureScreenshot(finalUrl, domain, options)
   if (capture?.error) log.warn(`[capture] ${domain} scanner reported: ${capture.error}`)
   const vision = capture?.vision ?? null
   return {
-    ogImage,
     screenshotKey: capture?.imageKey ?? null,
-    ogImageKey: vision && ogImage ? await uploadOgImage(domain, ogImage) : null,
+    ogImageKey: vision && candidateOgImage ? await storeOgImage(domain, candidateOgImage, options.submitted === true) : null,
     nsfwLabel: vision?.safety ?? null,
     nsfwClassifiedAt: vision && capture ? capture.capturedAt : null,
     vision,

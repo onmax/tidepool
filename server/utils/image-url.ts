@@ -5,9 +5,10 @@ import type { ImageSources } from '#shared/api'
  * og:image (and let the user toggle).
  *
  * - `screenshotKey` / `ogImageKey` are Blob pathnames to feed `<NuxtImg provider="vitehub">`.
- *   The capture that stored them also stored `nsfwLabel`, the vision model's verdict on the
- *   page. Without a verdict both keys are null: an image that no moderation read is never shown.
- *   `suggestive` renders normally; `nsfw` is blurred with a click-to-reveal control.
+ *   The vision model read each image before the capture stored it. `nsfwLabel` is its verdict
+ *   on the screenshot, and an og:image with an `nsfw` verdict is never stored. Without a verdict
+ *   both keys are null: an image that no moderation read is never shown. `suggestive` renders
+ *   normally; `nsfw` is blurred with a click-to-reveal control.
  * - `altText` describes the screenshot in one sentence.
  * - `captureQuality` is what the screenshot actually shows (`ok`, `cookie-wall`,
  *   `error-page`, ...).

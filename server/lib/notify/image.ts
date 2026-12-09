@@ -33,8 +33,8 @@ async function readFromBlob(key: string, maxBytes: number): Promise<Blob | null>
 }
 
 /**
- * Picks the image a notification should carry: the screenshot, then the og:image. Both come
- * from the capture that the vision model read, so a row without a verdict carries no image.
+ * Picks the image a notification should carry: the screenshot, then the og:image. The vision
+ * model read both before the capture stored them, so a row without a verdict carries no image.
  * A screenshot is posted only when it shows the page. The reply marks an `nsfw` image as a
  * spoiler or a self-label.
  */

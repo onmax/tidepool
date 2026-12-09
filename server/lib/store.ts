@@ -180,7 +180,6 @@ export async function recordDetection(input: {
 export async function recordCapture(input: {
   domain: string
   scannedAt: number
-  ogImage: string | null
   screenshotKey: string | null
   ogImageKey: string | null
   nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
@@ -192,28 +191,26 @@ export async function recordCapture(input: {
   const rows = await getDb().query<{ screenshot_key: string | null, og_image_key: string | null }>(`
     WITH previous AS (
       SELECT domain, screenshot_key, og_image_key FROM scans
-      WHERE domain = $11 AND scanned_at = $13
+      WHERE domain = $10 AND scanned_at = $12
       FOR UPDATE
     )
     UPDATE scans SET
-      og_image = $1,
-      screenshot_key = CASE WHEN $4::text IS NULL THEN scans.screenshot_key ELSE $2 END,
-      og_image_key = CASE WHEN $4::text IS NULL THEN scans.og_image_key ELSE $3 END,
-      nsfw_label = COALESCE($4, scans.nsfw_label),
-      nsfw_classified_at = CASE WHEN $4::text IS NULL THEN scans.nsfw_classified_at ELSE $5 END,
-      alt_text = CASE WHEN $4::text IS NULL THEN scans.alt_text ELSE $6 END,
-      capture_quality = CASE WHEN $4::text IS NULL THEN scans.capture_quality ELSE $7 END,
-      site_category = CASE WHEN $4::text IS NULL THEN scans.site_category ELSE $8 END,
-      vision_model = CASE WHEN $4::text IS NULL THEN scans.vision_model ELSE $9 END,
-      error = $10,
-      captured_at = $12,
-      outcome = CASE WHEN $14 THEN 'blocked' ELSE scans.outcome END,
-      block_signal = CASE WHEN $14 THEN 'egress-blocked' ELSE scans.block_signal END
+      screenshot_key = CASE WHEN $3::text IS NULL THEN scans.screenshot_key ELSE $1 END,
+      og_image_key = CASE WHEN $3::text IS NULL THEN scans.og_image_key ELSE $2 END,
+      nsfw_label = COALESCE($3, scans.nsfw_label),
+      nsfw_classified_at = CASE WHEN $3::text IS NULL THEN scans.nsfw_classified_at ELSE $4 END,
+      alt_text = CASE WHEN $3::text IS NULL THEN scans.alt_text ELSE $5 END,
+      capture_quality = CASE WHEN $3::text IS NULL THEN scans.capture_quality ELSE $6 END,
+      site_category = CASE WHEN $3::text IS NULL THEN scans.site_category ELSE $7 END,
+      vision_model = CASE WHEN $3::text IS NULL THEN scans.vision_model ELSE $8 END,
+      error = $9,
+      captured_at = $11,
+      outcome = CASE WHEN $13 THEN 'blocked' ELSE scans.outcome END,
+      block_signal = CASE WHEN $13 THEN 'egress-blocked' ELSE scans.block_signal END
     FROM previous
     WHERE scans.domain = previous.domain
     RETURNING previous.screenshot_key, previous.og_image_key
   `, [
-    input.ogImage,
     input.screenshotKey,
     input.ogImageKey,
     input.nsfwLabel,
