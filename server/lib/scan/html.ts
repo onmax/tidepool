@@ -1,4 +1,5 @@
 import { publicFetch } from 'vite-hub/runtime/fetch'
+import { readTextPrefix } from '../capped-body.ts'
 import { detectFromHtml, type DetectionResult } from './detect.ts'
 import { detectBlock, type BlockSignal } from './block.ts'
 import { detectHosting, type HostingResult } from './hosting.ts'
@@ -73,32 +74,11 @@ interface RawFetch {
 }
 
 async function fetchDocument(url: string, profile: ProfileName): Promise<RawFetch> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
-  try {
-    const res = await publicFetch(url, {
-      signal: controller.signal,
-      headers: documentHeaders(profile),
-    })
-
-    const reader = res.body?.getReader()
-    let html = ''
-    if (reader) {
-      const decoder = new TextDecoder()
-      let received = 0
-      while (received < MAX_BYTES) {
-        const { done, value } = await reader.read()
-        if (done) break
-        received += value.byteLength
-        html += decoder.decode(value, { stream: true })
-      }
-      try { await reader.cancel() } catch { /* noop */ }
-    }
-    return { res, html }
-  }
-  finally {
-    clearTimeout(timer)
-  }
+  const res = await publicFetch(url, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    headers: documentHeaders(profile),
+  })
+  return { res, html: await readTextPrefix(res, MAX_BYTES) }
 }
 
 export async function scanHtml(url: string): Promise<HtmlScanResult> {

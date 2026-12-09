@@ -45,10 +45,7 @@ export async function* trancoRowsFromZip(body: ReadableStream<Uint8Array>): Asyn
   })
   unzip.register(UnzipInflate)
 
-  const reader = body.getReader()
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
+  for await (const value of body) {
     unzip.push(value)
     const cut = text.lastIndexOf('\n') + 1
     if (cut === 0) continue

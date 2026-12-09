@@ -30,11 +30,11 @@ export function detectFromHtml(html: string, headers: Headers): DetectionResult 
     signals.push({ name: 'div#__nuxt-loading', weight: 3 })
   }
 
-  const genMatch = html.match(/<meta[^>]+name=["']generator["'][^>]+content=["']([^"']+)["']/i)
-  if (genMatch && /nuxt/i.test(genMatch[1]!)) {
-    signals.push({ name: 'meta[generator]', weight: 5, detail: genMatch[1] })
-    const vMatch = genMatch[1]!.match(/nuxt[^\d]*(\d+(?:\.\d+){0,2})/i)
-    if (vMatch && plausibleMajor(vMatch[1]!)) nuxtVersion = vMatch[1]!
+  const generator = html.match(/<meta[^>]+name=["']generator["'][^>]+content=["']([^"']+)["']/i)?.[1]
+  if (generator && /nuxt/i.test(generator)) {
+    signals.push({ name: 'meta[generator]', weight: 5, detail: generator })
+    const version = generator.match(/nuxt[^\d]*(\d+(?:\.\d+){0,2})/i)?.[1]
+    if (version && plausibleMajor(version)) nuxtVersion = version
   }
 
   if (/<script[^>]+id=["']__NUXT_DATA__["']/i.test(html)) {
@@ -64,8 +64,8 @@ export function detectFromHtml(html: string, headers: Headers): DetectionResult 
   }
 
   if (!nuxtVersion) {
-    const m = html.match(NUXT_VERSION_FROM_BUILD)
-    if (m && plausibleMajor(m[1]!)) nuxtVersion = m[1]!
+    const version = html.match(NUXT_VERSION_FROM_BUILD)?.[1]
+    if (version && plausibleMajor(version)) nuxtVersion = version
   }
 
   const confidence = signals.reduce((sum, s) => sum + s.weight, 0)

@@ -1,4 +1,5 @@
 import { publicFetch } from 'vite-hub/runtime/fetch'
+import { readTextPrefix } from '../capped-body.ts'
 import type { DetectionSignal } from './detect.ts'
 
 import { subresourceHeaders, type ProfileName } from './fetch-profile.ts'
@@ -49,7 +50,8 @@ export interface JsScanResult {
 export function pickEntryChunks(html: string, pageUrl: string, limit = MAX_CHUNKS): string[] {
   const candidates = new Map<string, ScriptCandidate>()
 
-  const visit = (raw: string) => {
+  const visit = (raw: string | undefined) => {
+    if (!raw) return
     let absolute: string
     try {
       absolute = new URL(raw, pageUrl).toString()
@@ -68,8 +70,8 @@ export function pickEntryChunks(html: string, pageUrl: string, limit = MAX_CHUNK
     }
   }
 
-  for (const m of html.matchAll(SCRIPT_SRC_RE)) visit(m[1]!)
-  for (const m of html.matchAll(MODULEPRELOAD_RE)) visit(m[1]!)
+  for (const m of html.matchAll(SCRIPT_SRC_RE)) visit(m[1])
+  for (const m of html.matchAll(MODULEPRELOAD_RE)) visit(m[1])
 
   return [...candidates.values()]
     .sort((a, b) => b.score - a.score)
@@ -78,30 +80,15 @@ export function pickEntryChunks(html: string, pageUrl: string, limit = MAX_CHUNK
 }
 
 async function fetchChunk(url: string, profile: ProfileName = 'polite'): Promise<string | null> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
   try {
     const res = await publicFetch(url, {
-      signal: controller.signal,
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: subresourceHeaders(profile, '*/*'),
     })
     if (!res.ok || !res.body) return null
-    const reader = res.body.getReader()
-    const decoder = new TextDecoder()
-    let text = ''
-    let received = 0
-    while (received < MAX_BYTES_PER_CHUNK) {
-      const { done, value } = await reader.read()
-      if (done) break
-      received += value.byteLength
-      text += decoder.decode(value, { stream: true })
-    }
-    try { await reader.cancel() } catch { /* noop */ }
-    return text
+    return await readTextPrefix(res, MAX_BYTES_PER_CHUNK)
   } catch {
     return null
-  } finally {
-    clearTimeout(timer)
   }
 }
 
@@ -126,13 +113,12 @@ export function scanJsText(text: string): { signals: DetectionSignal[], nuxtVers
   ]
   let nuxtVersion: string | null = null
   for (const re of candidates) {
-    const m = text.match(re)
+    const version = text.match(re)?.[1]
     // Quick shape check: major >= 2, so we don't attribute Nuxt-module versions
     // (`@nuxtjs/i18n` 1.x etc.) to Nuxt core. Display time checks the version against the
     // `nuxt_versions` table from the npm registry.
-    const major = Number(m?.[1]?.split('.')[0])
-    if (m && Number.isFinite(major) && major >= 2) {
-      nuxtVersion = m[1]!
+    if (version && Number(version.split('.')[0]) >= 2) {
+      nuxtVersion = version
       break
     }
   }

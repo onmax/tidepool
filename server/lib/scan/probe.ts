@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { publicFetch } from 'vite-hub/runtime/fetch'
+import { readTextPrefix } from '../capped-body.ts'
 import type { DetectionSignal } from './detect.ts'
 import { subresourceHeaders, type ProfileName } from './fetch-profile.ts'
 
@@ -9,34 +10,17 @@ const MAX_BYTES = 64 * 1024
 export interface ProbeResult {
   signals: DetectionSignal[]
   nuxtVersion: string | null
-  buildId: string | null
 }
 
 async function tryJson(url: string, profile: ProfileName): Promise<{ status: number, body: string } | null> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
   try {
     const res = await publicFetch(url, {
-      signal: controller.signal,
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: subresourceHeaders(profile, 'application/json,*/*'),
     })
-    if (!res.body) return { status: res.status, body: '' }
-    const reader = res.body.getReader()
-    const decoder = new TextDecoder()
-    let body = ''
-    let received = 0
-    while (received < MAX_BYTES) {
-      const { done, value } = await reader.read()
-      if (done) break
-      received += value.byteLength
-      body += decoder.decode(value, { stream: true })
-    }
-    try { await reader.cancel() } catch { /* noop */ }
-    return { status: res.status, body }
+    return { status: res.status, body: await readTextPrefix(res, MAX_BYTES) }
   } catch {
     return null
-  } finally {
-    clearTimeout(timer)
   }
 }
 
@@ -62,7 +46,7 @@ export async function probeNuxtEndpoints(finalUrl: string, profile: ProfileName 
   try {
     origin = new URL(finalUrl).origin
   } catch {
-    return { signals: [], nuxtVersion: null, buildId: null }
+    return { signals: [], nuxtVersion: null }
   }
 
   const signals: DetectionSignal[] = []
@@ -97,8 +81,8 @@ export async function probeNuxtEndpoints(finalUrl: string, profile: ProfileName 
           : typeof versions === 'object' && versions !== null && 'nuxt' in versions && typeof versions.nuxt === 'string'
             ? versions.nuxt
             : null
-        const match = candidate?.match(/^v?(\d+\.\d+\.\d+)$/)
-        if (match && Number(match[1]!.split('.')[0]) >= 2) nuxtVersion = match[1]!
+        const version = candidate?.match(/^v?(\d+\.\d+\.\d+)$/)?.[1]
+        if (version && Number(version.split('.')[0]) >= 2) nuxtVersion = version
       }
     }
   }
@@ -111,5 +95,5 @@ export async function probeNuxtEndpoints(finalUrl: string, profile: ProfileName 
     }
   }
 
-  return { signals, nuxtVersion, buildId }
+  return { signals, nuxtVersion }
 }
