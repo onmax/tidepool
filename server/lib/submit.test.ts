@@ -109,6 +109,23 @@ test('returns recently-scanned for domains scanned within RESCAN_AFTER_MS', asyn
   assert.deepEqual(published, [])
 })
 
+test('an errored scan does not hold a new submission back', async () => {
+  const errored: ScanRow = {
+    ...EMPTY_SCAN,
+    domain: 'flaky.example',
+    scanned_at: Date.now(),
+    is_nuxt: false,
+    confidence: 0,
+    signals: [],
+    error: 'fetch failed',
+    outcome: 'error',
+  }
+  const { deps, published } = makeDeps({ getScan: async d => d === 'flaky.example' ? errored : undefined })
+  const r = await queueSubmit('flaky.example', deps)
+  assert.equal(r.status, 'queued')
+  assert.equal(published.length, 1)
+})
+
 test('treats an old scan as not-recent and re-publishes detection', async () => {
   const ancient: ScanRow = {
     ...EMPTY_SCAN,

@@ -92,7 +92,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
   const existing = await getScan(domain)
   if (existing && reason !== 'rescan') {
     const freshness = reason === 'reply' ? config.replyFreshnessMs : config.rescanAfterMs
-    if (now - existing.scanned_at < freshness) {
+    if (existing.outcome !== 'error' && now - existing.scanned_at < freshness) {
       log.debug(`[detect] ${domain} recently scanned, skipping`)
       const handoffAt = (at: number) => nextHandoff(message, {
         scannedAt: existing.scanned_at,

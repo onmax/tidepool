@@ -57,7 +57,7 @@ export function toDomain(input: string): string {
 
 /**
  * Records the sighting of a submitted domain and publishes detection unless the stored
- * scan is recent enough. The detection counts against `MAX_DETECTS_PER_HOUR`, as a
+ * scan is recent and did not error. The detection counts against `MAX_DETECTS_PER_HOUR`, as a
  * firehose sighting does.
  */
 export async function queueSubmit(domain: string, deps: SubmitDeps): Promise<SubmitResult> {
@@ -65,7 +65,8 @@ export async function queueSubmit(domain: string, deps: SubmitDeps): Promise<Sub
 
   const existing = await deps.getScan(domain)
   const now = deps.now?.() ?? Date.now()
-  if (existing && now - existing.scanned_at < config.rescanAfterMs) {
+  // An errored scan says nothing about the site, so it does not hold a new submission back.
+  if (existing && existing.outcome !== 'error' && now - existing.scanned_at < config.rescanAfterMs) {
     return { domain, status: 'recently-scanned', scannedAt: existing.scanned_at }
   }
 
