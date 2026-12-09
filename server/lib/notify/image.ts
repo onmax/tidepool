@@ -21,17 +21,6 @@ export interface PostImage {
   type: string
 }
 
-/** Reads a Blob object after `head` shows that it is at most `maxBytes`, because `get` reads all of it into memory. */
-async function readFromBlob(key: string, maxBytes: number): Promise<Blob | null> {
-  const [headError, object] = await blob.head(key)
-  if (headError) throw headError
-  if (!object) return null
-  if (object.size === undefined || object.size > maxBytes) throw new Error(`its size (${object.size ?? 'unknown'}) is over ${maxBytes} bytes`)
-  const [error, file] = await blob.get(key)
-  if (error) throw error
-  return file
-}
-
 /**
  * Picks the image a notification should carry: the screenshot, then the og:image. The vision
  * model read both before the capture stored them, so a row without a verdict carries no image.
@@ -59,7 +48,8 @@ export async function readPostImage(input: PostImageInput, maxBytes: number, con
   for (const key of keys) {
     if (!key) continue
     try {
-      const file = await readFromBlob(key, maxBytes)
+      const [error, file] = await blob.get(key, { maxBytes })
+      if (error) throw error
       if (file) return { data: new Uint8Array(await file.arrayBuffer()), type: file.type || 'image/jpeg' }
       log.warn(`[reply] ${context}: ${key} is not in Blob`)
     }
