@@ -22,10 +22,10 @@ export function claimDetect(reason: Messages['detect']['reason'], now: number): 
  * Returns false when the budget of the hour is spent. A failed publish gives its slot back
  * and throws.
  */
-export async function publishBudgetedDetect(publish: Publisher, message: Messages['detect'], now: number): Promise<boolean> {
+export async function publishBudgetedDetect(publish: Publisher, message: Messages['detect'], now: number, once?: number): Promise<boolean> {
   if (!await claimDetect(message.reason, now)) return false
   try {
-    await publish.send('detect', message, { idempotencyKey: idempotencyKey('detect', message) })
+    await publish.send('detect', message, { idempotencyKey: idempotencyKey('detect', message, once) })
   }
   catch (err) {
     await releaseBudget('detect', HOUR_MS, now)

@@ -66,10 +66,12 @@ export async function queueSubmit(domain: string, deps: SubmitDeps): Promise<Sub
   const existing = await deps.getScan(domain)
   const now = deps.now?.() ?? Date.now()
   // An errored scan says nothing about the site, so it does not hold a new submission back.
-  if (existing && existing.outcome !== 'error' && now - existing.scanned_at < config.rescanAfterMs) {
+  // Its key names that scan, so the queue does not drop the retry as a repeat of the first.
+  const errored = existing?.outcome === 'error'
+  if (existing && !errored && now - existing.scanned_at < config.rescanAfterMs) {
     return { domain, status: 'recently-scanned', scannedAt: existing.scanned_at }
   }
 
-  const queued = await publishBudgetedDetect(deps.publish, { domain, reason: 'submit' }, now)
+  const queued = await publishBudgetedDetect(deps.publish, { domain, reason: 'submit' }, now, errored ? existing.scanned_at : undefined)
   return { domain, status: queued ? 'queued' : 'busy', scannedAt: null }
 }

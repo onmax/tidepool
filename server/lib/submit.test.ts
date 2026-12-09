@@ -110,11 +110,11 @@ test('returns recently-scanned for domains scanned within RESCAN_AFTER_MS', asyn
   assert.deepEqual(published, [])
 })
 
-test('an errored scan does not hold a new submission back', async () => {
+test('an errored scan does not hold a new submission back, and its retry has its own key', async () => {
   const errored: ScanRow = {
     ...EMPTY_SCAN,
     domain: 'flaky.example',
-    scanned_at: Date.now(),
+    scanned_at: 1_700_000_000_000,
     is_nuxt: false,
     confidence: 0,
     signals: [],
@@ -122,9 +122,9 @@ test('an errored scan does not hold a new submission back', async () => {
     outcome: 'error',
   }
   const { deps, published } = makeDeps({ getScan: async d => d === 'flaky.example' ? errored : undefined })
-  const r = await queueSubmit('flaky.example', deps)
+  const r = await queueSubmit('flaky.example', { ...deps, now: () => 1_700_000_060_000 })
   assert.equal(r.status, 'queued')
-  assert.equal(published.length, 1)
+  assert.deepEqual(published.map(p => p.key), ['detect:submit:flaky.example:1700000000000'])
 })
 
 test('treats an old scan as not-recent and re-publishes detection', async () => {
