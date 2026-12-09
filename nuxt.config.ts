@@ -1,5 +1,6 @@
 import { env } from 'vite-hub/env'
 import wrangler from './wrangler.json' with { type: 'json' }
+import { CDN_CACHE } from './server/lib/hits-query.ts'
 
 // The host of this build. Vercel sets VERCEL, the Daemon image build and the Cloudflare deploy
 // script set VITEHUB_HOST, and Node is the default. Only the few lines below differ per host.
@@ -16,7 +17,7 @@ const plain = (name: string) => env({ optional: true, source: env.source(name) }
 // The read APIs tolerate a few seconds of staleness, so let the CDN absorb the repeat
 // traffic.
 const cdnCache = () => ({
-  headers: { 'cache-control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=300' },
+  headers: { 'cache-control': CDN_CACHE },
 })
 
 export default defineNuxtConfig({
@@ -99,8 +100,7 @@ export default defineNuxtConfig({
     // Nothing here is meant to be indexed.
     '/**': { headers: { 'x-robots-tag': 'noindex' } },
     '/api/stats': cdnCache(),
-    '/api/hits': cdnCache(),
-    '/api/hits/**': cdnCache(),
+    '/api/hits/*': cdnCache(),
     '/api/recent': cdnCache(),
   },
   app: {

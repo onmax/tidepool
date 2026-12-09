@@ -1,7 +1,7 @@
 import { defineCachedFunction } from 'nitro/cache'
 import { defineEventHandler, getQuery } from 'nuxt/server'
 import type { HitsResponse } from '#shared/api'
-import { HITS_MAX_PAGE, parseHitsPage, parseHitsVersion } from '../lib/hits-query.ts'
+import { CDN_CACHE, HITS_MAX_PAGE, isCanonicalHitsQuery, parseHitsPage, parseHitsVersion } from '../lib/hits-query.ts'
 import { parseSignals } from '../lib/signals.ts'
 
 const PAGE_SIZE = 30
@@ -129,8 +129,10 @@ export default defineEventHandler(async (event): Promise<HitsResponse> => {
   const q = sanitizeSearchTerm(eventQuery.q)
 
   const params: HitsParams = { page, version, category, sortKey, order, q }
-  // A search term or a version that npm never published skips the cache, so a request
-  // cannot mint unbounded cache entries.
-  const cacheable = !q && (version === null || version === 'unknown' || await isPublishedVersion(version))
+  // Only a canonical query with a version that npm published is cached, by Nitro and by the
+  // CDN, so a request cannot mint unbounded cache entries.
+  const cacheable = isCanonicalHitsQuery(eventQuery, { page: String(page), version, category, sort: sortKey, order: orderRaw })
+    && (version === null || version === 'unknown' || await isPublishedVersion(version))
+  event.res.headers.set('cache-control', cacheable ? CDN_CACHE : 'no-store')
   return cacheable ? queryHitsCached(params) : queryHits(params)
 })
