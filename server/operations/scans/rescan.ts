@@ -36,7 +36,7 @@ export default defineOperation({
     return {
       domain,
       ok: !stored?.error,
-      isNuxt: stored?.is_nuxt === 1,
+      isNuxt: stored?.is_nuxt,
       nuxtVersion: stored?.nuxt_version ?? null,
       confidence: stored?.confidence ?? 0,
       error: stored?.error ?? null,

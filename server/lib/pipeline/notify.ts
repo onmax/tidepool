@@ -10,7 +10,7 @@ import type { Messages } from './types.ts'
 export async function handleNotify(message: Messages['notify']): Promise<void> {
   const { domain } = message
   const scan = await getScan(domain)
-  if (!scan || scan.is_nuxt !== 1) return
+  if (!scan || !scan.is_nuxt) return
   const [error] = await useChannel('sink').send({ domain }, { idempotencyKey: `hit:${domain}` })
   if (error) throw error
 }

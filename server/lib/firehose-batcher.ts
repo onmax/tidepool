@@ -1,5 +1,6 @@
 import { log } from './log.ts'
 import type { Db } from './db/client.ts'
+import { getMeta, setMeta } from './db/meta.ts'
 
 export interface FirehoseBatcherOptions {
   db: Db
@@ -23,8 +24,8 @@ const COUNTED_KEY = 'firehose:counted'
 
 /** The time, in microseconds, of the last event whose sighting a flush stored. */
 export async function countedCursor(db: Db): Promise<number | null> {
-  const row = await db.one<{ value: string }>('SELECT value FROM meta WHERE key = $1', [COUNTED_KEY])
-  return row ? Number(row.value) : null
+  const value = await getMeta(db, COUNTED_KEY)
+  return value === null ? null : Number(value)
 }
 
 /**
@@ -123,12 +124,7 @@ export class FirehoseBatcher {
               last_seen_at = excluded.last_seen_at,
               seen_count = domains.seen_count + excluded.seen_count
           `, [counted, counted.map(() => now), counted.map(() => now), [...batch.values()]])
-          if (cursor !== null) {
-            await tx.query(`
-              INSERT INTO meta (key, value, updated_at) VALUES ($1, $2, $3)
-              ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-            `, [COUNTED_KEY, String(cursor), now])
-          }
+          if (cursor !== null) await setMeta(tx, COUNTED_KEY, String(cursor))
         })
         if (cursor !== null) this.#counted = cursor
       }

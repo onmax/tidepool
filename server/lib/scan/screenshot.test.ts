@@ -33,7 +33,7 @@ test('a capture without a verdict stores neither image', async () => {
 test('a capture that failed before the vision model read it gives its vision slot back', async () => {
   let shots = 0
   setScreenshotter(async () => { shots++; return { imageKey: null, capturedAt: 1234, vision: null, visionCalled: false, error: 'browser: timeout' } })
-  await db.query(`DELETE FROM meta WHERE key LIKE 'budget:%'`)
+  await db.query('DELETE FROM budgets')
   process.env.MAX_VISION_PER_DAY = '1'
   try {
     await captureScreenshot('https://a.example/', 'a.example')

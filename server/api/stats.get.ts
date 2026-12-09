@@ -18,7 +18,7 @@ export default defineEventHandler(async (): Promise<StatsResponse> => {
       SELECT s.*, d.*
       FROM (
         SELECT COUNT(*) AS scans,
-               COUNT(*) FILTER (WHERE is_nuxt = 1) AS nuxt_hits,
+               COUNT(*) FILTER (WHERE is_nuxt) AS nuxt_hits,
                COUNT(*) FILTER (WHERE error IS NOT NULL) AS errors,
                COUNT(*) FILTER (WHERE outcome = 'blocked') AS blocked,
                MAX(scanned_at) AS last_scan_at
@@ -36,7 +36,7 @@ export default defineEventHandler(async (): Promise<StatsResponse> => {
     `),
     query<{ version: string, count: number }>(`
       SELECT COALESCE(nuxt_version, 'unknown') AS version, COUNT(*) AS count
-      FROM scans WHERE is_nuxt = 1
+      FROM scans WHERE is_nuxt
       GROUP BY version ORDER BY COUNT(*) DESC
     `),
     query<{ label: string, count: number }>(`
@@ -45,7 +45,7 @@ export default defineEventHandler(async (): Promise<StatsResponse> => {
         CASE WHEN hosting_cdn IS NOT NULL THEN hosting_cdn || ' (cdn)' END,
         'unknown'
       ) AS label, COUNT(*) AS count
-      FROM scans WHERE is_nuxt = 1
+      FROM scans WHERE is_nuxt
       GROUP BY label ORDER BY COUNT(*) DESC
     `),
     // The versions published to npm, as written by the nuxt-versions schedule.

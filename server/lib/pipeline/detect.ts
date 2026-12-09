@@ -79,7 +79,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
       log.debug(`[detect] ${domain} recently scanned, skipping`)
       const handoffAt = (at: number) => nextHandoff(message, {
         scannedAt: existing.scanned_at,
-        isNuxt: existing.is_nuxt === 1,
+        isNuxt: existing.is_nuxt,
         finalUrl: existing.final_url,
         ogImage: existing.og_image,
         redirectedTo: existing.redirected_to,
@@ -117,7 +117,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
       checkedAt: now,
     })
     const merged = mergeDetection(existing, outcome, {
-      allowDowngrade: previousCheck?.outcome === 'ok' && previousCheck.is_nuxt === 0,
+      allowDowngrade: previousCheck?.outcome === 'ok' && previousCheck.is_nuxt === false,
     })
     await recordDetection({
       domain: outcome.domain,

@@ -24,7 +24,7 @@ export default defineEventHandler(async (event): Promise<HitDetailResponse> => {
   return {
     rank: rankRow?.rank ?? null,
     domain: scan.domain,
-    isNuxt: !!scan.is_nuxt,
+    isNuxt: scan.is_nuxt,
     scannedAt: scan.scanned_at,
     version: scan.nuxt_version,
     confidence: scan.confidence,

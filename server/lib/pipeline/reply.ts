@@ -7,5 +7,5 @@ import type { Messages, PipelineDeps } from './types.ts'
  * detection, and the post-scan flush sends the reply.
  */
 export function handleReply(message: Messages['reply'], deps: PipelineDeps): Promise<void> {
-  return message.via === 'discord' ? handleDiscordReply(message, deps) : handleBlueskyReply(message, deps)
+  return message.channel === 'discord' ? handleDiscordReply(message, deps) : handleBlueskyReply(message, deps)
 }

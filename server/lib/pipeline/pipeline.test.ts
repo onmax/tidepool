@@ -138,7 +138,7 @@ async function seedScan(domain: string, opts: { isNuxt?: boolean, scannedAt?: nu
   `, [
     domain,
     opts.scannedAt ?? Date.now(),
-    isNuxt ? 1 : 0,
+    isNuxt,
     opts.nuxtVersion ?? (isNuxt ? '4.3.0' : null),
     isNuxt ? 15 : 0,
     '[]',
@@ -149,7 +149,7 @@ async function seedScan(domain: string, opts: { isNuxt?: boolean, scannedAt?: nu
 
 function replyMessage(domain: string, suffix: string): BlueskyReplyMessage {
   const uri = `at://did:plc:alice/app.bsky.feed.post/${suffix}`
-  return { postUri: uri, postCid: BSKY_CID, rootUri: uri, rootCid: BSKY_CID, authorDid: 'did:plc:alice', domain }
+  return { channel: 'bluesky', postUri: uri, postCid: BSKY_CID, rootUri: uri, rootCid: BSKY_CID, authorDid: 'did:plc:alice', domain }
 }
 
 test('detect publishes capture for a Nuxt hit and stores the merged detection', async () => {
@@ -159,7 +159,7 @@ test('detect publishes capture for a Nuxt hit and stores the merged detection', 
   await handleDetect({ domain: 'detect-nuxt.example', reason: 'firehose' }, { publish: publisher })
 
   const scan = await store.getScan('detect-nuxt.example')
-  assert.equal(scan?.is_nuxt, 1)
+  assert.equal(scan?.is_nuxt, true)
   assert.equal(scan?.nuxt_version, '4.3.0')
   assert.equal(sent.length, 1)
   assert.equal(sent[0]!.topic, 'capture')
@@ -174,10 +174,10 @@ test('detect publishes capture for a Nuxt hit and stores the merged detection', 
 
   pages['https://detect-nuxt.example/'] = { html: PLAIN_HTML }
   await handleDetect({ domain: 'detect-nuxt.example', reason: 'rescan' }, { publish: publisher })
-  assert.equal((await store.getScan('detect-nuxt.example'))?.is_nuxt, 1)
+  assert.equal((await store.getScan('detect-nuxt.example'))?.is_nuxt, true)
 
   await handleDetect({ domain: 'detect-nuxt.example', reason: 'rescan' }, { publish: publisher })
-  assert.equal((await store.getScan('detect-nuxt.example'))?.is_nuxt, 0)
+  assert.equal((await store.getScan('detect-nuxt.example'))?.is_nuxt, false)
 })
 
 test('a submitted scan stays submitted across a redirect and marks its capture', async () => {
@@ -395,10 +395,10 @@ test('the reply sweep ends a request that waited too long, even when a fresh sca
   const domain = 'reply-expired.example'
   await seedScan(domain, { scannedAt: Date.now() })
   const message = await pendingReply(domain, 'expired')
-  await db.query('UPDATE reply_requests SET requested_at = $1 WHERE post_uri = $2', [Date.now() - REPLY_MAX_AGE_MS - 1, message.postUri])
+  await db.query('UPDATE reply_requests SET requested_at = $1 WHERE message_id = $2', [Date.now() - REPLY_MAX_AGE_MS - 1, message.postUri])
   const { publisher } = recordingPublisher()
   assert.ok((await sweepPendingReplies(publisher, Date.now())).expired >= 1)
-  const row = await db.one<{ status: string }>('SELECT status FROM reply_requests WHERE post_uri = $1', [message.postUri])
+  const row = await db.one<{ status: string }>('SELECT status FROM reply_requests WHERE message_id = $1', [message.postUri])
   assert.equal(row?.status, 'failed')
   assert.equal(net.blueskyPosts, 0)
 })
@@ -411,7 +411,7 @@ test('a reply that keeps failing ends as failed after the attempt cap', async ()
   for (let i = 0; i < REPLY_MAX_ATTEMPTS + 2; i++) await flushPendingReplies(domain)
   failing.bluesky = false
 
-  const row = await db.one<{ status: string, attempts: number }>('SELECT status, attempts FROM reply_requests WHERE post_uri = $1', [message.postUri])
+  const row = await db.one<{ status: string, attempts: number }>('SELECT status, attempts FROM reply_requests WHERE message_id = $1', [message.postUri])
   assert.deepEqual(row, { status: 'failed', attempts: REPLY_MAX_ATTEMPTS })
   await sweepPendingReplies(recordingPublisher().publisher, Date.now() + REPLY_SWEEP_MIN_AGE_MS + 1)
   assert.equal(net.blueskyPosts, 0)
@@ -472,13 +472,13 @@ test('a capture refused by the vision budget keeps the stored screenshot', async
 
   // A new detection makes the scan due another capture, and today's vision budget is spent.
   await seedScan('budget-capture.example', { scannedAt: scannedAt + 2000 })
-  const key = `budget:vision:${Math.floor(Date.now() / 86_400_000)}`
-  await db.query(`INSERT INTO meta (key, value, updated_at) VALUES ($1, '1000000', 0) ON CONFLICT (key) DO UPDATE SET value = '1000000'`, [key])
+  const day = Math.floor(Date.now() / 86_400_000) * 86_400_000
+  await db.query(`INSERT INTO budgets (name, window_start, used) VALUES ('vision', $1, 1000000) ON CONFLICT (name, window_start) DO UPDATE SET used = 1000000`, [day])
   try {
     await handleCapture({ ...message, scannedAt: scannedAt + 2000 }, { publish: publisher })
   }
   finally {
-    await db.query('DELETE FROM meta WHERE key = $1', [key])
+    await db.query(`DELETE FROM budgets WHERE name = 'vision'`)
   }
 
   const scan = await store.getScan('budget-capture.example')
@@ -496,8 +496,8 @@ test('duplicate reply delivery records one request and reuses the detection key'
 
   assert.deepEqual(sent.map(s => s.topic), ['detect', 'detect'])
   assert.equal(sent[0]!.options!.idempotencyKey, sent[1]!.options!.idempotencyKey)
-  const rows = await db.query<{ post_uri: string }>(
-    'SELECT post_uri FROM reply_requests WHERE domain = $1',
+  const rows = await db.query<{ message_id: string }>(
+    'SELECT message_id FROM reply_requests WHERE domain = $1',
     ['dup-reply.example'],
   )
   assert.equal(rows.length, 1)
@@ -545,7 +545,7 @@ test('a mention whose publish fails is left as a pending reply', async () => {
   await assert.rejects(onBlueskyMention(mention, down), /queue unavailable/)
 
   const pending = await store.pendingRepliesForDomain('trigger-down.com')
-  assert.deepEqual(pending.map(row => row.post_uri), [message.postUri])
+  assert.deepEqual(pending.map(row => row.message_id), [message.postUri])
 })
 
 test('the firehose flush publishes detection for exactly the stale domains', async () => {
@@ -579,12 +579,12 @@ test('the firehose flush publishes detection for exactly the stale domains', asy
 
 test('a failed firehose publish gives its detect budget slot back, and a spent budget refuses', async () => {
   const now = Date.UTC(2026, 0, 2, 3, 4)
-  const key = `budget:detect:${Math.floor(now / 3_600_000)}`
+  const hour = Math.floor(now / 3_600_000) * 3_600_000
   const down: Publisher = { send: async () => { throw new Error('queue unavailable') } }
   await assert.rejects(publishBudgetedDetect(down, { domain: 'budget-down.example', reason: 'firehose' }, now), /queue unavailable/)
-  assert.equal((await db.one<{ value: string }>('SELECT value FROM meta WHERE key = $1', [key]))?.value, '0')
+  assert.equal((await db.one<{ used: number }>(`SELECT used FROM budgets WHERE name = 'detect' AND window_start = $1`, [hour]))?.used, 0)
 
-  await db.query('UPDATE meta SET value = $2 WHERE key = $1', [key, '60'])
+  await db.query(`UPDATE budgets SET used = 60 WHERE name = 'detect' AND window_start = $1`, [hour])
   const { publisher, sent } = recordingPublisher()
   assert.equal(await publishBudgetedDetect(publisher, { domain: 'budget-spent.example', reason: 'firehose' }, now), false)
   assert.equal(sent.length, 0)
@@ -601,7 +601,7 @@ async function runQueued(sent: Recorded[], publisher: Publisher): Promise<void> 
 async function seedRedirect(domain: string, to: string, scannedAt = Date.now()): Promise<void> {
   await db.query(`
     INSERT INTO scans (domain, scanned_at, is_nuxt, confidence, signals, final_url, redirected_to, outcome, http_status)
-    VALUES ($1, $2, 0, 0, '[]', $3, $4, 'ok', 200)
+    VALUES ($1, $2, false, 0, '[]', $3, $4, 'ok', 200)
     ON CONFLICT (domain) DO UPDATE SET scanned_at = excluded.scanned_at, redirected_to = excluded.redirected_to
   `, [domain, scannedAt, `https://${to}/`, to])
 }
@@ -715,7 +715,7 @@ test('a reply for a cached redirect with a stale destination rescans the destina
     { domain: 'ptr-stale-source.example', reason: 'reply' },
     { domain: 'ptr-stale-dest.example', reason: 'reply', via: ['ptr-stale-source.example'] },
   ])
-  assert.equal((await store.getScan('ptr-stale-dest.example'))?.is_nuxt, 0)
+  assert.equal((await store.getScan('ptr-stale-dest.example'))?.is_nuxt, false)
   assert.equal(net.blueskyPosts, 1)
   assert.equal(await store.hasReplied(message.postUri, 'ptr-stale-source.example'), true)
 })
@@ -789,10 +789,10 @@ test('a publish failure after the detection commit leaves an outbox row that the
     /queue unavailable/,
   )
 
-  assert.equal((await store.getScan('outbox-detect.example'))?.is_nuxt, 1)
+  assert.equal((await store.getScan('outbox-detect.example'))?.is_nuxt, true)
   const row = await outboxRow(key)
   assert.equal(row?.topic, 'capture')
-  assert.deepEqual(JSON.parse(row!.payload), capture)
+  assert.deepEqual(row?.payload, capture)
   assert.equal(row?.published_at, null)
   assert.equal(row?.attempts, 1)
   assert.equal(row?.last_error, 'queue unavailable')
@@ -850,7 +850,7 @@ async function stageDue(count: number, createdAt: number, prefix: string): Promi
   const keys: string[] = []
   for (let i = 0; i < count; i++) {
     const key = `notify:${prefix}-${i}.example:2026-01-01`
-    await store.enqueueOutbox({ topic: 'notify', payload: JSON.stringify({ domain: `${prefix}-${i}.example` }), idempotencyKey: key }, createdAt + i)
+    await store.enqueueOutbox({ topic: 'notify', payload: { domain: `${prefix}-${i}.example` }, idempotencyKey: key }, createdAt + i)
     keys.push(key)
   }
   return keys
@@ -923,7 +923,7 @@ test('a row stops being retried after the attempt cap and is pruned after the re
 
 test('a stored row that does not parse is marked failed and the rows after it are published', async () => {
   const now = Date.now()
-  await store.enqueueOutbox({ topic: 'notify', payload: '{"nope":1}', idempotencyKey: 'notify:broken.example:2026-01-01' }, now - 20 * 60_000)
+  await store.enqueueOutbox({ topic: 'notify', payload: { nope: 1 }, idempotencyKey: 'notify:broken.example:2026-01-01' }, now - 20 * 60_000)
   const [good] = await stageDue(1, now - 10 * 60_000, 'after-broken')
   const { publisher, sent } = recordingPublisher()
 

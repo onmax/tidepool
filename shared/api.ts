@@ -45,7 +45,7 @@ export interface StatsResponse {
 
 export interface HitRow {
   domain: string
-  // `hits` is gated by `is_nuxt = 1`, so `scans.scanned_at` is always set; the SQL
+  // `hits` is gated by `is_nuxt`, so `scans.scanned_at` is always set; the SQL
   // never produces null here.
   scannedAt: number
   version: string | null

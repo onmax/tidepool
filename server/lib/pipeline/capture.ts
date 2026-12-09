@@ -47,7 +47,7 @@ export async function handleCapture(message: Messages['capture'], deps: Pipeline
       blocked: captured.blocked,
       error: captured.error,
     })
-    if (!replaced || captured.blocked || existing.is_nuxt !== 1 || message.notify === false) return { replaced, notify: null }
+    if (!replaced || captured.blocked || !existing.is_nuxt || message.notify === false) return { replaced, notify: null }
     const next = handoff('notify', { domain: message.domain }, now)
     await stageHandoff(next, now)
     return { replaced, notify: next }

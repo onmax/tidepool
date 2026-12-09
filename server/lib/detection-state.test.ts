@@ -23,7 +23,7 @@ function outcome(over: Partial<DetectionOutcome> & { isNuxt?: boolean, version?:
   }
 }
 
-const existingHit = { is_nuxt: 1, nuxt_version: '4.4.8', confidence: 15, signals: '[{"name":"old"}]' }
+const existingHit = { is_nuxt: true, nuxt_version: '4.4.8', confidence: 15, signals: [{ name: 'old', weight: 5 }] }
 
 test('a first sighting is written as observed', () => {
   const r = mergeDetection(undefined, outcome({ version: '4.1.0' }))
@@ -63,7 +63,7 @@ test('a blocked observation leaves the stored detection untouched', () => {
   assert.equal(r.isNuxt, true)
   assert.equal(r.nuxtVersion, '4.4.8')
   assert.equal(r.confidence, 15)
-  assert.equal(r.signals, '[{"name":"old"}]')
+  assert.deepEqual(r.signals, [{ name: 'old', weight: 5 }])
 })
 
 test('an errored observation leaves the stored detection untouched', () => {

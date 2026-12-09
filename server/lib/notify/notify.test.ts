@@ -57,7 +57,7 @@ const OG_UPSTREAM = 'https://example.com/og.png'
 const BASE_ROW: ScanRow = {
   domain: 'example.com',
   scanned_at: 1_800_000_000_000,
-  is_nuxt: 1,
+  is_nuxt: true,
   nuxt_version: '4.3.0',
   confidence: 15,
   signals: '[]',
@@ -216,7 +216,7 @@ test('a reply with an unusable capture and no og:image posts no thumb and keeps 
 })
 
 test('a reply for a domain that is not Nuxt carries no thumb', async () => {
-  await replyOnBluesky(TARGET, 'plain.example', 'plain.example', scanRow({ domain: 'plain.example', is_nuxt: 0 }))
+  await replyOnBluesky(TARGET, 'plain.example', 'plain.example', scanRow({ domain: 'plain.example', is_nuxt: false }))
 
   assert.deepEqual(images, [])
   assert.equal(sent[0]!.message.card.thumb, undefined)

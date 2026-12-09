@@ -25,15 +25,15 @@ const MESSAGE_SCHEMAS: { [T in Topic]: v.GenericSchema<Messages[T]> } = {
   capture: v.object({ domain: v.string(), scannedAt: v.number(), finalUrl: v.string(), candidateOgImage: v.nullable(v.string()), via: v.optional(v.array(v.string())), notify: v.optional(v.literal(false)), submitted: v.optional(v.literal(true)), recapture: v.optional(v.literal(true)) }),
   notify: v.object({ domain: v.string() }),
   reply: v.union([
-    v.object({ via: v.literal('discord'), messageId: v.string(), thread: v.string(), authorId: v.string(), domain: v.string() }),
-    v.object({ via: v.optional(v.literal('bluesky')), postUri: v.string(), postCid: v.string(), rootUri: v.string(), rootCid: v.string(), authorDid: v.string(), domain: v.string() }),
+    v.object({ channel: v.literal('discord'), messageId: v.string(), thread: v.string(), authorId: v.string(), domain: v.string() }),
+    v.object({ channel: v.literal('bluesky'), postUri: v.string(), postCid: v.string(), rootUri: v.string(), rootCid: v.string(), authorDid: v.string(), domain: v.string() }),
   ]),
 }
 
 /** The message that a stored outbox row holds. Throws when the row does not match its topic. */
 function storedHandoff(row: OutboxRow): Handoff {
   const topic = v.parse(v.picklist(TOPICS), row.topic)
-  const message = v.parse(MESSAGE_SCHEMAS[topic], JSON.parse(row.payload))
+  const message = v.parse(MESSAGE_SCHEMAS[topic], row.payload)
   // SAFETY: `message` passed the schema of `topic`, and TypeScript cannot correlate the two halves of a union.
   return { topic, message, idempotencyKey: row.idempotency_key } as Handoff
 }
@@ -48,7 +48,7 @@ export function handoff<T extends Topic>(topic: T, message: Messages[T], now: nu
  * the handoff follows from, then `publishHandoff` once that transaction has committed.
  */
 export function stageHandoff(next: Handoff, now: number): Promise<void> {
-  return enqueueOutbox({ topic: next.topic, payload: JSON.stringify(next.message), idempotencyKey: next.idempotencyKey }, now)
+  return enqueueOutbox({ topic: next.topic, payload: next.message, idempotencyKey: next.idempotencyKey }, now)
 }
 
 /** Publishes a staged handoff. A failed send is recorded on its row and rethrown. */

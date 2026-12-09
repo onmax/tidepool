@@ -17,17 +17,17 @@ export default defineOperation({
     const [domains, scans, nuxtHits, errors, notified, pendingScan, dueForRescan, versions, signalRows, recentHits, recentErrors, topSeen, lastScan] = await Promise.all([
       count('SELECT COUNT(*) AS c FROM domains'),
       count('SELECT COUNT(*) AS c FROM scans'),
-      count('SELECT COUNT(*) AS c FROM scans WHERE is_nuxt = 1'),
+      count('SELECT COUNT(*) AS c FROM scans WHERE is_nuxt'),
       count('SELECT COUNT(*) AS c FROM scans WHERE error IS NOT NULL'),
       count('SELECT COUNT(*) AS c FROM notifications'),
       count('SELECT COUNT(*) AS c FROM domains d WHERE NOT EXISTS (SELECT 1 FROM scans s WHERE s.domain = d.domain)'),
       count('SELECT COUNT(*) AS c FROM scans WHERE scanned_at < $1', [Date.now() - config.rescanAfterMs]),
       db.query<{ version: string, count: number }>(`
         SELECT COALESCE(nuxt_version, 'unknown') AS version, COUNT(*) AS count
-        FROM scans WHERE is_nuxt = 1 GROUP BY version ORDER BY count DESC
+        FROM scans WHERE is_nuxt GROUP BY version ORDER BY count DESC
       `),
-      db.query<{ signals: string }>('SELECT signals FROM scans WHERE is_nuxt = 1'),
-      db.query('SELECT domain, confidence, nuxt_version, title, scanned_at FROM scans WHERE is_nuxt = 1 ORDER BY scanned_at DESC LIMIT 10'),
+      db.query<{ signals: unknown }>('SELECT signals FROM scans WHERE is_nuxt'),
+      db.query('SELECT domain, confidence, nuxt_version, title, scanned_at FROM scans WHERE is_nuxt ORDER BY scanned_at DESC LIMIT 10'),
       db.query('SELECT domain, error FROM scans WHERE error IS NOT NULL ORDER BY scanned_at DESC LIMIT 5'),
       db.query('SELECT domain, seen_count FROM domains ORDER BY seen_count DESC LIMIT 5'),
       db.one<{ c: number | null }>('SELECT MAX(scanned_at) AS c FROM scans'),

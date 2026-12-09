@@ -51,7 +51,7 @@ function fakeDiscord() {
 async function seedScan(domain: string, over: { nsfw?: boolean, scannedAt?: number } = {}): Promise<void> {
   await db.query(`
     INSERT INTO scans (domain, scanned_at, is_nuxt, nuxt_version, confidence, signals, final_url, title, outcome, http_status, nsfw_label, screenshot_key)
-    VALUES ($1, $2, 1, '4.3.0', 15, '[]', $3, $1, 'ok', 200, $4, 'shots/x.jpg')
+    VALUES ($1, $2, true, '4.3.0', 15, '[]', $3, $1, 'ok', 200, $4, 'shots/x.jpg')
   `, [domain, over.scannedAt ?? Date.now(), `https://${domain}/`, over.nsfw ? 'nsfw' : 'safe'])
 }
 
@@ -60,7 +60,7 @@ test('a Discord mention with a link queues one scan', async () => {
   await onDiscordMention(mention('look at <https://one-site.com/page> and https://two-site.com'), publisher)
   assert.equal(sent.length, 1)
   assert.equal(sent[0]!.topic, 'reply')
-  assert.deepEqual(sent[0]!.message, { via: 'discord', messageId: 'm1', thread: 'discord:guild-1:chan-1', authorId: 'user-1', domain: 'one-site.com' })
+  assert.deepEqual(sent[0]!.message, { channel: 'discord', messageId: 'm1', thread: 'discord:guild-1:chan-1', authorId: 'user-1', domain: 'one-site.com' })
 })
 
 test('a mention without a link, from a bot, or outside the test server queues nothing', async () => {
@@ -91,7 +91,7 @@ test('a reply from a fresh scan posts once, and a redelivery posts nothing more'
   const posted = fakeDiscord()
   const { publisher, sent } = recordingPublisher()
   await seedScan('fresh.example')
-  const message: Messages['reply'] = { via: 'discord', messageId: 'm-fresh', thread: 'discord:guild-1:chan-1', authorId: 'user-1', domain: 'fresh.example' }
+  const message: Messages['reply'] = { channel: 'discord', messageId: 'm-fresh', thread: 'discord:guild-1:chan-1', authorId: 'user-1', domain: 'fresh.example' }
   await handleReply(message, { publish: publisher })
   await handleReply(message, { publish: publisher })
   await handleReply(message, { publish: publisher })
@@ -105,7 +105,7 @@ test('a reply from a fresh scan posts once, and a redelivery posts nothing more'
 test('without a fresh scan the request waits for the scan, then the flush replies', async () => {
   const posted = fakeDiscord()
   const { publisher, sent } = recordingPublisher()
-  const message: Messages['reply'] = { via: 'discord', messageId: 'm-wait', thread: 'discord:guild-1:chan-2', authorId: 'user-1', domain: 'wait.example' }
+  const message: Messages['reply'] = { channel: 'discord', messageId: 'm-wait', thread: 'discord:guild-1:chan-2', authorId: 'user-1', domain: 'wait.example' }
   await handleReply(message, { publish: publisher })
   assert.equal(posted.length, 0)
   assert.equal(sent.length, 1)
@@ -122,7 +122,7 @@ test('an NSFW screenshot goes as a SPOILER attachment and the link is not unfurl
   setBlobReader(async () => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }))
   const { publisher } = recordingPublisher()
   await seedScan('adult.example', { nsfw: true })
-  await handleReply({ via: 'discord', messageId: 'm-nsfw', thread: 'discord:guild-1:chan-1', authorId: 'user-1', domain: 'adult.example' }, { publish: publisher })
+  await handleReply({ channel: 'discord', messageId: 'm-nsfw', thread: 'discord:guild-1:chan-1', authorId: 'user-1', domain: 'adult.example' }, { publish: publisher })
   const message = posted[0]!.message as { markdown: string, files: Array<{ filename: string }> }
   assert.equal(message.files[0]!.filename, 'SPOILER_adult.example.jpg')
   assert.match(message.markdown, /\n<https:\/\/.+\/hits\/adult\.example>$/)
@@ -131,9 +131,9 @@ test('an NSFW screenshot goes as a SPOILER attachment and the link is not unfurl
 test('a pending request from a server that is no longer the test server is ignored at send time', async () => {
   const posted = fakeDiscord()
   await seedScan('moved.example')
-  await store.recordReplyRequest({ channel: 'discord', postUri: 'm-moved', postCid: 'discord:old-guild:chan-1', rootUri: '', rootCid: '', authorDid: 'user-1', domain: 'moved.example' })
+  await store.recordReplyRequest({ channel: 'discord', messageId: 'm-moved', thread: 'discord:old-guild:chan-1', authorId: 'user-1', domain: 'moved.example' })
   await flushPendingReplies('moved.example')
   assert.equal(posted.length, 0)
-  const row = await db.one<{ status: string }>('SELECT status FROM reply_requests WHERE post_uri = $1', ['m-moved'])
+  const row = await db.one<{ status: string }>('SELECT status FROM reply_requests WHERE message_id = $1', ['m-moved'])
   assert.equal(row?.status, 'ignored')
 })

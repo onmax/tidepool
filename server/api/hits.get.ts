@@ -34,7 +34,7 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
     : `${sortCol} ${order}`
 
   // An image counts only with a moderation verdict: `imageSourcesFor` hides it otherwise.
-  let where = `s.is_nuxt = 1 AND s.nsfw_label IS NOT NULL AND (s.screenshot_key IS NOT NULL OR s.og_image_key IS NOT NULL)`
+  let where = `s.is_nuxt AND s.nsfw_label IS NOT NULL AND (s.screenshot_key IS NOT NULL OR s.og_image_key IS NOT NULL)`
   const params: unknown[] = []
   if (version) {
     if (version === 'unknown') {

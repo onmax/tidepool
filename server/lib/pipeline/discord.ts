@@ -37,16 +37,16 @@ export async function onDiscordMention(mention: DiscordMention, publish: Publish
   if (mention.author.isBot || !inTestGuild(mention.thread)) return
   const domain = firstScanDomain(mention.text)
   if (!domain) return
-  const message: Messages['reply'] = { via: 'discord', messageId: mention.id, thread: mention.thread, authorId: mention.author.id, domain }
+  const message: Messages['reply'] = { channel: 'discord', messageId: mention.id, thread: mention.thread, authorId: mention.author.id, domain }
   await publish.send('reply', message, { idempotencyKey: idempotencyKey('reply', message, Date.now()) })
 }
 
 /** Answers from a fresh scan, or records the request and queues a scan whose end flushes it. */
-export async function handleDiscordReply(message: Extract<Messages['reply'], { via: 'discord' }>, deps: PipelineDeps): Promise<void> {
+export async function handleDiscordReply(message: Extract<Messages['reply'], { channel: 'discord' }>, deps: PipelineDeps): Promise<void> {
   const { domain, messageId, thread } = message
   if (!inTestGuild(thread) || await hasReplied(messageId, domain)) return
   const now = deps.now?.() ?? Date.now()
-  await recordReplyRequest({ channel: 'discord', postUri: messageId, postCid: thread, rootUri: '', rootCid: '', authorDid: message.authorId, domain })
+  await recordReplyRequest(message)
   const destination = await freshDestination(domain, now)
   if (destination) return sendDiscordReply({ messageId, thread }, domain, destination.domain, destination.scan)
   const detect: Messages['detect'] = { domain, reason: 'reply' }

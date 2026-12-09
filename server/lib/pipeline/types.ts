@@ -13,8 +13,8 @@ export interface Messages {
   capture: { domain: string, scannedAt: number, finalUrl: string, candidateOgImage: string | null, via?: string[], notify?: false, submitted?: true, recapture?: true }
   notify: { domain: string }
   reply:
-    | { via: 'discord', messageId: string, thread: string, authorId: string, domain: string }
-    | { via?: 'bluesky', postUri: string, postCid: string, rootUri: string, rootCid: string, authorDid: string, domain: string }
+    | { channel: 'discord', messageId: string, thread: string, authorId: string, domain: string }
+    | { channel: 'bluesky', postUri: string, postCid: string, rootUri: string, rootCid: string, authorDid: string, domain: string }
 }
 
 /** The reply message of a Bluesky mention. */

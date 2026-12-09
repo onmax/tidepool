@@ -98,11 +98,11 @@ test('a mention from another DID is recorded and gets no reply', async () => {
 
   assert.equal(error, undefined)
   assert.deepEqual(sent, [])
-  const rows = await db.query<{ author_did: string, replied_at: number | null, status: string }>(
-    'SELECT author_did, replied_at, status FROM reply_requests WHERE domain = $1',
+  const rows = await db.query<{ author_id: string, replied_at: number | null, status: string }>(
+    'SELECT author_id, replied_at, status FROM reply_requests WHERE domain = $1',
     ['stranger-site.com'],
   )
-  assert.deepEqual(rows, [{ author_did: STRANGER, replied_at: null, status: 'ignored' }])
+  assert.deepEqual(rows, [{ author_id: STRANGER, replied_at: null, status: 'ignored' }])
   assert.deepEqual(await store.pendingRepliesForDomain('stranger-site.com'), [])
 })
 
@@ -136,12 +136,12 @@ test('the flush never answers a request from a DID that is not on the list', asy
   setChannelRuntimeRegistry({ bluesky: async () => fake })
   await db.query(`
     INSERT INTO scans (domain, scanned_at, is_nuxt, nuxt_version, confidence, signals, final_url, title, outcome, http_status)
-    VALUES ('flush-site.com', $1, 1, '4.3.0', 15, '[]', 'https://flush-site.com/', 'flush-site.com', 'ok', 200)
+    VALUES ('flush-site.com', $1, true, '4.3.0', 15, '[]', 'https://flush-site.com/', 'flush-site.com', 'ok', 200)
   `, [Date.now()])
   const root = 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm'
   for (const [author, rkey] of [[STRANGER, 'flush-stranger'], [FRIEND, 'flush-friend']] as const) {
     const uri = `at://${author}/app.bsky.feed.post/${rkey}`
-    await store.recordReplyRequest({ postUri: uri, postCid: root, rootUri: uri, rootCid: root, authorDid: author, domain: 'flush-site.com' })
+    await store.recordReplyRequest({ channel: 'bluesky', postUri: uri, postCid: root, rootUri: uri, rootCid: root, authorDid: author, domain: 'flush-site.com' })
   }
 
   await flushPendingReplies('flush-site.com')

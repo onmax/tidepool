@@ -74,11 +74,11 @@ test('a later flush adds to the existing count and only moves last_seen_at', asy
 
 test('only domains with no scan, or a scan older than the rescan window, are enqueued', async () => {
   await db.query(
-    'INSERT INTO scans (domain, scanned_at, is_nuxt, confidence, signals) VALUES ($1, $2, 0, 0, $3)',
+    'INSERT INTO scans (domain, scanned_at, is_nuxt, confidence, signals) VALUES ($1, $2, false, 0, $3)',
     ['fresh.example', NOW - 500, '[]'],
   )
   await db.query(
-    'INSERT INTO scans (domain, scanned_at, is_nuxt, confidence, signals) VALUES ($1, $2, 0, 0, $3)',
+    'INSERT INTO scans (domain, scanned_at, is_nuxt, confidence, signals) VALUES ($1, $2, false, 0, $3)',
     ['stale.example', NOW - 5000, '[]'],
   )
   const enqueued: string[] = []

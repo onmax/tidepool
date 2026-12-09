@@ -8,6 +8,7 @@ import {
   markReplyIgnored,
   pendingRepliesBefore,
   pendingRepliesForDomain,
+  replyOf,
   type ReplyRequestRow,
   type ScanRow,
 } from '../store.ts'
@@ -34,19 +35,20 @@ type ReplyOutcome = 'sent' | 'ignored' | 'failed'
  */
 async function answer(row: ReplyRequestRow, domain: string, scan: ScanRow | null): Promise<ReplyOutcome> {
   const requested = row.domain
-  const allowed = row.channel === 'discord' ? inTestGuild(row.post_cid) : mayReplyTo(row.author_did)
+  const message = replyOf(row)
+  const allowed = message.channel === 'discord' ? inTestGuild(message.thread) : mayReplyTo(message.authorDid)
   if (!allowed) {
-    await markReplyIgnored(row.post_uri, requested)
+    await markReplyIgnored(row.message_id, requested)
     return 'ignored'
   }
   try {
-    if (row.channel === 'discord') await sendDiscordReply({ messageId: row.post_uri, thread: row.post_cid }, requested, domain, scan)
-    else await sendBlueskyReply({ postUri: row.post_uri, postCid: row.post_cid, rootUri: row.root_uri, rootCid: row.root_cid }, requested, domain, scan)
+    if (message.channel === 'discord') await sendDiscordReply(message, requested, domain, scan)
+    else await sendBlueskyReply(message, requested, domain, scan)
     return 'sent'
   }
   catch (err) {
-    log.error(`[reply] send failed for ${requested} -> ${row.post_uri}:`, errorMessage(err))
-    await markReplyFailed(row.post_uri, requested, errorMessage(err), REPLY_MAX_ATTEMPTS)
+    log.error(`[reply] send failed for ${requested} -> ${row.message_id}:`, errorMessage(err))
+    await markReplyFailed(row.message_id, requested, errorMessage(err), REPLY_MAX_ATTEMPTS)
     return 'failed'
   }
 }

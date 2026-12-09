@@ -14,7 +14,8 @@ export interface MergedDetection {
   isNuxt: boolean
   nuxtVersion: string | null
   confidence: number
-  signals: string
+  /** The `scans.signals` value: the fresh signals, or the stored ones when the scan keeps its detection. */
+  signals: unknown
   /** We kept a prior Nuxt hit despite this observation reading as non-Nuxt. */
   heldDowngrade: boolean
   /** We kept a prior version because this observation couldn't re-detect one. */
@@ -32,7 +33,7 @@ export function mergeDetection(
   fresh: DetectionOutcome,
   options: MergeOptions = {},
 ): MergedDetection {
-  const freshSignals = JSON.stringify(fresh.detection.signals)
+  const freshSignals = fresh.detection.signals
 
   if (!existing) {
     return {
@@ -46,7 +47,7 @@ export function mergeDetection(
   }
 
   const keepExisting = (heldDowngrade: boolean): MergedDetection => ({
-    isNuxt: existing.is_nuxt === 1,
+    isNuxt: existing.is_nuxt,
     nuxtVersion: existing.nuxt_version,
     confidence: existing.confidence,
     signals: existing.signals,
@@ -57,7 +58,7 @@ export function mergeDetection(
   // A wall or a network failure says nothing about the site; leave detection alone.
   if (fresh.outcome !== 'ok') return keepExisting(false)
 
-  const wasNuxt = existing.is_nuxt === 1
+  const wasNuxt = existing.is_nuxt
   if (wasNuxt && !fresh.detection.isNuxt && !options.allowDowngrade) {
     return keepExisting(true)
   }

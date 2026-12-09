@@ -30,6 +30,7 @@ export function mayReplyTo(did: string): boolean {
 export async function onBlueskyMention(mention: BlueskyMentionData, publish: Publisher): Promise<void> {
   for (const domain of domainsFromUrls(mention.links)) {
     const message: Messages['reply'] = {
+      channel: 'bluesky',
       postUri: mention.uri,
       postCid: mention.cid,
       rootUri: mention.reply.root.uri,
@@ -38,7 +39,7 @@ export async function onBlueskyMention(mention: BlueskyMentionData, publish: Pub
       domain,
     }
     if (!mayReplyTo(mention.author.did)) {
-      await recordReplyRequest({ ...message, status: 'ignored' })
+      await recordReplyRequest(message, 'ignored')
       log.info(`[bluesky] recorded a mention of ${domain} from ${mention.author.did}; not on the reply list`)
       continue
     }
@@ -48,7 +49,7 @@ export async function onBlueskyMention(mention: BlueskyMentionData, publish: Pub
 }
 
 /** Records the request, then answers from a fresh scan, or queues a scan whose end flushes it. */
-export async function handleBlueskyReply(message: Extract<Messages['reply'], { via?: 'bluesky' }>, deps: PipelineDeps): Promise<void> {
+export async function handleBlueskyReply(message: Extract<Messages['reply'], { channel: 'bluesky' }>, deps: PipelineDeps): Promise<void> {
   const { domain, postUri } = message
   if (!mayReplyTo(message.authorDid) || await hasReplied(postUri, domain)) return
   await recordReplyRequest(message)

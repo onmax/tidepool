@@ -16,7 +16,7 @@ import { POLITE_UA } from './fetch-profile.ts'
 
 /** How the scan attempt itself went, independent of whether the site is Nuxt.
  *  `blocked` means a bot-mitigation wall answered instead of the real page, so the
- *  detection result (and any `is_nuxt = 0`) can't be trusted. It is also the outcome when
+ *  detection result (and a false `is_nuxt`) can't be trusted. It is also the outcome when
  *  the egress guard refused the address (`blockSignal: 'egress-blocked'`). */
 export type ScanResultOutcome = 'ok' | 'blocked' | 'error'
 

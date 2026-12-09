@@ -1,7 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import * as v from 'valibot'
 import { config } from './config.ts'
 import type { Db } from './db/client.ts'
 import { db as vitehubDb } from './db/vitehub.ts'
+import type { Messages } from './pipeline/types.ts'
 import type { VisionResult } from './vision/vision.ts'
 
 let db: Db = vitehubDb
@@ -28,10 +30,11 @@ export async function withTransaction<T>(fn: () => Promise<T>): Promise<T> {
 export interface ScanRow {
   domain: string
   scanned_at: number
-  is_nuxt: number
+  is_nuxt: boolean
   nuxt_version: string | null
   confidence: number
-  signals: string
+  /** jsonb: the detection signals. Read them with `parseSignals`. */
+  signals: unknown
   final_url: string | null
   title: string | null
   og_image: string | null
@@ -40,7 +43,7 @@ export interface ScanRow {
   redirected_to: string | null
   error: string | null
   /** How the scan attempt went: 'ok', 'blocked' (bot-mitigation wall answered instead
-   *  of the real page, so is_nuxt = 0 is untrustworthy), or 'error'. */
+   *  of the real page, so a false is_nuxt is untrustworthy), or 'error'. */
   outcome: 'ok' | 'blocked' | 'error'
   /** Which mitigation was detected when outcome = 'blocked' (or when a confirmed hit
    *  still tripped a vendor marker), e.g. 'cloudflare-challenge', 'datadome'. */
@@ -105,7 +108,7 @@ export async function recordDetection(input: {
   isNuxt: boolean
   nuxtVersion: string | null
   confidence: number
-  signals: string
+  signals: unknown
   finalUrl: string | null
   title: string | null
   ogImage: string | null
@@ -139,10 +142,10 @@ export async function recordDetection(input: {
   `, [
     input.domain,
     input.scannedAt,
-    input.isNuxt ? 1 : 0,
+    input.isNuxt,
     input.nuxtVersion,
     input.confidence,
-    input.signals,
+    JSON.stringify(input.signals),
     input.finalUrl,
     input.title,
     input.ogImage,
@@ -235,7 +238,7 @@ export async function recordCapture(input: {
 export interface VersionCheckRow {
   id: number
   checked_at: number
-  is_nuxt: number
+  is_nuxt: boolean
   nuxt_version: string | null
   outcome: string
   block_signal: string | null
@@ -272,7 +275,7 @@ export async function recordVersionCheck(input: {
   const previous = await lastVersionCheck(input.domain)
   if (
     previous
-    && previous.is_nuxt === (input.isNuxt ? 1 : 0)
+    && previous.is_nuxt === input.isNuxt
     && previous.nuxt_version === input.nuxtVersion
     && previous.outcome === input.outcome
     && previous.block_signal === input.blockSignal
@@ -290,7 +293,7 @@ export async function recordVersionCheck(input: {
   `, [
     input.domain,
     input.checkedAt ?? Date.now(),
-    input.isNuxt ? 1 : 0,
+    input.isNuxt,
     input.nuxtVersion,
     input.outcome,
     input.blockSignal,
@@ -306,51 +309,46 @@ export async function recordNotification(domain: string, channel: string): Promi
 }
 
 export interface ReplyRequestRow {
-  post_uri: string
-  post_cid: string
-  root_uri: string
-  root_cid: string
-  author_did: string
+  /** The Bluesky post URI or the Discord message ID. */
+  message_id: string
   domain: string
+  channel: 'bluesky' | 'discord'
+  /** The Bluesky DID or the Discord user ID. */
+  author_id: string
+  /** jsonb: what the Channel needs to answer in place. Read it with `replyOf`. */
+  target: unknown
   requested_at: number
   replied_at: number | null
-  channel: string
   status: 'pending' | 'sent' | 'ignored' | 'failed'
   attempts: number
   last_error: string | null
 }
 
+const BlueskyTarget = v.object({ postCid: v.string(), rootUri: v.string(), rootCid: v.string() })
+const DiscordTarget = v.object({ thread: v.string() })
+
+/** The reply message that a stored request answers. Throws when its target has another shape. */
+export function replyOf(row: ReplyRequestRow): Messages['reply'] {
+  return row.channel === 'discord'
+    ? { channel: 'discord', messageId: row.message_id, authorId: row.author_id, domain: row.domain, ...v.parse(DiscordTarget, row.target) }
+    : { channel: 'bluesky', postUri: row.message_id, authorDid: row.author_id, domain: row.domain, ...v.parse(BlueskyTarget, row.target) }
+}
+
 /**
- * Record a request from a Bluesky user to scan `domain` and reply to their post. Idempotent:
- * a duplicate `(post_uri, domain)` is silently ignored, so re-processing the same
- * Jetstream event after a restart can't queue a second reply. A request stored as `ignored`
- * is kept to show who asked, and never answered.
+ * Records a request to scan `domain` and reply to its message. Idempotent: a duplicate
+ * `(message_id, domain)` is ignored, so processing the same mention again after a restart
+ * can't queue a second reply. A request stored as `ignored` is kept to show who asked, and
+ * never answered.
  */
-export async function recordReplyRequest(input: {
-  channel?: 'bluesky' | 'discord'
-  status?: 'pending' | 'ignored'
-  postUri: string
-  postCid: string
-  rootUri: string
-  rootCid: string
-  authorDid: string
-  domain: string
-}): Promise<void> {
+export async function recordReplyRequest(message: Messages['reply'], status: 'pending' | 'ignored' = 'pending'): Promise<void> {
+  const [messageId, authorId, target] = message.channel === 'discord'
+    ? [message.messageId, message.authorId, { thread: message.thread }]
+    : [message.postUri, message.authorDid, { postCid: message.postCid, rootUri: message.rootUri, rootCid: message.rootCid }]
   await getDb().query(`
-    INSERT INTO reply_requests (post_uri, post_cid, root_uri, root_cid, author_did, domain, requested_at, channel, status)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-    ON CONFLICT (post_uri, domain) DO NOTHING
-  `, [
-    input.postUri,
-    input.postCid,
-    input.rootUri,
-    input.rootCid,
-    input.authorDid,
-    input.domain,
-    Date.now(),
-    input.channel ?? 'bluesky',
-    input.status ?? 'pending',
-  ])
+    INSERT INTO reply_requests (message_id, domain, channel, author_id, target, requested_at, status)
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
+    ON CONFLICT (message_id, domain) DO NOTHING
+  `, [messageId, message.domain, message.channel, authorId, JSON.stringify(target), Date.now(), status])
 }
 
 /**
@@ -365,10 +363,6 @@ export async function pendingRepliesForDomain(domain: string): Promise<ReplyRequ
   )
 }
 
-/**
- * Pending requests made before `before` whose own domain has a scan from `freshSince` or
- * later, oldest first.
- */
 /** The oldest pending requests made before `before`. */
 export async function pendingRepliesBefore(before: number, limit: number): Promise<ReplyRequestRow[]> {
   return getDb().query<ReplyRequestRow>(
@@ -379,49 +373,49 @@ export async function pendingRepliesBefore(before: number, limit: number): Promi
 
 /** Ends every pending request made before `before` as `failed`, and returns how many. */
 export async function expirePendingReplies(before: number): Promise<number> {
-  const rows = await getDb().query<{ post_uri: string }>(`
+  const rows = await getDb().query<{ message_id: string }>(`
     UPDATE reply_requests SET status = 'failed', last_error = 'expired: no scan answered it in time'
     WHERE status = 'pending' AND requested_at < $1
-    RETURNING post_uri
+    RETURNING message_id
   `, [before])
   return rows.length
 }
 
-export async function markReplySent(postUri: string, domain: string): Promise<void> {
+export async function markReplySent(messageId: string, domain: string): Promise<void> {
   await getDb().query(
-    `UPDATE reply_requests SET replied_at = $1, status = 'sent' WHERE post_uri = $2 AND domain = $3`,
-    [Date.now(), postUri, domain],
+    `UPDATE reply_requests SET replied_at = $1, status = 'sent' WHERE message_id = $2 AND domain = $3`,
+    [Date.now(), messageId, domain],
   )
 }
 
 /** Ends a pending request without a reply. */
-export async function markReplyIgnored(postUri: string, domain: string): Promise<void> {
+export async function markReplyIgnored(messageId: string, domain: string): Promise<void> {
   await getDb().query(
-    `UPDATE reply_requests SET status = 'ignored' WHERE post_uri = $1 AND domain = $2 AND status = 'pending'`,
-    [postUri, domain],
+    `UPDATE reply_requests SET status = 'ignored' WHERE message_id = $1 AND domain = $2 AND status = 'pending'`,
+    [messageId, domain],
   )
 }
 
 /** Counts a failed send. The request ends as `failed` when it reaches `maxAttempts`. */
-export async function markReplyFailed(postUri: string, domain: string, error: string, maxAttempts: number): Promise<void> {
+export async function markReplyFailed(messageId: string, domain: string, error: string, maxAttempts: number): Promise<void> {
   await getDb().query(`
     UPDATE reply_requests SET
       attempts = attempts + 1,
       last_error = $3,
       status = CASE WHEN attempts + 1 >= $4 THEN 'failed' ELSE status END
-    WHERE post_uri = $1 AND domain = $2 AND status = 'pending'
-  `, [postUri, domain, error, maxAttempts])
+    WHERE message_id = $1 AND domain = $2 AND status = 'pending'
+  `, [messageId, domain, error, maxAttempts])
 }
 
 /**
  * True iff we've already sent a reply (or attempted one and recorded success) for this
- * `(post_uri, domain)` pair. Used by the immediate-reply path to dedupe against the
+ * `(message_id, domain)` pair. Used by the immediate-reply path to dedupe against the
  * pending-flush path on the rare race where both run.
  */
-export async function hasReplied(postUri: string, domain: string): Promise<boolean> {
+export async function hasReplied(messageId: string, domain: string): Promise<boolean> {
   const row = await getDb().one<{ replied_at: number | null }>(
-    'SELECT replied_at FROM reply_requests WHERE post_uri = $1 AND domain = $2',
-    [postUri, domain],
+    'SELECT replied_at FROM reply_requests WHERE message_id = $1 AND domain = $2',
+    [messageId, domain],
   )
   return !!row?.replied_at
 }
@@ -429,7 +423,8 @@ export async function hasReplied(postUri: string, domain: string): Promise<boole
 export interface OutboxRow {
   id: number
   topic: string
-  payload: string
+  /** jsonb: the message. */
+  payload: unknown
   idempotency_key: string
   created_at: number
   published_at: number | null
@@ -442,11 +437,11 @@ export interface OutboxRow {
  * Records a message to publish. A row with the same key is kept and takes the new
  * payload, so a handler that runs again for the same message adds no second row.
  */
-export async function enqueueOutbox(input: { topic: string, payload: string, idempotencyKey: string }, now = Date.now()): Promise<void> {
+export async function enqueueOutbox(input: { topic: string, payload: unknown, idempotencyKey: string }, now = Date.now()): Promise<void> {
   await getDb().query(`
     INSERT INTO outbox (topic, payload, idempotency_key, created_at) VALUES ($1, $2, $3, $4)
     ON CONFLICT (idempotency_key) DO UPDATE SET topic = excluded.topic, payload = excluded.payload
-  `, [input.topic, input.payload, input.idempotencyKey, now])
+  `, [input.topic, JSON.stringify(input.payload), input.idempotencyKey, now])
 }
 
 export async function unpublishedOutbox(keys: string[]): Promise<OutboxRow[]> {
@@ -522,29 +517,39 @@ export async function pruneOutbox(before: number, maxAttempts: number): Promise<
   return row?.c ?? 0
 }
 
-function budgetKey(name: string, windowMs: number, now: number): string {
-  return `budget:${name}:${Math.floor(now / windowMs)}`
+function windowStart(windowMs: number, now: number): number {
+  return Math.floor(now / windowMs) * windowMs
 }
 
 /**
  * Counts one use of `name` in the window that holds `now`, and says whether it fits under
- * `limit`. The conditional upsert makes the check and the count one step, so concurrent
- * callers cannot pass the limit together.
+ * `limit`. A limit of 0 or less allows none. The conditional upsert makes the check and the
+ * count one step, so concurrent callers cannot pass the limit together.
  */
 export async function claimBudget(name: string, limit: number, windowMs: number, now: number): Promise<boolean> {
-  const row = await getDb().one<{ value: string }>(`
-    INSERT INTO meta (key, value, updated_at) VALUES ($1, '1', $2)
-    ON CONFLICT (key) DO UPDATE SET value = (meta.value::int + 1)::text, updated_at = excluded.updated_at
-    WHERE meta.value::int < $3
-    RETURNING value
-  `, [budgetKey(name, windowMs, now), now, limit])
+  if (limit <= 0) return false
+  const row = await getDb().one<{ used: number }>(`
+    INSERT INTO budgets (name, window_start, used) VALUES ($1, $2, 1)
+    ON CONFLICT (name, window_start) DO UPDATE SET used = budgets.used + 1
+    WHERE budgets.used < $3
+    RETURNING used
+  `, [name, windowStart(windowMs, now), limit])
   return row !== undefined
 }
 
 /** Gives back one use that `claimBudget` counted with the same `now`, for work that did not run. */
 export async function releaseBudget(name: string, windowMs: number, now: number): Promise<void> {
   await getDb().query(
-    'UPDATE meta SET value = GREATEST(value::int - 1, 0)::text WHERE key = $1',
-    [budgetKey(name, windowMs, now)],
+    'UPDATE budgets SET used = GREATEST(used - 1, 0) WHERE name = $1 AND window_start = $2',
+    [name, windowStart(windowMs, now)],
   )
+}
+
+/** Deletes the budget windows that started before `before`. Returns how many it deleted. */
+export async function pruneBudgets(before: number): Promise<number> {
+  const row = await getDb().one<{ c: number }>(`
+    WITH deleted AS (DELETE FROM budgets WHERE window_start < $1 RETURNING 1)
+    SELECT COUNT(*)::int AS c FROM deleted
+  `, [before])
+  return row?.c ?? 0
 }

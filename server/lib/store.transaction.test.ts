@@ -73,7 +73,7 @@ test('a failed transaction rolls back every store write made inside it', async (
       isNuxt: true,
       nuxtVersion: '4.3.0',
       confidence: 15,
-      signals: '[]',
+      signals: [],
       finalUrl: 'https://tx-rollback.example/',
       title: null,
       ogImage: null,
@@ -85,7 +85,7 @@ test('a failed transaction rolls back every store write made inside it', async (
       hostingPlatform: null,
       hostingCdn: null,
     })
-    await store.enqueueOutbox({ topic: 'capture', payload: '{}', idempotencyKey: 'capture:tx-rollback.example:2026-01-01' })
+    await store.enqueueOutbox({ topic: 'capture', payload: {}, idempotencyKey: 'capture:tx-rollback.example:2026-01-01' })
     throw new Error('boom')
   }), /boom/)
 

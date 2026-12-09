@@ -5,7 +5,7 @@ import type { Db } from './db/client.ts'
 
 /**
  * `store.ts` talks to whichever `Db` was installed with `setDb`, so the whole file shares
- * one migrated in-memory Postgres. Each test below picks a unique `(post_uri, domain)`
+ * one migrated in-memory Postgres. Each test below picks a unique `(message_id, domain)`
  * pair so the shared database doesn't cause cross-test interference.
  */
 let store: typeof import('./store.ts')
@@ -24,6 +24,7 @@ after(async () => {
 function makePost(suffix: string) {
   const uri = `at://did:plc:user/app.bsky.feed.post/${suffix}`
   return {
+    channel: 'bluesky' as const,
     postUri: uri,
     postCid: `bafy-${suffix}`,
     rootUri: uri,
@@ -32,14 +33,14 @@ function makePost(suffix: string) {
   }
 }
 
-test('recordReplyRequest is idempotent on (post_uri, domain)', async () => {
+test('recordReplyRequest is idempotent on (message_id, domain)', async () => {
   const post = makePost('idem')
   const domain = 'idem.example'
   await store.recordReplyRequest({ ...post, domain })
   await store.recordReplyRequest({ ...post, domain })
   const pending = await store.pendingRepliesForDomain(domain)
   assert.equal(pending.length, 1)
-  assert.equal(pending[0]!.post_uri, post.postUri)
+  assert.equal(pending[0]!.message_id, post.postUri)
   assert.equal(pending[0]!.replied_at, null)
 })
 
@@ -53,7 +54,7 @@ test('pendingRepliesForDomain only returns un-replied rows; markReplySent flips 
   assert.equal(await store.hasReplied(post.postUri, domain), true)
 })
 
-test('hasReplied is scoped per (post_uri, domain) pair', async () => {
+test('hasReplied is scoped per (message_id, domain) pair', async () => {
   const post = makePost('scope')
   await store.recordReplyRequest({ ...post, domain: 'scope-a.example' })
   await store.recordReplyRequest({ ...post, domain: 'scope-b.example' })

@@ -33,8 +33,8 @@ export default defineCachedHandler(async (event): Promise<RecentResponse> => {
 
   let where = '1 = 1'
   switch (filter) {
-    case 'nuxt': where = 's.is_nuxt = 1'; break
-    case 'not-nuxt': where = 's.is_nuxt = 0'; break
+    case 'nuxt': where = 's.is_nuxt'; break
+    case 'not-nuxt': where = 'NOT s.is_nuxt'; break
     case 'error': where = 's.error IS NOT NULL'; break
     case 'pending': where = 's.domain IS NULL'; break
   }
@@ -44,7 +44,7 @@ export default defineCachedHandler(async (event): Promise<RecentResponse> => {
     first_seen_at: number
     last_seen_at: number
     seen_count: number
-    is_nuxt: number | null
+    is_nuxt: boolean | null
     nuxt_version: string | null
     confidence: number | null
     scanned_at: number | null
@@ -69,7 +69,7 @@ export default defineCachedHandler(async (event): Promise<RecentResponse> => {
       lastSeenAt: r.last_seen_at,
       seenCount: r.seen_count,
       scanned: r.scanned_at !== null,
-      isNuxt: r.is_nuxt === 1,
+      isNuxt: r.is_nuxt === true,
       version: r.nuxt_version,
       confidence: r.confidence,
       scannedAt: r.scanned_at,

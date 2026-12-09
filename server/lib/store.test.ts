@@ -69,7 +69,7 @@ test('a changed state appends a new row', async () => {
     ['changed.example'],
   )
   assert.equal(count!.c, 2)
-  assert.equal((await store.lastVersionCheck('changed.example'))!.is_nuxt, 0)
+  assert.equal((await store.lastVersionCheck('changed.example'))!.is_nuxt, false)
 })
 
 test('recordDomainSeen counts repeat sightings', async () => {  await store.recordDomainSeen('seen.example')
@@ -88,7 +88,7 @@ test('detection, capture and vision writes share one row without clobbering each
     isNuxt: true,
     nuxtVersion: '4.0.0',
     confidence: 10,
-    signals: '[{"name":"html"}]',
+    signals: [{ name: 'html', weight: 5 }],
     finalUrl: 'https://vision.example/',
     title: 'Vision',
     ogImage: null,

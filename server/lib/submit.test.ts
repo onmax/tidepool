@@ -97,7 +97,7 @@ test('returns recently-scanned for domains scanned within RESCAN_AFTER_MS', asyn
     ...EMPTY_SCAN,
     domain: 'roe.dev',
     scanned_at: scannedAt,
-    is_nuxt: 1,
+    is_nuxt: true,
     nuxt_version: '3.99.0',
     confidence: 100,
     signals: '[]',
@@ -114,7 +114,7 @@ test('treats an old scan as not-recent and re-publishes detection', async () => 
     ...EMPTY_SCAN,
     domain: 'example.com',
     scanned_at: 1000,
-    is_nuxt: 0,
+    is_nuxt: false,
     confidence: 0,
     signals: '[]',
   }
@@ -132,7 +132,7 @@ test('measures scan freshness from after the scan lookup', async () => {
     now: () => clock,
     getScan: async (domain) => {
       clock += 5_000
-      return { ...EMPTY_SCAN, domain, scanned_at: start - config.rescanAfterMs + 1_000, is_nuxt: 1, confidence: 10, signals: '[]' }
+      return { ...EMPTY_SCAN, domain, scanned_at: start - config.rescanAfterMs + 1_000, is_nuxt: true, confidence: 10, signals: '[]' }
     },
   })
   const r = await queueSubmit('nuxt.com', deps)
