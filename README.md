@@ -30,7 +30,7 @@ Every host deploys from `main`. `nuxt.config.ts` picks the host from `VITEHUB_HO
 | Host | Command | What differs |
 | --- | --- | --- |
 | Vercel | `DATABASE_URL=<production url> pnpm db:migrate`, then `vercel deploy --prod` | The `firehose` and `discord-gateway/discord` Daemons run in Vercel Daemon containers, from `Dockerfile.vitehub` and `vercel.json`. Every Schedule runs once a day, because Hobby allows no more. KV stays in the Database, and Blob is private. |
-| Cloudflare | `HYPERDRIVE_ID=... MIGRATE_DATABASE_URL=... PUBLIC_URL=... scripts/deploy-cloudflare.sh` | A Durable Object runs each Daemon. Images use Photon. The script migrates, builds with `VITEHUB_HOST=cloudflare` and runs `wrangler deploy`. Wrangler must be on `PATH` and logged in. |
+| Cloudflare | `HYPERDRIVE_ID=... MIGRATE_DATABASE_URL=... PUBLIC_URL=... scripts/deploy-cloudflare.sh` | A Durable Object runs each Daemon. Images use Photon. The script migrates, builds with `VITEHUB_HOST=cloudflare` and runs `wrangler deploy`. Wrangler must be on `PATH` and logged in. `wrangler.json` keeps the order of the Durable Object migrations of the deployed Worker: when a build adds a class, add its tag at the end. |
 | Docker | See [Docker](#docker) | One server runs the app, the Queue workers, the Schedules and the Daemons, and migrates the Database when it starts. Chromium runs in its own container. |
 
 Vercel and Cloudflare do not migrate the Database when they deploy, so migrate it from your machine first. The Cloudflare script does it.

@@ -1,0 +1,7 @@
+{
+  "migrations": [
+    { "tag": "vitehub-rate-limit-v1", "new_sqlite_classes": ["ViteHubRateLimit"] },
+    { "tag": "vitehub-daemon-v1", "new_sqlite_classes": ["ViteHubDaemon"] },
+    { "tag": "vitehub-agent-state-v1", "new_sqlite_classes": ["ViteHubAgentStateDO"] }
+  ]
+}

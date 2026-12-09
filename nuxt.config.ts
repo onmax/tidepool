@@ -1,4 +1,5 @@
 import { env } from 'vite-hub/env'
+import wrangler from './wrangler.json' with { type: 'json' }
 
 // The host of this build. Vercel sets VERCEL, the Daemon image build and the Cloudflare deploy
 // script set VITEHUB_HOST, and Node is the default. Only the few lines below differ per host.
@@ -80,6 +81,11 @@ export default defineNuxtConfig({
       },
     }),
   },
+  // Wrangler applies only the Durable Object migrations after the last tag that the Worker applied,
+  // so the order of the tags must not change between deploys. ViteHub orders the tags of its
+  // packages one package at a time, and a class that a newer build adds can land before older
+  // tags. wrangler.json holds the order of the deployed Worker: add a new tag at the end.
+  ...(host === 'cloudflare' && { nitro: { cloudflare: { wrangler: { migrations: wrangler.migrations } } } }),
   experimental: {
     typedPages: true,
     defaults: {
