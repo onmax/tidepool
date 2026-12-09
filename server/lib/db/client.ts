@@ -4,7 +4,9 @@
  * parameterised (the migration files).
  */
 export interface Db {
+  // doctor-disable-next-line typescript/evidence/no-caller-chosen-result-type -- the caller states the row type of its own SQL
   query<T>(sql: string, params?: unknown[]): Promise<T[]>
+  // doctor-disable-next-line typescript/evidence/no-caller-chosen-result-type -- the caller states the row type of its own SQL
   one<T>(sql: string, params?: unknown[]): Promise<T | undefined>
   exec(sql: string): Promise<void>
   transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>

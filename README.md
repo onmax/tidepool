@@ -119,7 +119,7 @@ pnpm test
 The `server/lib` tests run Node with `--conditions=workerd`, so `publicFetch` uses the build that calls `globalThis.fetch`, and the tests stub that function. Then `pnpm test:node` runs `test/node` on the Node builds:
 
 - `public-fetch.test.ts` gives a host a private DNS answer and checks that the scan stores it as blocked.
-- `capture.test.ts` runs the `capture` Browser Definition in a real Chromium against a page that it serves. `browser-hooks.ts` gives `@vite-hub/browser` the driver and registry that the build generates. The test is skipped when no Chromium is found; set `BROWSER_EXECUTABLE_PATH` to use one.
+- `capture.test.ts` runs the `capture` Browser Definition in a real Chromium against a page that it serves, with `createBrowser({ driver: localBrowser() }).run(definition, input)`. The test is skipped when no Chromium is found; set `BROWSER_EXECUTABLE_PATH` to use one.
 
 ## Doctor
 
@@ -127,8 +127,8 @@ The `server/lib` tests run Node with `--conditions=workerd`, so `publicFetch` us
 pnpm check:doctor
 ```
 
-`doctor.config.json` turns off three rules for a few files:
+The app has no `doctor.config.json`. Each exception is a `// doctor-disable-next-line <rule> -- <reason>` comment on the line above the code:
 
-- `no-browser-api` in `server/browsers/capture.ts` and `server/lib/vision/page-text.ts`: that code runs in the page, not on the server.
+- `no-browser-api` in `server/browsers/capture.ts` and `server/lib/vision/page-text.ts`: that code runs in the page. vite-doctor skips `page.evaluate` callbacks only when the page comes from a Playwright or Puppeteer import, not from a ViteHub Browser Definition.
 - `no-process-env-in-server` in `server/lib/config.ts`: it is the one module that reads env vars. `useRuntimeConfig()` needs the Nitro app, and the plain Node tests import this module without it.
-- `no-caller-chosen-result-type` in the three files that declare `query<T>` (`server/lib/db/client.ts`, `server/lib/db/vitehub.ts`, `server/utils/db.ts`): each caller gives the row type of its own SQL. The rule flags each signature, so it cannot be scoped to the one cast.
+- `no-caller-chosen-result-type` on the `query<T>` and `one<T>` signatures in `server/lib/db/client.ts`, `server/lib/db/vitehub.ts` and `server/utils/db.ts`: each caller gives the row type of its own SQL.

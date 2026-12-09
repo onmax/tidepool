@@ -24,12 +24,14 @@ class PoolDb implements Db {
     return useDatabase('default').db.$client
   }
 
+  // doctor-disable-next-line typescript/evidence/no-caller-chosen-result-type -- the caller states the row type of its own SQL
   async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
     const result = await this.#queryable.query(sql, withoutNul(params))
     // SAFETY: the caller states the row type of its own SQL, as with `pg.query<R>()`.
     return result.rows as T[]
   }
 
+  // doctor-disable-next-line typescript/evidence/no-caller-chosen-result-type -- the caller states the row type of its own SQL
   async one<T>(sql: string, params: unknown[] = []): Promise<T | undefined> {
     return (await this.query<T>(sql, params))[0]
   }

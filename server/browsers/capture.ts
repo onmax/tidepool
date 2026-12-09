@@ -15,8 +15,11 @@ const CONSENT_HIDE_CSS = `
 
 /** Hides fixed overlays with a high z-index that cover a quarter of the viewport or more. */
 function hideViewportOverlays(): number {
-  const area = window.innerWidth * window.innerHeight
+  // doctor-disable-next-line nitro/server/no-browser-api -- runs in the page through page.evaluate
+  const { innerWidth: width, innerHeight: height } = window
+  const area = width * height
   let hidden = 0
+  // doctor-disable-next-line nitro/server/no-browser-api -- runs in the page through page.evaluate
   for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
     const style = getComputedStyle(el)
     if (style.position !== 'fixed' && style.position !== 'absolute') continue
@@ -24,7 +27,7 @@ function hideViewportOverlays(): number {
     if ((Number.parseInt(style.zIndex, 10) || 0) < 100) continue
     const r = el.getBoundingClientRect()
     if (r.width < 200 || r.height < 200) continue
-    const overlap = Math.max(0, Math.min(r.right, window.innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0))
+    const overlap = Math.max(0, Math.min(r.right, width) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, height) - Math.max(r.top, 0))
     if (overlap / area < 0.25 || (el.textContent ?? '').trim().length > 2000) continue
     el.style.setProperty('display', 'none', 'important')
     hidden++
@@ -50,6 +53,7 @@ function domSettled(): Promise<void> {
       clearTimeout(cap)
       resolve()
     }
+    // doctor-disable-next-line nitro/server/no-browser-api -- runs in the page through page.evaluate
     observer.observe(document, { childList: true, subtree: true, attributes: true, characterData: true })
   })
 }
@@ -69,9 +73,9 @@ export default defineBrowser({
       { ...CONSENT_COOKIE, domain: `.${host.replace(/^www\./, '')}`, path: '/' },
     ])
     await page.addInitScript(() => {
-      localStorage.setItem('cookieconsent_status', 'allow')
-      localStorage.setItem('cookie-consent', 'accepted')
-      localStorage.setItem('OptanonAlertBoxClosed', new Date().toISOString())
+      const consent = { 'cookieconsent_status': 'allow', 'cookie-consent': 'accepted', 'OptanonAlertBoxClosed': new Date().toISOString() }
+      // doctor-disable-next-line nitro/server/no-browser-api -- runs in the page before its own scripts
+      for (const [key, value] of Object.entries(consent)) localStorage.setItem(key, value)
     })
     await page.goto(input.url, { timeout: '30s' })
     await page.evaluate(domSettled)

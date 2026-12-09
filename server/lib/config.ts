@@ -2,6 +2,7 @@
 // can set a variable before the call, and a Worker reads the value of the current deploy.
 
 function text(name: string): string {
+  // doctor-disable-next-line nitro/runtime/no-process-env-in-server -- plain Node tests import this module without the Nitro app that useRuntimeConfig() needs
   return process.env[name]?.trim() ?? ''
 }
 
