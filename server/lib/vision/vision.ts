@@ -6,7 +6,8 @@ import {
   type LanguageModel,
   type LanguageModelUsage,
 } from 'ai'
-import { z } from 'zod'
+import { toStandardJsonSchema } from '@valibot/to-json-schema'
+import * as v from 'valibot'
 import { SITE_CATEGORIES, type SiteCategory } from '#shared/utils/categories'
 import { MAX_PAGE_TEXT_LENGTH } from './page-text.ts'
 import { errorMessage } from '../errors.ts'
@@ -57,12 +58,12 @@ export interface VisionAnalysis {
 const REQUEST_TIMEOUT_MS = 20_000
 const MAX_ALT_TEXT_LENGTH = 300
 
-const visionSchema = z.object({
-  safety: z.enum(SAFETY_LABELS),
-  capture: z.enum(CAPTURE_QUALITIES),
-  category: z.enum(SITE_CATEGORIES),
-  altText: z.string(),
-})
+const visionSchema = toStandardJsonSchema(v.object({
+  safety: v.picklist(SAFETY_LABELS),
+  capture: v.picklist(CAPTURE_QUALITIES),
+  category: v.picklist(SITE_CATEGORIES),
+  altText: v.string(),
+}))
 
 export interface RawVisionOutput {
   safety: string

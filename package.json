@@ -26,6 +26,7 @@
     "@chat-adapter/discord": "^4.45.0",
     "@cloudflare/playwright": "^1.4.0",
     "@nuxt/image": "^2.2.0",
+    "@valibot/to-json-schema": "^1.8.1",
     "@vercel/functions": "^3.12.2",
     "@vercel/queue": "^0.11.1",
     "@vite-hub/agent": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/agent@0749875",
@@ -55,8 +56,7 @@
     "valibot": "^1.5.0",
     "vite-hub": "https://pkg.pr.new/vite-hub/vitehub/vite-hub@0749875",
     "vue": "^3.5.0",
-    "vue-router": "^5.0.7",
-    "zod": "^4.6.7"
+    "vue-router": "^5.0.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",

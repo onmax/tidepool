@@ -215,3 +215,11 @@ test('analyseImageDetailed returns null when the provider call throws', async ()
   const analysis = await analyseImageDetailed(model, IMAGE, 'image/jpeg', CONTEXT)
   assert.equal(analysis.result, null)
 })
+
+test('analyseImageDetailed sends the label enums to the model as JSON Schema', async () => {
+  const model = mockModel(JSON.stringify(validOutput))
+  await analyseImageDetailed(model, IMAGE, 'image/jpeg', CONTEXT)
+  const format = model.doGenerateCalls[0]?.responseFormat
+  const schema = format?.type === 'json' ? format.schema : undefined
+  assert.deepEqual(schema?.properties?.safety, { type: 'string', enum: ['safe', 'suggestive', 'nsfw'] })
+})
