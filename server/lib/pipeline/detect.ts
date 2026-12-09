@@ -119,7 +119,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
 
   const outcome = await detectDomain(domain)
 
-  const { merged, next } = await withTransaction(async () => {
+  const { merged, next, recorded } = await withTransaction(async () => {
     // The raw observation is history; what we store is smoothed. A previous negative
     // corroborates this one, which is what lets a genuine migration off Nuxt land without
     // a single flaky scan being able to.
@@ -135,7 +135,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
     const merged = mergeDetection(existing, outcome, {
       allowDowngrade: previousCheck?.outcome === 'ok' && previousCheck.is_nuxt === false,
     })
-    await recordDetection({
+    const recorded = await recordDetection({
       domain: outcome.domain,
       scannedAt: now,
       isNuxt: merged.isNuxt,
@@ -153,6 +153,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
       hostingPlatform: outcome.hostingPlatform,
       hostingCdn: outcome.hostingCdn,
     })
+    if (!recorded) return { merged, next: null, recorded }
     const next = await stageAdmitted(message, nextHandoff(message, {
       scannedAt: now,
       isNuxt: merged.isNuxt,
@@ -160,8 +161,12 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
       ogImage: outcome.ogImage,
       redirectedTo: outcome.redirectedTo,
     }, now), now)
-    return { merged, next }
+    return { merged, next, recorded }
   })
+  if (!recorded) {
+    log.info(`[detect] ${domain} has a newer scan; this one is not stored`)
+    return
+  }
   if (merged.heldDowngrade) {
     log.warn(`[detect] ${domain} read as non-Nuxt but was ${existing?.nuxt_version ?? 'a confirmed hit'}; awaiting a second opinion`)
   }

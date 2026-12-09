@@ -191,7 +191,7 @@ test('a submitted scan stays submitted across a redirect and marks its capture',
 
 test('a rescan without notifications carries the intent through the outbox to a capture that publishes no notification', async () => {
   const domain = 'rescan-quiet.example'
-  await seedScan(domain, { scannedAt: Date.now() })
+  await seedScan(domain, { scannedAt: Date.now() - 1_000 })
   pages[`https://${domain}/`] = { html: NUXT_HTML }
   const now = Date.now()
 
@@ -245,7 +245,7 @@ test('detect skips a scan fresher than the rescan window', async () => {
 })
 
 test('detect rescans a fresh row when the reason is rescan', async () => {
-  await seedScan('detect-rescan.example', { scannedAt: Date.now() })
+  await seedScan('detect-rescan.example', { scannedAt: 500 })
   pages['https://detect-rescan.example/'] = { html: NUXT_HTML }
   const { publisher, sent } = recordingPublisher()
 

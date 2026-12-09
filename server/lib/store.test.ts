@@ -178,3 +178,27 @@ test('a capture without a verdict keeps the images and verdict of the last good 
   assert.equal(row?.nsfw_classified_at, 4242)
   assert.equal(row?.alt_text, 'A blog')
 })
+
+test('an older detection does not replace a newer one', async () => {
+  const detection = {
+    domain: 'monotonic.example',
+    isNuxt: true,
+    confidence: 10,
+    signals: [],
+    finalUrl: 'https://monotonic.example/',
+    title: null,
+    ogImage: null,
+    redirectedTo: null,
+    error: null,
+    outcome: 'ok' as const,
+    blockSignal: null,
+    httpStatus: 200,
+    hostingPlatform: null,
+    hostingCdn: null,
+  }
+  assert.equal(await store.recordDetection({ ...detection, scannedAt: 2_000, nuxtVersion: '4.1.0' }), true)
+  assert.equal(await store.recordDetection({ ...detection, scannedAt: 1_000, nuxtVersion: '3.0.0' }), false)
+  const row = await store.getScan('monotonic.example')
+  assert.equal(row?.scanned_at, 2_000)
+  assert.equal(row?.nuxt_version, '4.1.0')
+})

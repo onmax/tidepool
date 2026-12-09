@@ -99,7 +99,8 @@ export async function getScan(domain: string): Promise<ScanRow | undefined> {
  * Detection-stage write: signals, confidence, candidate og:image URL. Used by the
  * detection queue worker as the first write for a scan; capture writes follow up via
  * `recordCapture`. Safe to call even when capture is queued/in-flight: the upsert only
- * touches detection columns.
+ * touches detection columns. A scan that is not newer than the stored one is not written,
+ * so a slow detection cannot replace a newer one. Returns whether the row took this scan.
  */
 export async function recordDetection(input: {
   domain: string
@@ -119,8 +120,8 @@ export async function recordDetection(input: {
   httpStatus: number | null
   hostingPlatform: string | null
   hostingCdn: string | null
-}): Promise<void> {
-  await getDb().query(`
+}): Promise<boolean> {
+  const rows = await getDb().query(`
     INSERT INTO scans (domain, scanned_at, is_nuxt, nuxt_version, confidence, signals, final_url, title, og_image, redirected_to, error, outcome, block_signal, http_status, hosting_platform, hosting_cdn)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
     ON CONFLICT (domain) DO UPDATE SET
@@ -139,6 +140,8 @@ export async function recordDetection(input: {
       http_status = excluded.http_status,
       hosting_platform = excluded.hosting_platform,
       hosting_cdn = excluded.hosting_cdn
+    WHERE scans.scanned_at < excluded.scanned_at
+    RETURNING 1
   `, [
     input.domain,
     input.scannedAt,
@@ -157,6 +160,7 @@ export async function recordDetection(input: {
     input.hostingPlatform,
     input.hostingCdn,
   ])
+  return rows.length > 0
 }
 
 /**
