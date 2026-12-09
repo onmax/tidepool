@@ -87,7 +87,7 @@ test('a mention from an allow-listed DID queues one reply', async () => {
   assert.equal(outcome?.status, 'handled')
   assert.equal(sent.length, 1)
   assert.equal(sent[0]!.topic, 'reply')
-  assert.match(sent[0]!.key!, /^reply:at:\/\/did:plc:friend\/app\.bsky\.feed\.post\/friend1:friend-site\.com:/)
+  assert.equal(sent[0]!.key, 'reply:at://did:plc:friend/app.bsky.feed.post/friend1:friend-site.com')
 })
 
 test('a mention from another DID is recorded and gets no reply', async () => {

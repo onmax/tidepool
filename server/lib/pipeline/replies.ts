@@ -99,7 +99,7 @@ export async function sweepPendingReplies(publish: Publisher, now = Date.now()):
   for (const domain of rescan) {
     const detect: Messages['detect'] = { domain, reason: 'reply' }
     try {
-      await publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect, now) })
+      await publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect) })
       result.rescanned++
     }
     catch (err) {

@@ -82,13 +82,13 @@ A Channel is a named way in and out of the app. `server/channels/` holds three.
 
 The `bluesky` Channel signs in through the Connection in `server/connections/bluesky.ts`. The Connection takes its handle from `BLUESKY_HANDLE`, so `vitehub connections set-key bluesky` refuses an app password for any other account. The key and the session tokens stay sealed with `VITEHUB_CONNECTIONS_KEY`. The Connection grants the `server` actor read access and two writes: `atproto.repo.createRecord` and `atproto.repo.uploadBlob`.
 
-The management API that `set-key`, `inspect` and `activity` call is on in production for the owner only: `server/connections-auth.ts` accepts `ACCESS_TOKEN` as a bearer or as the `access_token` cookie.
+The management API that `set-key`, `inspect` and `activity` call is on in production. It accepts a request signed with a Console key, the same key as `vitehub daemon get --url`.
 
 ```bash
-printf %s "$APP_PASSWORD" | VITEHUB_CONNECTIONS_COOKIE="access_token=$ACCESS_TOKEN" pnpm exec vitehub connections set-key bluesky --url <app>
+printf %s "$APP_PASSWORD" | VITEHUB_CONSOLE_PRIVATE_KEY_CI="$KEY" pnpm exec vitehub connections set-key bluesky --url <app>
 ```
 
-Mentions come in two ways. The firehose Daemon gives a post that mentions the account to `useChannel('bluesky').receive()`. The `mentions` Schedule calls `pull()` to catch what the firehose missed, every five minutes on Docker and Cloudflare and once a day on Vercel, and it starts from the time of the first run. Both paths give the same post URI, so Channels runs the `mention` handler once.
+Mentions come in two ways. The firehose Daemon gives a post that mentions the account to `useChannel('bluesky').receive()`. The `mentions` Schedule calls `pull()` to catch what the firehose missed, every five minutes on Docker and Cloudflare and once a day on Vercel. The Channel keeps the pull cursor, starts at the time of the first pull, and reads back at most 25 hours. Both paths give the same post URI, so Channels runs the `mention` handler once.
 
 The handler records every mention that has a link. It queues a `reply` only when the author's DID is in `BLUESKY_REPLY_ALLOW_DIDS`. The adapter checks the same list on `send`, so a reply to any other DID fails with `BLUESKY_REPLY_NOT_ALLOWED` even if the handler had a bug. A reply sends with `idempotencyKey: reply:<post>:<domain>`, so a retry never posts twice.
 
@@ -140,6 +140,5 @@ pnpm check:doctor
 
 The app has no `doctor.config.json`. Each exception is a `// doctor-disable-next-line <rule> -- <reason>` comment on the line above the code:
 
-- `no-browser-api` in `server/browsers/capture.ts` and `server/lib/vision/page-text.ts`: that code runs in the page. vite-doctor skips `page.evaluate` callbacks only when the page comes from a Playwright or Puppeteer import, not from a ViteHub Browser Definition.
 - `no-process-env-in-server` in `server/lib/config.ts`: it is the one module that reads env vars. `useRuntimeConfig()` needs the Nitro app, and the plain Node tests import this module without it.
 - `no-caller-chosen-result-type` on the `query<T>` and `one<T>` signatures in `server/lib/db/client.ts`, `server/lib/db/vitehub.ts` and `server/utils/db.ts`: each caller gives the row type of its own SQL.

@@ -1,6 +1,6 @@
 import { blob } from 'vite-hub/blob'
+import { readBody } from 'vite-hub/runtime/body'
 import { publicFetch } from 'vite-hub/runtime/fetch'
-import { readCappedBody } from './capped-body.ts'
 import { log } from './log.ts'
 import { errorMessage } from './errors.ts'
 import { POLITE_UA } from './scan/fetch-profile.ts'
@@ -38,11 +38,7 @@ export async function uploadOgImage(domain: string, ogImageUrl: string): Promise
       log.warn(`[blob] og:image ${ogImageUrl} has non-image content-type ${type}`)
       return null
     }
-    const bytes = await readCappedBody(res, OG_MAX_BYTES)
-    if (!bytes) {
-      log.warn(`[blob] og:image ${ogImageUrl} is over ${OG_MAX_BYTES} bytes; skipping`)
-      return null
-    }
+    const bytes = await readBody(res, { maxBytes: OG_MAX_BYTES, as: 'bytes' })
     const extension = EXTENSIONS.get(type.replace(/;.*/s, '').trim().toLowerCase()) ?? 'jpg'
     const [error, stored] = await blob.put(`og-images/${blobSegment(domain)}/${Date.now()}.${extension}`, bytes, { contentType: type })
     if (error) throw error

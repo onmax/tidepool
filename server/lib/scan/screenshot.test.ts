@@ -1,44 +1,63 @@
-import { after, test } from 'node:test'
+import { after, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { blob } from 'vite-hub/blob'
+import { setupViteHubTest } from 'vite-hub/test'
 import { createTestDb } from '../../../test/test-db.ts'
+import { setVisionVerdict } from '../../../test/vision-model.ts'
 import { setDb } from '../store.ts'
 
-// A screenshot is taken only when a vision model can moderate it. The screenshotter is a stub.
+// A screenshot is taken only when a vision model can moderate it.
 process.env.AI_GATEWAY_API_KEY = 'test'
 
+const hub = setupViteHubTest()
 const db = await createTestDb()
 setDb(db)
 after(() => db.close())
 
 const { captureForDomain } = await import('./index.ts')
-const { captureScreenshot, setScreenshotter } = await import('./screenshot.ts')
+const { captureScreenshot } = await import('./screenshot.ts')
 
-const VISION = { model: 'gemini-test', safety: 'safe', capture: 'ok', category: 'docs', altText: 'Docs page' } as const
+const SHOT = { image: new Uint8Array([0xFF, 0xD8, 0xFF]), pageText: 'Docs' }
+const VERDICT = { safety: 'safe', capture: 'ok', category: 'docs', altText: 'Docs page' }
+
+beforeEach(async () => {
+  await hub.reset()
+  await db.query('DELETE FROM budgets')
+  hub.setBrowser('capture', () => SHOT)
+  setVisionVerdict(VERDICT)
+})
 
 test('a capture without a verdict stores neither image', async () => {
   const originalFetch = globalThis.fetch
   globalThis.fetch = (async () => new Response(null, { status: 200, headers: { 'content-type': 'image/png' } })) as typeof fetch
-  setScreenshotter(async () => ({ imageKey: null, capturedAt: 1234, vision: null, visionCalled: true, error: 'vision: no verdict' }))
+  setVisionVerdict(null)
   try {
     const outcome = await captureForDomain('example.com', 'https://example.com/', 'https://example.com/og.png')
     assert.equal(outcome.screenshotKey, null)
     assert.equal(outcome.ogImageKey, null)
     assert.equal(outcome.nsfwLabel, null)
+    const [, listed] = await blob.list()
+    assert.deepEqual(listed?.items, [])
   }
   finally {
     globalThis.fetch = originalFetch
   }
 })
 
+test('a capture with a verdict stores the screenshot in Blob', async () => {
+  const shot = await captureScreenshot('https://example.com/', 'example.com')
+  assert.match(shot?.imageKey ?? '', /^screenshots\/example\.com\/\d+\.jpg$/)
+  const [, file] = await blob.get(shot!.imageKey!)
+  assert.deepEqual(new Uint8Array(await file!.arrayBuffer()), SHOT.image)
+})
+
 test('a capture that failed before the vision model read it gives its vision slot back', async () => {
-  let shots = 0
-  setScreenshotter(async () => { shots++; return { imageKey: null, capturedAt: 1234, vision: null, visionCalled: false, error: 'browser: timeout' } })
-  await db.query('DELETE FROM budgets')
+  hub.setBrowser('capture', () => { throw new Error('timeout') })
   process.env.MAX_VISION_PER_DAY = '1'
   try {
     await captureScreenshot('https://a.example/', 'a.example')
     await captureScreenshot('https://b.example/', 'b.example')
-    assert.equal(shots, 2)
+    assert.equal(hub.browserRuns.length, 2)
   }
   finally {
     delete process.env.MAX_VISION_PER_DAY
@@ -46,12 +65,10 @@ test('a capture that failed before the vision model read it gives its vision slo
 })
 
 test('no screenshot is taken when no vision model can moderate it', async () => {
-  let shots = 0
-  setScreenshotter(async () => { shots++; return null })
   process.env.AI_GATEWAY_API_KEY = ''
   try {
     assert.equal(await captureScreenshot('https://example.com/', 'example.com'), null)
-    assert.equal(shots, 0)
+    assert.equal(hub.browserRuns.length, 0)
   }
   finally {
     process.env.AI_GATEWAY_API_KEY = 'test'
@@ -59,14 +76,12 @@ test('no screenshot is taken when no vision model can moderate it', async () => 
 })
 
 test('submitted scans use only their share of the vision budget', async () => {
-  let shots = 0
-  setScreenshotter(async () => { shots++; return null })
   process.env.MAX_SUBMIT_VISION_PER_DAY = '1'
   try {
     await captureScreenshot('https://a.example/', 'a.example', { submitted: true })
     await captureScreenshot('https://b.example/', 'b.example', { submitted: true })
     await captureScreenshot('https://c.example/', 'c.example')
-    assert.equal(shots, 2)
+    assert.equal(hub.browserRuns.length, 2)
   }
   finally {
     delete process.env.MAX_SUBMIT_VISION_PER_DAY

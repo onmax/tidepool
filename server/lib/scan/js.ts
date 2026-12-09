@@ -1,5 +1,5 @@
 import { publicFetch } from 'vite-hub/runtime/fetch'
-import { readTextPrefix } from '../capped-body.ts'
+import { readTextPrefix } from '../text-prefix.ts'
 import type { DetectionSignal } from './detect.ts'
 
 import { subresourceHeaders, type ProfileName } from './fetch-profile.ts'

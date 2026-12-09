@@ -38,7 +38,7 @@ export async function onDiscordMention(mention: DiscordMention, publish: Publish
   const domain = firstScanDomain(mention.text)
   if (!domain) return
   const message: Messages['reply'] = { channel: 'discord', messageId: mention.id, thread: mention.thread, authorId: mention.author.id, domain }
-  await publish.send('reply', message, { idempotencyKey: idempotencyKey('reply', message, Date.now()) })
+  await publish.send('reply', message, { idempotencyKey: idempotencyKey('reply', message) })
 }
 
 /** Answers from a fresh scan, or records the request and queues a scan whose end flushes it. */
@@ -50,7 +50,7 @@ export async function handleDiscordReply(message: Extract<Messages['reply'], { c
   const destination = await freshDestination(domain, now)
   if (destination) return sendDiscordReply({ messageId, thread }, domain, destination.domain, destination.scan)
   const detect: Messages['detect'] = { domain, reason: 'reply' }
-  await deps.publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect, now) })
+  await deps.publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect) })
 }
 
 /** Sends one reply and marks it sent. A failure throws, and the request stays pending. */

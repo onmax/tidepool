@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 process.env.BLUESKY_HANDLE = 'tidepool.test'
 process.env.BLUESKY_REPLY_ALLOW_DIDS = 'did:plc:alice'
-// A screenshot is taken only when a vision model can moderate it. The screenshotter is a stub.
+// A screenshot is taken only when a vision model can moderate it.
 process.env.AI_GATEWAY_API_KEY = 'test'
 
 const { createTestDb } = await import('../../../test/test-db.ts')
@@ -13,7 +13,9 @@ const { defineChannel } = await import('vite-hub/channels')
 const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
 const { default: sink } = await import('../../channels/sink.ts')
 const { onBlueskyMention } = await import('./bluesky.ts')
-const { setScreenshotter } = await import('../scan/screenshot.ts')
+const { setupViteHubTest } = await import('vite-hub/test')
+const { setVisionVerdict } = await import('../../../test/vision-model.ts')
+const { config } = await import('../config.ts')
 const { FirehoseBatcher } = await import('../firehose-batcher.ts')
 const { publishBudgetedDetect } = await import('./firehose.ts')
 const { flushPendingReplies, sweepPendingReplies, REPLY_MAX_AGE_MS, REPLY_MAX_ATTEMPTS, REPLY_SWEEP_MIN_AGE_MS } = await import('./replies.ts')
@@ -27,7 +29,7 @@ type BlueskyReplyMessage = import('./index.ts').BlueskyReplyMessage
 type PublishOptions = import('./index.ts').PublishOptions
 
 const BSKY_CID = 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm'
-const VISION = { model: 'gemini-test', safety: 'safe', capture: 'ok', category: 'docs', altText: 'A docs page' } as const
+const VERDICT = { safety: 'safe', capture: 'ok', category: 'docs', altText: 'A docs page' } as const
 
 const NUXT_HTML = `<!doctype html><html><head>
   <meta name="generator" content="Nuxt 4.3.0">
@@ -37,13 +39,7 @@ const NUXT_HTML = `<!doctype html><html><head>
   <script id="__NUXT_DATA__" type="application/json">[]</script>
 </body></html>`
 
-const SHOT = {
-  imageKey: 'shots/site.jpg',
-  capturedAt: 0,
-  vision: VISION,
-  visionCalled: true,
-  error: null,
-} as const
+const SHOT = { image: new Uint8Array([0xFF, 0xD8, 0xFF]), pageText: 'A docs page' }
 
 const PLAIN_HTML = `<!doctype html><html><head><title>Plain</title></head><body><p>hello</p></body></html>`
 
@@ -74,16 +70,18 @@ function withUrl(response: Response, url: string): Response {
   return response
 }
 
+const hub = setupViteHubTest()
 let db: Db
 
 before(async () => {
   db = await createTestDb()
   store.setDb(db)
-  // The Browser primitive takes no screenshot yet (V8), so tests stand in for it.
-  setScreenshotter(async () => ({ ...SHOT, capturedAt: Date.now() }))
+  setVisionVerdict(VERDICT)
 })
 
 beforeEach(async () => {
+  await hub.reset()
+  hub.setBrowser('capture', () => SHOT)
   await db.query('DELETE FROM outbox')
   net.discord = 0
   net.blueskyPosts = 0
@@ -169,7 +167,7 @@ test('detect publishes capture for a Nuxt hit and stores the merged detection', 
     finalUrl: 'https://detect-nuxt.example/',
     candidateOgImage: null,
   })
-  assert.match(sent[0]!.options!.idempotencyKey!, /^capture:detect-nuxt\.example@\d+:\d{4}-\d{2}-\d{2}$/)
+  assert.match(sent[0]!.options!.idempotencyKey!, /^capture:detect-nuxt\.example@\d+$/)
   assert.equal((await store.lastVersionCheck('detect-nuxt.example'))?.nuxt_version, '4.3.0')
 
   pages['https://detect-nuxt.example/'] = { html: PLAIN_HTML }
@@ -217,7 +215,7 @@ test('detect publishes detection for the destination of a cross-domain redirect'
   assert.equal(sent.length, 1)
   assert.equal(sent[0]!.topic, 'detect')
   assert.deepEqual(sent[0]!.message, { domain: 'detect-destination.example', reason: 'redirect', via: ['detect-redirect.example'] })
-  assert.match(sent[0]!.options!.idempotencyKey!, /^detect:redirect:detect-redirect\.example>detect-destination\.example:\d{4}-\d{2}-\d{2}$/)
+  assert.match(sent[0]!.options!.idempotencyKey!, /^detect:redirect:detect-redirect\.example>detect-destination\.example$/)
 })
 
 test('a redirect counts against the detect budget, and a spent budget does not follow it', async () => {
@@ -271,14 +269,14 @@ test('capture persists the screenshot result and publishes notify', async () => 
   )
 
   const scan = await store.getScan('capture.example')
-  assert.equal(scan?.screenshot_key, 'shots/site.jpg')
+  assert.match(scan?.screenshot_key ?? '', /^screenshots\/capture\.example\/\d+\.jpg$/)
   assert.equal(scan?.nsfw_label, 'safe')
-  assert.equal(scan?.alt_text, VISION.altText)
-  assert.equal(scan?.vision_model, VISION.model)
+  assert.equal(scan?.alt_text, VERDICT.altText)
+  assert.equal(scan?.vision_model, config.visionModel)
   assert.equal(sent.length, 1)
   assert.equal(sent[0]!.topic, 'notify')
   assert.deepEqual(sent[0]!.message, { domain: 'capture.example' })
-  assert.match(sent[0]!.options!.idempotencyKey!, /^notify:capture\.example:\d{4}-\d{2}-\d{2}$/)
+  assert.match(sent[0]!.options!.idempotencyKey!, /^notify:capture\.example$/)
 })
 
 test('notify writes a sink row once across two deliveries and posts nowhere', async () => {
@@ -324,7 +322,7 @@ test('reply records a request and the scan flushes it after detection and captur
   assert.equal(sent.length, 1)
   assert.equal(sent[0]!.topic, 'detect')
   assert.deepEqual(sent[0]!.message, { domain: 'reply-stale.example', reason: 'reply' })
-  assert.match(sent[0]!.options!.idempotencyKey!, /^detect:reply:reply-stale\.example:\d{4}-\d{2}-\d{2}$/)
+  assert.match(sent[0]!.options!.idempotencyKey!, /^detect:reply:reply-stale\.example$/)
   assert.equal(await store.hasReplied('at://did:plc:alice/app.bsky.feed.post/stale', 'reply-stale.example'), false)
 
   await handleDetect(sent[0]!.message as Messages['detect'], { publish: publisher })
@@ -455,21 +453,10 @@ test('duplicate capture delivery captures once and notifications post once', asy
     candidateOgImage: null,
   }
   const now = Date.now()
-  let shots = 0
-  setScreenshotter(async () => {
-    shots++
-    return { ...SHOT, capturedAt: Date.now() }
-  })
+  await handleCapture(message, { publish: publisher, now: () => now })
+  await handleCapture(message, { publish: publisher, now: () => now })
 
-  try {
-    await handleCapture(message, { publish: publisher, now: () => now })
-    await handleCapture(message, { publish: publisher, now: () => now })
-  }
-  finally {
-    setScreenshotter(async () => ({ ...SHOT, capturedAt: Date.now() }))
-  }
-
-  assert.equal(shots, 1)
+  assert.equal(hub.browserRuns.length, 1)
   assert.deepEqual(sent.map(s => s.topic), ['notify'])
 
   await handleNotify({ domain: 'dup-capture.example' })
@@ -486,6 +473,7 @@ test('a capture refused by the vision budget keeps the stored screenshot', async
   const { publisher } = recordingPublisher()
   const message: Messages['capture'] = { domain: 'budget-capture.example', scannedAt, finalUrl: 'https://budget-capture.example/', candidateOgImage: null }
   await handleCapture(message, { publish: publisher })
+  const stored = (await store.getScan('budget-capture.example'))?.screenshot_key
 
   // A new detection makes the scan due another capture, and today's vision budget is spent.
   await seedScan('budget-capture.example', { scannedAt: scannedAt + 2000 })
@@ -499,7 +487,8 @@ test('a capture refused by the vision budget keeps the stored screenshot', async
   }
 
   const scan = await store.getScan('budget-capture.example')
-  assert.equal(scan?.screenshot_key, 'shots/site.jpg')
+  assert.ok(stored)
+  assert.equal(scan?.screenshot_key, stored)
   assert.equal(scan?.nsfw_label, 'safe')
 })
 
@@ -520,32 +509,39 @@ test('duplicate reply delivery records one request and reuses the detection key'
   assert.equal(rows.length, 1)
 })
 
-test('idempotency keys are stable within a UTC day and differ across days and domains', () => {
+test('idempotency keys differ across topics, reasons, redirect chains and domains', () => {
   const now = Date.UTC(2026, 11, 4, 10, 0, 0)
-  const sameDay = Date.UTC(2026, 11, 4, 23, 59, 59)
-  const nextDay = Date.UTC(2026, 11, 5, 0, 0, 0)
-
   const message: Messages['detect'] = { domain: 'keys.example', reason: 'firehose' }
   const other: Messages['detect'] = { domain: 'other.example', reason: 'firehose' }
 
-  assert.equal(idempotencyKey('detect', message, now), idempotencyKey('detect', message, sameDay))
-  assert.equal(idempotencyKey('detect', message, now), 'detect:firehose:keys.example:2026-12-04')
-  assert.notEqual(idempotencyKey('detect', message, now), idempotencyKey('detect', { domain: 'keys.example', reason: 'reply' }, now))
-  assert.notEqual(idempotencyKey('detect', message, now), idempotencyKey('detect', { domain: 'keys.example', reason: 'submit' }, now))
-  assert.notEqual(idempotencyKey('detect', message, now), idempotencyKey('detect', message, nextDay))
-  assert.notEqual(idempotencyKey('detect', message, now), idempotencyKey('detect', other, now))
-  assert.notEqual(idempotencyKey('detect', message, now), idempotencyKey('notify', { domain: 'keys.example' }, now))
+  assert.equal(idempotencyKey('detect', message), 'detect:firehose:keys.example')
+  assert.equal(idempotencyKey('detect', message, now), `detect:firehose:keys.example:${now}`)
+  assert.notEqual(idempotencyKey('detect', message), idempotencyKey('detect', { domain: 'keys.example', reason: 'reply' }))
+  assert.notEqual(idempotencyKey('detect', message), idempotencyKey('detect', { domain: 'keys.example', reason: 'submit' }))
+  assert.notEqual(idempotencyKey('detect', message), idempotencyKey('detect', other))
+  assert.notEqual(idempotencyKey('detect', message), idempotencyKey('notify', { domain: 'keys.example' }))
 
   const viaA: Messages['detect'] = { domain: 'keys.example', reason: 'redirect', via: ['a.example'] }
   const viaB: Messages['detect'] = { domain: 'keys.example', reason: 'redirect', via: ['b.example'] }
-  assert.equal(idempotencyKey('detect', viaA, now), 'detect:redirect:a.example>keys.example:2026-12-04')
-  assert.notEqual(idempotencyKey('detect', viaA, now), idempotencyKey('detect', viaB, now))
-  assert.equal(idempotencyKey('detect', { domain: 'keys.example', reason: 'firehose', via: [] }, now), idempotencyKey('detect', message, now))
+  assert.equal(idempotencyKey('detect', viaA), 'detect:redirect:a.example>keys.example')
+  assert.notEqual(idempotencyKey('detect', viaA), idempotencyKey('detect', viaB))
+  assert.equal(idempotencyKey('detect', { domain: 'keys.example', reason: 'firehose', via: [] }), idempotencyKey('detect', message))
 
   const replyA = replyMessage('keys.example', 'a')
   const replyB = replyMessage('keys.example', 'b')
-  assert.equal(idempotencyKey('reply', replyA, now), `reply:${replyA.postUri}:keys.example:2026-12-04`)
-  assert.notEqual(idempotencyKey('reply', replyA, now), idempotencyKey('reply', replyB, now))
+  assert.equal(idempotencyKey('reply', replyA), `reply:${replyA.postUri}:keys.example`)
+  assert.notEqual(idempotencyKey('reply', replyA), idempotencyKey('reply', replyB))
+})
+
+test('a handoff staged again after its row was published waits in the outbox again', async () => {
+  const key = idempotencyKey('notify', { domain: 'restage.example' })
+  await store.enqueueOutbox({ topic: 'notify', payload: { domain: 'restage.example' }, idempotencyKey: key }, 1)
+  await store.markOutboxPublished(key, 2)
+  assert.equal((await store.unpublishedOutbox([key])).length, 0)
+  await store.enqueueOutbox({ topic: 'notify', payload: { domain: 'restage.example' }, idempotencyKey: key }, 3)
+  const rows = await store.unpublishedOutbox([key])
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0]!.created_at, 3)
 })
 
 test('a mention whose publish fails is left as a pending reply', async () => {
@@ -590,7 +586,7 @@ test('the firehose flush publishes detection for exactly the stale domains', asy
   for (const entry of sent) {
     const message = entry.message as Messages['detect']
     assert.equal(message.reason, 'firehose')
-    assert.equal(entry.options!.idempotencyKey, idempotencyKey('detect', message, now))
+    assert.equal(entry.options!.idempotencyKey, idempotencyKey('detect', message))
   }
 })
 
@@ -638,7 +634,7 @@ test('a reply for a redirecting domain is answered once the destination is captu
     ['capture', { domain: 'via-dest.example', scannedAt: (await store.getScan('via-dest.example'))!.scanned_at, finalUrl: 'https://via-dest.example/', candidateOgImage: null, via: ['via-source.example'] }],
     ['notify', { domain: 'via-dest.example' }],
   ])
-  assert.match(sent[2]!.options!.idempotencyKey!, /^capture:via-source\.example>via-dest\.example@\d+:\d{4}-\d{2}-\d{2}$/)
+  assert.match(sent[2]!.options!.idempotencyKey!, /^capture:via-source\.example>via-dest\.example@\d+$/)
   assert.equal(net.blueskyPosts, 1)
   assert.equal(blueskyRecords[0]!.text, 'via-source.example redirects to via-dest.example, which is built with Nuxt v4.3.0.')
   assert.equal(blueskyRecords[0]!.card?.uri, 'https://tidepool.example/hits/via-dest.example')
@@ -799,7 +795,7 @@ test('a publish failure after the detection commit leaves an outbox row that the
   pages['https://outbox-detect.example/'] = { html: NUXT_HTML }
   const now = Date.now()
   const capture: Messages['capture'] = { domain: 'outbox-detect.example', scannedAt: now, finalUrl: 'https://outbox-detect.example/', candidateOgImage: null }
-  const key = idempotencyKey('capture', capture, now)
+  const key = idempotencyKey('capture', capture)
 
   await assert.rejects(
     handleDetect({ domain: 'outbox-detect.example', reason: 'firehose' }, { publish: failingPublisher, now: () => now }),
@@ -853,7 +849,7 @@ test('a capture redelivered after a failed notify publish reuses its outbox row'
   const now = Date.now()
 
   await assert.rejects(handleCapture(message, { publish: failingPublisher, now: () => now }), /queue unavailable/)
-  const key = idempotencyKey('notify', { domain: 'outbox-capture.example' }, now)
+  const key = idempotencyKey('notify', { domain: 'outbox-capture.example' })
   assert.equal((await outboxRow(key))?.published_at, null)
 
   const { publisher, sent } = recordingPublisher()
@@ -982,22 +978,6 @@ test('a reply-triggered detect redelivered after a failed capture publish leaves
   await handleCapture(sent[0]!.message as Messages['capture'], { publish: publisher })
   assert.equal(net.blueskyPosts, 1)
   assert.equal(await store.hasReplied(pending.postUri, 'outbox-reply.example'), true)
-})
-
-test('a detect redelivered after UTC midnight republishes the previous day\'s handoff', async () => {
-  pages['https://outbox-midnight.example/'] = { html: NUXT_HTML }
-  const pending = await pendingReply('outbox-midnight.example', 'outbox-midnight')
-  const message: Messages['detect'] = { domain: 'outbox-midnight.example', reason: 'reply' }
-  const beforeMidnight = new Date(new Date().toISOString().slice(0, 10)).getTime() - 30_000
-
-  await assert.rejects(handleDetect(message, { publish: failingPublisher, now: () => beforeMidnight }), /queue unavailable/)
-  const { publisher, sent } = recordingPublisher()
-  await handleDetect(message, { publish: publisher, now: () => beforeMidnight + 60_000 })
-
-  assert.deepEqual(sent.map(s => s.options?.idempotencyKey), [
-    idempotencyKey('capture', { domain: 'outbox-midnight.example', scannedAt: beforeMidnight, finalUrl: 'https://outbox-midnight.example/', candidateOgImage: null }, beforeMidnight),
-  ])
-  assert.equal(await store.hasReplied(pending.postUri, 'outbox-midnight.example'), false)
 })
 
 test('a sweep moves past a published row it could not mark instead of resending it', async () => {

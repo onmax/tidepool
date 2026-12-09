@@ -31,7 +31,7 @@ test('the capture Definition returns a JPEG and the page text', { skip, timeout:
   assert.equal(error, undefined)
   assert.deepEqual([...shot.image.subarray(0, 3)], [0xFF, 0xD8, 0xFF])
   assert.match(shot.pageText, /Tidepool fixture/)
-  // The banner appears 100 ms after load, so this text shows that the capture waited for the DOM to settle.
+  // The banner appears 100 ms after load, so this text shows that the capture waited for network idle.
   assert.match(shot.pageText, /We use cookies/)
 })
 

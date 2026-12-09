@@ -10,7 +10,6 @@ import {
   recordVersionCheck,
   withTransaction,
 } from '../store.ts'
-import { keyDays } from './keys.ts'
 import { handoff, publishHandoff, publishPendingHandoffs, stageHandoff, type Handoff } from './outbox.ts'
 import { claimDetect } from './firehose.ts'
 import { flushPendingReplies } from './replies.ts'
@@ -33,7 +32,7 @@ interface DetectedState {
 function nextHandoff(message: Messages['detect'], state: DetectedState, now: number): Handoff | null {
   const via = message.via ?? []
   const notify = message.notify === false ? { notify: false as const } : {}
-  const once = message.reason === 'rescan'
+  const once = message.reason === 'rescan' ? now : undefined
   if (state.redirectedTo && state.redirectedTo !== message.domain) {
     if (shouldSkipDomain(state.redirectedTo) || via.includes(state.redirectedTo)) return null
     return handoff('detect', {
@@ -41,7 +40,7 @@ function nextHandoff(message: Messages['detect'], state: DetectedState, now: num
       reason: message.reason === 'reply' || message.reason === 'submit' ? message.reason : 'redirect',
       via: [...via, message.domain],
       ...notify,
-    }, now, once)
+    }, once)
   }
   if (state.isNuxt && state.finalUrl) {
     return handoff('capture', {
@@ -52,7 +51,7 @@ function nextHandoff(message: Messages['detect'], state: DetectedState, now: num
       ...(via.length > 0 ? { via } : {}),
       ...notify,
       ...(message.reason === 'submit' ? { submitted: true as const } : {}),
-    }, now, once)
+    }, once)
   }
   return null
 }
@@ -94,14 +93,13 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
     const freshness = reason === 'reply' ? config.replyFreshnessMs : config.rescanAfterMs
     if (existing.outcome !== 'error' && now - existing.scanned_at < freshness) {
       log.debug(`[detect] ${domain} recently scanned, skipping`)
-      const handoffAt = (at: number) => nextHandoff(message, {
+      const next = nextHandoff(message, {
         scannedAt: existing.scanned_at,
         isNuxt: existing.is_nuxt,
         finalUrl: existing.final_url,
         ogImage: existing.og_image,
         redirectedTo: existing.redirected_to,
-      }, at)
-      const next = handoffAt(now)
+      }, now)
       // Replies can be waiting on a reply-triggered detection or anywhere on a redirect
       // chain, so those follow a cached redirect and flush from a reply-fresh scan. A
       // republished handoff flushes once its own result lands.
@@ -113,8 +111,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
           return
         }
       }
-      const pending = next && keyDays(now).flatMap(at => handoffAt(at)?.idempotencyKey ?? [])
-      if (pending && await publishPendingHandoffs(deps.publish, pending, clock()) > 0) return
+      if (next && await publishPendingHandoffs(deps.publish, [next.idempotencyKey], clock()) > 0) return
       if (repliesWait && now - existing.scanned_at < config.replyFreshnessMs) await flushPendingReplies(domain, via)
       return
     }

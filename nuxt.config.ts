@@ -26,8 +26,8 @@ export default defineNuxtConfig({
   vitehub: {
     queue: true,
     channels: true,
-    // The management API (set-key, inspect, activity) in production, for the owner only.
-    connections: { management: { actor: './server/connections-auth.ts' } },
+    // The management API (set-key, inspect, activity) in production, signed with a Console key.
+    connections: { management: true },
     // On Vercel, Rate Limit counts in KV. Keep KV in the Postgres Database, so no Upstash.
     kv: host === 'vercel' ? { driver: 'database' } : true,
     // Lets `vitehub daemon get --url` and the other operations reach a deployed app. Needs

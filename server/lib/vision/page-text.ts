@@ -1,49 +1,12 @@
-/// <reference lib="dom" />
 /** Longest page text handed to the vision model, in characters. */
 export const MAX_PAGE_TEXT_LENGTH = 2000
 
-/**
- * The part of a Playwright page needed to read its text. Kept structural so tests can
- * pass a stub page.
- */
-export interface PageTextSource {
-  evaluate: <T>(fn: () => T) => Promise<T>
-}
-
-interface PageTextFields {
+export interface PageTextFields {
   title: string
   description: string
   ogTitle: string
   ogDescription: string
   body: string
-}
-
-/**
- * Reads the title, meta description, Open Graph title and description and a leading slice
- * of the visible body text from `page`. Returns an empty string when the page cannot be
- * read.
- */
-export async function extractPageText(page: PageTextSource): Promise<string> {
-  try {
-    const fields = await page.evaluate((): PageTextFields => {
-      const meta = (selector: string): string =>
-        // doctor-disable-next-line nitro/server/no-browser-api -- runs in the page through page.evaluate
-        document.querySelector<HTMLMetaElement>(selector)?.content ?? ''
-      return {
-        // doctor-disable-next-line nitro/server/no-browser-api -- runs in the page through page.evaluate
-        title: document.title,
-        description: meta('meta[name="description"]'),
-        ogTitle: meta('meta[property="og:title"]'),
-        ogDescription: meta('meta[property="og:description"]'),
-        // doctor-disable-next-line nitro/server/no-browser-api -- runs in the page through page.evaluate
-        body: document.body?.innerText ?? '',
-      }
-    })
-    return composePageText(fields)
-  }
-  catch {
-    return ''
-  }
 }
 
 /**

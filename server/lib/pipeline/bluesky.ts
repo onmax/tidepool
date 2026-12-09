@@ -44,7 +44,7 @@ export async function onBlueskyMention(mention: BlueskyMentionData, publish: Pub
       continue
     }
     await recordReplyRequest(message)
-    await publish.send('reply', message, { idempotencyKey: idempotencyKey('reply', message, Date.now()) })
+    await publish.send('reply', message, { idempotencyKey: idempotencyKey('reply', message) })
   }
 }
 
@@ -58,7 +58,7 @@ export async function handleBlueskyReply(message: Extract<Messages['reply'], { c
   if (destination) return sendBlueskyReply(message, domain, destination.domain, destination.scan)
   if (shouldSkipDomain(domain)) return
   const detect: Messages['detect'] = { domain, reason: 'reply' }
-  await deps.publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect, now) })
+  await deps.publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect) })
 }
 
 /** Sends one reply and marks it sent. A failure throws, and the request stays pending. */

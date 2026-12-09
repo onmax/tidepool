@@ -25,7 +25,7 @@ export function claimDetect(reason: Messages['detect']['reason'], now: number): 
 export async function publishBudgetedDetect(publish: Publisher, message: Messages['detect'], now: number): Promise<boolean> {
   if (!await claimDetect(message.reason, now)) return false
   try {
-    await publish.send('detect', message, { idempotencyKey: idempotencyKey('detect', message, now) })
+    await publish.send('detect', message, { idempotencyKey: idempotencyKey('detect', message) })
   }
   catch (err) {
     await releaseBudget('detect', HOUR_MS, now)

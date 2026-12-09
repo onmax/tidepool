@@ -434,10 +434,13 @@ export interface OutboxRow {
 }
 
 /**
- * Records a message to publish. A row with the same key is kept and takes the new
- * payload, so a handler that runs again for the same message adds no second row.
+ * Records a message to publish. An unpublished row with the same key is kept and takes the
+ * new payload, so a handler that runs again for the same message adds no second row. A
+ * published row with the same key is replaced: the queue holds the key for `DEDUPE_WINDOW`,
+ * so a repeat inside the window publishes nothing.
  */
 export async function enqueueOutbox(input: { topic: string, payload: unknown, idempotencyKey: string }, now = Date.now()): Promise<void> {
+  await getDb().query('DELETE FROM outbox WHERE idempotency_key = $1 AND published_at IS NOT NULL', [input.idempotencyKey])
   await getDb().query(`
     INSERT INTO outbox (topic, payload, idempotency_key, created_at) VALUES ($1, $2, $3, $4)
     ON CONFLICT (idempotency_key) DO UPDATE SET topic = excluded.topic, payload = excluded.payload

@@ -89,7 +89,7 @@ test('publishes detection for a fresh domain and returns queued', async () => {
   assert.equal(published.length, 1)
   assert.equal(published[0]!.topic, 'detect')
   assert.deepEqual(published[0]!.message, { domain: 'nuxt.com', reason: 'submit' })
-  assert.match(published[0]!.key!, /^detect:submit:nuxt\.com:\d{4}-\d{2}-\d{2}$/)
+  assert.equal(published[0]!.key, 'detect:submit:nuxt.com')
 })
 
 test('returns recently-scanned for domains scanned within RESCAN_AFTER_MS', async () => {

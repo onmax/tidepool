@@ -21,8 +21,6 @@ export interface PostImage {
   type: string
 }
 
-type BlobReader = (key: string, maxBytes: number) => Promise<Blob | null>
-
 /** Reads a Blob object after `head` shows that it is at most `maxBytes`, because `get` reads all of it into memory. */
 async function readFromBlob(key: string, maxBytes: number): Promise<Blob | null> {
   const [headError, object] = await blob.head(key)
@@ -32,13 +30,6 @@ async function readFromBlob(key: string, maxBytes: number): Promise<Blob | null>
   const [error, file] = await blob.get(key)
   if (error) throw error
   return file
-}
-
-let readBlob: BlobReader = readFromBlob
-
-/** Replaces the Blob read, for tests. */
-export function setBlobReader(next: BlobReader): void {
-  readBlob = next
 }
 
 /**
@@ -68,7 +59,7 @@ export async function readPostImage(input: PostImageInput, maxBytes: number, con
   for (const key of keys) {
     if (!key) continue
     try {
-      const file = await readBlob(key, maxBytes)
+      const file = await readFromBlob(key, maxBytes)
       if (file) return { data: new Uint8Array(await file.arrayBuffer()), type: file.type || 'image/jpeg' }
       log.warn(`[reply] ${context}: ${key} is not in Blob`)
     }

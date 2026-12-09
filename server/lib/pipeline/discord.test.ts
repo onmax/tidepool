@@ -10,13 +10,16 @@ const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
 const { handleReply } = await import('./index.ts')
 const { flushPendingReplies } = await import('./replies.ts')
 const { onDiscordMention, firstScanDomain } = await import('./discord.ts')
-const { setBlobReader } = await import('../notify/image.ts')
+const { blob } = await import('vite-hub/blob')
+const { setupViteHubTest } = await import('vite-hub/test')
 type Db = import('../db/client.ts').Db
 type Publisher = import('./index.ts').Publisher
 type Messages = import('./index.ts').Messages
 
+const hub = setupViteHubTest()
 let db: Db
 before(async () => {
+  await hub.reset()
   db = await createTestDb()
   store.setDb(db)
 })
@@ -119,7 +122,8 @@ test('without a fresh scan the request waits for the scan, then the flush replie
 
 test('an NSFW screenshot goes as a SPOILER attachment and the link is not unfurled', async () => {
   const posted = fakeDiscord()
-  setBlobReader(async () => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }))
+  const [error] = await blob.put('shots/x.jpg', new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' })
+  if (error) throw error
   const { publisher } = recordingPublisher()
   await seedScan('adult.example', { nsfw: true })
   await handleReply({ channel: 'discord', messageId: 'm-nsfw', thread: 'discord:guild-1:chan-1', authorId: 'user-1', domain: 'adult.example' }, { publish: publisher })

@@ -2,7 +2,6 @@ import { log } from '../log.ts'
 import { captureForDomain } from '../scan/index.ts'
 import { deleteImage } from '../scan/screenshot.ts'
 import { getScan, recordCapture, withTransaction } from '../store.ts'
-import { keyDays } from './keys.ts'
 import { handoff, publishHandoff, publishPendingHandoffs, stageHandoff } from './outbox.ts'
 import { flushPendingReplies } from './replies.ts'
 import type { Messages, PipelineDeps } from './types.ts'
@@ -29,8 +28,7 @@ export async function handleCapture(message: Messages['capture'], deps: Pipeline
   if (!message.recapture && existing.captured_at != null && existing.captured_at >= existing.scanned_at) {
     log.debug(`[capture] ${message.domain} already captured for this scan`)
     await flushPendingReplies(message.domain, message.via)
-    const keys = keyDays(now).map(at => handoff('notify', { domain: message.domain }, at).idempotencyKey)
-    await publishPendingHandoffs(deps.publish, keys, clock())
+    await publishPendingHandoffs(deps.publish, [handoff('notify', { domain: message.domain }).idempotencyKey], clock())
     return
   }
   const captured = await captureForDomain(message.domain, message.finalUrl, message.candidateOgImage, { submitted: message.submitted === true })
@@ -48,7 +46,7 @@ export async function handleCapture(message: Messages['capture'], deps: Pipeline
       error: captured.error,
     })
     if (!replaced || captured.blocked || !existing.is_nuxt || message.notify === false) return { replaced, notify: null }
-    const next = handoff('notify', { domain: message.domain }, now)
+    const next = handoff('notify', { domain: message.domain })
     await stageHandoff(next, now)
     return { replaced, notify: next }
   })

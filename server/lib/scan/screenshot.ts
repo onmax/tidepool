@@ -19,9 +19,6 @@ export interface ScreenshotResult {
   error: string | null
 }
 
-/** Takes the screenshot and reads it with the vision model. Returns null when there is none. */
-export type Screenshotter = (url: string, domain: string) => Promise<ScreenshotResult | null>
-
 /**
  * Runs the `capture` Browser Definition, reads the JPEG with the vision model, and stores it
  * in Blob as `screenshots/<domain>/<time>.jpg` only when the model gave a verdict. Each capture
@@ -49,16 +46,10 @@ export function blobSegment(domain: string): string {
   return domain.replace(/[^a-z0-9.-]/gi, '_')
 }
 
-let screenshotter: Screenshotter = browserScreenshot
-
 /** Deletes a screenshot or og:image that no scan row points to. A failure only leaves an orphan, so it is logged. */
 export async function deleteImage(key: string): Promise<void> {
   const [error] = await blob.delete(key)
   if (error) log.warn(`[capture] could not delete ${key}: ${error.message}`)
-}
-
-export function setScreenshotter(next: Screenshotter): void {
-  screenshotter = next
 }
 
 export interface CaptureOptions {
@@ -85,8 +76,8 @@ export async function captureScreenshot(url: string, domain: string, options: Ca
     await refundSubmit()
     return null
   }
-  const result = await screenshotter(url, domain)
-  if (result && !result.visionCalled) {
+  const result = await browserScreenshot(url, domain)
+  if (!result.visionCalled) {
     await releaseBudget('vision', DAY_MS, now)
     await refundSubmit()
   }

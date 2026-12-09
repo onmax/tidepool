@@ -1,5 +1,5 @@
 import { publicFetch } from 'vite-hub/runtime/fetch'
-import { readTextPrefix } from '../capped-body.ts'
+import { readTextPrefix } from '../text-prefix.ts'
 import { detectFromHtml, type DetectionResult } from './detect.ts'
 import { detectBlock, type BlockSignal } from './block.ts'
 import { detectHosting, type HostingResult } from './hosting.ts'
