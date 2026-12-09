@@ -12,12 +12,12 @@ function num(name: string, fallback: number): number {
 }
 
 export const config = {
-  /** Guards the `/api/` routes that are not read APIs, and the Connections management API. */
+  /** Guards the Connections management API. */
   get accessToken() { return text('ACCESS_TOKEN') },
   get jetstreamUrl() { return text('JETSTREAM_URL') || 'wss://jetstream2.us-east.bsky.network/subscribe' },
   /** How often the firehose batcher writes its accumulated domains and cursor. */
   get firehoseFlushMs() { return num('FIREHOSE_FLUSH_MS', 2000) },
-  /** The firehose reads Jetstream only while this is not `0`. */
+  /** The firehose reads Jetstream unless this is `0`. */
   get firehoseEnabled() { return text('FIREHOSE_ENABLED') !== '0' },
   get rescanAfterMs() { return num('RESCAN_AFTER_MS', 30 * 24 * 60 * 60 * 1000) },
   /** How old a stored scan may be before an @-mention gets a fresh scan instead of the
