@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { ImageSources } from '#shared/api'
+
 /**
  * Renders every available image source for a hit and lets CSS pick which one to show.
  * The picker is a global `image-mode-*` class on `<html>` driven by `<ImageModePicker>`;
@@ -19,14 +21,6 @@
  * the caller's generic description. The og:image always uses the generic description,
  * since the classifier's text describes the screenshot rather than the site's own image.
  */
-interface ImageSources {
-  screenshotKey: string | null
-  ogImageKey: string | null
-  nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
-  altText: string | null
-  captureQuality: string | null
-}
-
 const props = defineProps<{
   image: ImageSources
   alt: string
@@ -66,7 +60,6 @@ function reveal(): void { revealed.value = true }
       :loading="loading ?? 'lazy'"
       :fetchpriority="fetchpriority ?? 'auto'"
       decoding="async"
-      referrerpolicy="no-referrer"
     />
 
     <NuxtImg
@@ -80,7 +73,6 @@ function reveal(): void { revealed.value = true }
       :loading="loading ?? 'lazy'"
       :fetchpriority="fetchpriority ?? 'auto'"
       decoding="async"
-      referrerpolicy="no-referrer"
     />
 
     <button
