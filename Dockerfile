@@ -14,7 +14,7 @@ FROM node:24-slim AS browser
 RUN apt-get update \
   && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-noto-color-emoji fonts-noto-cjk ca-certificates \
   && rm -rf /var/lib/apt/lists/*
-COPY docker/browser.mjs /opt/browser.mjs
+COPY docker/browser.mjs docker/egress-proxy.mjs /opt/
 USER node
 EXPOSE 9222
 CMD ["node", "/opt/browser.mjs"]
