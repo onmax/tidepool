@@ -1,5 +1,5 @@
 import { config } from '../config.ts'
-import { domainsFromUrls, shouldSkipDomain } from '../domains.ts'
+import { domainsFromUrls } from '../domains.ts'
 import { log } from '../log.ts'
 import { replyOnBluesky } from '../notify/bluesky-reply.ts'
 import { getScan, hasReplied, markReplySent, recordReplyRequest, type ScanRow } from '../store.ts'
@@ -56,7 +56,6 @@ export async function handleBlueskyReply(message: Extract<Messages['reply'], { c
   const now = deps.now?.() ?? Date.now()
   const destination = await freshDestination(domain, now)
   if (destination) return sendBlueskyReply(message, domain, destination.domain, destination.scan)
-  if (shouldSkipDomain(domain)) return
   const detect: Messages['detect'] = { domain, reason: 'reply' }
   await deps.publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect) })
 }
