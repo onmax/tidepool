@@ -33,7 +33,7 @@ Every host deploys from `main`. `nuxt.config.ts` picks the host from `VITEHUB_HO
 | --- | --- | --- |
 | Vercel | `DATABASE_URL=<production url> pnpm db:migrate`, then `vercel deploy --prod` | The `firehose` and `discord-gateway/discord` Daemons run in Vercel Daemon containers, from `Dockerfile.vitehub` and `vercel.json`. Every Schedule runs once a day, because Hobby allows no more. KV stays in the Database, and Blob is private. |
 | Cloudflare | `HYPERDRIVE_ID=... MIGRATE_DATABASE_URL=... PUBLIC_URL=... scripts/deploy-cloudflare.sh` | A Durable Object runs each Daemon. Images use Photon. The script migrates, builds with `VITEHUB_HOST=cloudflare` and runs `wrangler deploy`. Wrangler must be on `PATH` and logged in. `wrangler.json` keeps the order of the Durable Object migrations of the deployed Worker: when a build adds a class, add its tag at the end. |
-| Docker | See [Docker](#docker) | One server runs the app, the Queue workers, the Schedules and the Daemons, and migrates the Database when it starts. Chromium runs in its own container. |
+| Docker | `scripts/deploy-docker.sh <ssh target> <remote dir> <health url>`, see [Docker](#docker) | One server runs the app, the Queue workers, the Schedules and the Daemons, and migrates the Database when it starts. Chromium runs in its own container. |
 
 Vercel and Cloudflare do not migrate the Database when they deploy, so migrate it from your machine first. The Cloudflare script does it.
 
@@ -53,6 +53,8 @@ VITEHUB_SECRET=... docker compose up -d --build
 ```
 
 The app migrates the Database when it starts, and does not serve until the migration applies. A Database from an older schema fails it, because the tables exist: run `docker compose down -v` first.
+
+To deploy to a server over SSH, run `scripts/deploy-docker.sh <ssh target> <remote dir> <health url>`, or set `DOCKER_SSH`, `DOCKER_DIR` and `HEALTH_URL`. The script sends `git archive HEAD` of a pushed commit, runs `docker compose up -d --build` on the server, writes `DEPLOYED_COMMIT`, and waits until the health URL answers. It never writes or deletes the files that only the server keeps: `.env*`, `compose.override.yaml` (the server's ports, Database and networks), `cli.sh`, `conn.sh` and `sample.sh`. It deletes only the files that the previous deploy sent and HEAD no longer has, from the list in `.deployed-files`. Set `CLI_IMAGE=<tag>` to also build the `build` stage, the image that runs `vitehub` on the server.
 
 ## Try it
 
