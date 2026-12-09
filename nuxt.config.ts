@@ -67,6 +67,7 @@ export default defineNuxtConfig({
           blueskyReplyAllowDids: plain('BLUESKY_REPLY_ALLOW_DIDS'),
           visionModel: plain('VISION_MODEL'),
           maxDetectsPerHour: plain('MAX_DETECTS_PER_HOUR'),
+          maxFirehoseDetectsPerHour: plain('MAX_FIREHOSE_DETECTS_PER_HOUR'),
           maxVisionPerDay: plain('MAX_VISION_PER_DAY'),
           maxSubmitVisionPerDay: plain('MAX_SUBMIT_VISION_PER_DAY'),
           rescanAfterMs: plain('RESCAN_AFTER_MS'),

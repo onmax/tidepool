@@ -57,8 +57,8 @@ export function toDomain(input: string): string {
 
 /**
  * Records the sighting of a submitted domain and publishes detection unless the stored
- * scan is recent and did not error. The detection counts against `MAX_DETECTS_PER_HOUR`, as a
- * firehose sighting does.
+ * scan is recent and did not error. The detection counts against `MAX_DETECTS_PER_HOUR`, and
+ * may use the slots that `MAX_FIREHOSE_DETECTS_PER_HOUR` keeps from the firehose.
  */
 export async function queueSubmit(domain: string, deps: SubmitDeps): Promise<SubmitResult> {
   await deps.recordDomainSeen(domain)

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as v from 'valibot'
 import { createTestDb } from '../../test/test-db.ts'
 import { queueSubmit, SubmitSchema, toDomain, type SubmitDeps } from './submit.ts'
+import { publishBudgetedDetect } from './pipeline/firehose.ts'
 import type { Messages, Publisher } from './pipeline/index.ts'
 import { setDb, type ScanRow } from './store.ts'
 
@@ -175,5 +176,26 @@ test('a submission counts against the hourly detect budget', async () => {
   }
   finally {
     delete process.env.MAX_DETECTS_PER_HOUR
+  }
+})
+
+test('a busy firehose leaves room in the detect budget for submissions', async () => {
+  process.env.MAX_DETECTS_PER_HOUR = '3'
+  process.env.MAX_FIREHOSE_DETECTS_PER_HOUR = '2'
+  try {
+    const now = 1_900_010_000_000
+    const { deps, published } = makeDeps({ now: () => now })
+    const firehose = []
+    for (const domain of ['a.example', 'b.example', 'c.example']) {
+      firehose.push(await publishBudgetedDetect(deps.publish, { domain, reason: 'firehose' }, now))
+    }
+    assert.deepEqual(firehose, [true, true, false])
+    assert.equal((await queueSubmit('submitted.example', deps)).status, 'queued')
+    assert.equal((await queueSubmit('late.example', deps)).status, 'busy')
+    assert.deepEqual(published.map(p => p.message.domain), ['a.example', 'b.example', 'submitted.example'])
+  }
+  finally {
+    delete process.env.MAX_DETECTS_PER_HOUR
+    delete process.env.MAX_FIREHOSE_DETECTS_PER_HOUR
   }
 })

@@ -24,8 +24,10 @@ export const config = {
    *  cached result. Tighter than `rescanAfterMs` because the requester asked directly. */
   get replyFreshnessMs() { return num('REPLY_FRESHNESS_MS', 24 * 60 * 60 * 1000) },
   get verbose() { return text('VERBOSE') === '1' },
-  /** Most detections the firehose may publish in one hour. */
+  /** Most detections in one hour, from the firehose and the submit form together. */
   get maxDetectsPerHour() { return num('MAX_DETECTS_PER_HOUR', 60) },
+  /** Most of those detections that the firehose and its redirects may use. The rest stay for submissions. */
+  get maxFirehoseDetectsPerHour() { return num('MAX_FIREHOSE_DETECTS_PER_HOUR', 40) },
   /** Most vision calls in one day. */
   get maxVisionPerDay() { return num('MAX_VISION_PER_DAY', 50) },
   /** Most of those vision calls that submit-form scans may use in one day. */

@@ -65,7 +65,7 @@ function nextHandoff(message: Messages['detect'], state: DetectedState, now: num
 async function stageAdmitted(message: Messages['detect'], next: Handoff | null, now: number): Promise<Handoff | null> {
   if (!next) return null
   const exempt = next.topic !== 'detect' || message.reason === 'reply' || message.reason === 'rescan'
-  if (!exempt && !await claimDetect(now)) {
+  if (!exempt && !await claimDetect(message.reason, now)) {
     log.warn(`[detect] detect budget spent; not following ${message.domain} to ${next.message.domain}`)
     return null
   }
