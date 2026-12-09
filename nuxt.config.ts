@@ -27,7 +27,8 @@ export default defineNuxtConfig({
     channels: true,
     // The management API (set-key, inspect, activity) in production, for the owner only.
     connections: { management: { actor: './server/connections-auth.ts' } },
-    kv: true,
+    // On Vercel, Rate Limit counts in KV. Keep KV in the Postgres Database, so no Upstash.
+    kv: host === 'vercel' ? { driver: 'database' } : true,
     // Lets `vitehub daemon get --url` and the other operations reach a deployed app. Needs
     // VITEHUB_CONSOLE_KEY_<NAME> on the host.
     console: true,
@@ -40,8 +41,6 @@ export default defineNuxtConfig({
       cloudflare: { hyperdriveId: env({ source: env.source('HYPERDRIVE_ID') }) },
     },
     rateLimit: true,
-    // On Vercel, Rate Limit counts in KV. Keep KV in the Postgres Database, so no Upstash.
-    ...(host === 'vercel' && { kv: { driver: 'database' as const } }),
     blob: {
       serve: { access: 'public' },
       // The Vercel Blob store of this project is private. The serve route sends the objects.
@@ -58,10 +57,23 @@ export default defineNuxtConfig({
         server: {
           accessToken: env({ secret: true, source: env.source('ACCESS_TOKEN') }),
           aiGatewayApiKey: env({ secret: true, optional: true, source: env.source('AI_GATEWAY_API_KEY') }),
+          connectionsKey: env({ secret: true, optional: true, source: env.source('VITEHUB_CONNECTIONS_KEY') }),
+          discordBotToken: env({ secret: true, optional: true, source: env.source('DISCORD_BOT_TOKEN') }),
+          discordPublicKey: plain('DISCORD_PUBLIC_KEY'),
+          discordApplicationId: plain('DISCORD_APPLICATION_ID'),
+          discordTestGuildId: plain('DISCORD_TEST_GUILD_ID'),
+          blueskyHandle: plain('BLUESKY_HANDLE'),
+          blueskyReplyAllowDids: plain('BLUESKY_REPLY_ALLOW_DIDS'),
+          visionModel: plain('VISION_MODEL'),
           maxDetectsPerHour: plain('MAX_DETECTS_PER_HOUR'),
           maxVisionPerDay: plain('MAX_VISION_PER_DAY'),
+          maxSubmitVisionPerDay: plain('MAX_SUBMIT_VISION_PER_DAY'),
+          rescanAfterMs: plain('RESCAN_AFTER_MS'),
+          replyFreshnessMs: plain('REPLY_FRESHNESS_MS'),
           firehoseEnabled: plain('FIREHOSE_ENABLED'),
           firehoseFlushMs: plain('FIREHOSE_FLUSH_MS'),
+          jetstreamUrl: plain('JETSTREAM_URL'),
+          verbose: plain('VERBOSE'),
           publicUrl: plain('PUBLIC_URL'),
           blobPublicUrl: plain('BLOB_PUBLIC_URL'),
         },

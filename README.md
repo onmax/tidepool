@@ -10,8 +10,11 @@ This is a demo port of [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) by Dani
 cp .env.example .env
 docker run -d --name tidepool-pg -e POSTGRES_USER=tidepool -e POSTGRES_PASSWORD=tidepool -e POSTGRES_DB=tidepool -p 127.0.0.1:54329:5432 postgres:17
 pnpm install
+pnpm db:migrate
 pnpm dev
 ```
+
+The schema is one migration, and it changes with no upgrade path: this is demo data. When a pull moves the schema, reset the data and migrate again. For the container above, run `docker rm -f tidepool-pg` and start it again; for Docker, run `docker compose down -v`.
 
 Submit a site:
 
@@ -26,20 +29,28 @@ Every host deploys from `main`. `nuxt.config.ts` picks the host from `VITEHUB_HO
 
 | Host | Command | What differs |
 | --- | --- | --- |
-| Vercel | `vercel deploy --prod` | The `firehose` and `discord-gateway/discord` Daemons run in Vercel Daemon containers, from `Dockerfile.vitehub` and `vercel.json`. Every Schedule runs once a day, because Hobby allows no more. KV stays in the Database, and Blob is private. |
+| Vercel | `DATABASE_URL=<production url> pnpm db:migrate`, then `vercel deploy --prod` | The `firehose` and `discord-gateway/discord` Daemons run in Vercel Daemon containers, from `Dockerfile.vitehub` and `vercel.json`. Every Schedule runs once a day, because Hobby allows no more. KV stays in the Database, and Blob is private. |
 | Cloudflare | `HYPERDRIVE_ID=... MIGRATE_DATABASE_URL=... PUBLIC_URL=... scripts/deploy-cloudflare.sh` | A Durable Object runs each Daemon. Images use Photon. The script migrates, builds with `VITEHUB_HOST=cloudflare` and runs `wrangler deploy`. Wrangler must be on `PATH` and logged in. |
-| Docker | See [Docker](#docker) | One server runs the app, the Queue workers, the Schedules and the Daemons, with Chromium in the image. |
+| Docker | See [Docker](#docker) | One server runs the app, the Queue workers, the Schedules and the Daemons, and migrates the Database when it starts. Chromium runs in its own container. |
 
-Environment, by name. [`.env.example`](.env.example) lists every variable that the app reads.
+Vercel and Cloudflare do not migrate the Database when they deploy, so migrate it from your machine first. The Cloudflare script does it.
 
-- All hosts: `DATABASE_URL`, `ACCESS_TOKEN`, `VITEHUB_CONNECTIONS_KEY`, `PUBLIC_URL`, and `VITEHUB_CONSOLE_KEY_<NAME>` for `vitehub daemon get --url` and the other CLI operations on a deployed app. Set `MAX_DETECTS_PER_HOUR`, `MAX_VISION_PER_DAY` and `FIREHOSE_ENABLED` to change the limits.
+Environment, by name. [`.env.example`](.env.example) lists the variables that the app reads, with their defaults. The lines below add the ones that only one host needs.
+
+- All hosts: `DATABASE_URL`, `ACCESS_TOKEN`, `VITEHUB_CONNECTIONS_KEY`, `PUBLIC_URL`, and `VITEHUB_CONSOLE_KEY_<NAME>` for `vitehub daemon get --url` and the other CLI operations on a deployed app. The other variables in `.env.example` are optional.
 - Vercel: `BROWSER_CDP_URL` (a Browserless or Browserbase URL) for screenshots, a connected Vercel Blob store (`BLOB_STORE_ID`), and Vercel Queues. Run `pnpm exec vitehub prepare` with `VITEHUB_HOST=vercel` after you add or change a Daemon, and commit `vercel.json` and `Dockerfile.vitehub`. A production build fails with `DAEMON_VERCEL_CONFIG_STALE` when they are out of date.
-- Cloudflare: `HYPERDRIVE_ID` and `MIGRATE_DATABASE_URL` (a URL that your machine can reach) for the script, and `PUBLIC_URL`. Push the secrets once with `pnpm exec vitehub env push --host cloudflare --yes`. On the first deploy, pass them with `SECRETS_FILE=<json>`. Set `FIREHOSE_FLUSH_MS=10000`; the script does.
+- Cloudflare: `HYPERDRIVE_ID` and `MIGRATE_DATABASE_URL` (a URL that your machine can reach) for the script, and `PUBLIC_URL`. The build copies every other variable of `.env.example` that is set in your shell to the Worker `vars`, except the secrets: `ACCESS_TOKEN`, `AI_GATEWAY_API_KEY`, `VITEHUB_CONNECTIONS_KEY` and `DISCORD_BOT_TOKEN`. Push those once with `pnpm exec vitehub env push --host cloudflare --yes`. On the first deploy, pass them with `SECRETS_FILE=<json>`. The script sets `FIREHOSE_FLUSH_MS=10000`.
 - Docker: `DATABASE_URL` and the variables above, in `compose.yaml`.
 
 ## Docker
 
 The Docker host runs from `Dockerfile` and `compose.yaml`. See those files for the services and the variables that they pass.
+
+```bash
+ACCESS_TOKEN=... VITEHUB_SECRET=... docker compose up -d --build
+```
+
+The app migrates the Database when it starts, and does not serve until the migration applies. A Database from an older schema fails it, because the tables exist: run `docker compose down -v` first.
 
 ## Try it
 
@@ -77,7 +88,7 @@ The management API that `set-key`, `inspect` and `activity` call is on in produc
 printf %s "$APP_PASSWORD" | VITEHUB_CONNECTIONS_COOKIE="access_token=$ACCESS_TOKEN" pnpm exec vitehub connections set-key bluesky --url <app>
 ```
 
-Mentions come in two ways. The firehose Daemon gives a post that mentions the account to `useChannel('bluesky').receive()`. The `mentions` Schedule calls `pull()` every five minutes, to catch what the firehose missed, and it starts from the time of the first run. Both paths give the same post URI, so Channels runs the `mention` handler once.
+Mentions come in two ways. The firehose Daemon gives a post that mentions the account to `useChannel('bluesky').receive()`. The `mentions` Schedule calls `pull()` to catch what the firehose missed, every five minutes on Docker and Cloudflare and once a day on Vercel, and it starts from the time of the first run. Both paths give the same post URI, so Channels runs the `mention` handler once.
 
 The handler records every mention that has a link. It queues a `reply` only when the author's DID is in `BLUESKY_REPLY_ALLOW_DIDS`. The adapter checks the same list on `send`, so a reply to any other DID fails with `BLUESKY_REPLY_NOT_ALLOWED` even if the handler had a bug. A reply sends with `idempotencyKey: reply:<post>:<domain>`, so a retry never posts twice.
 
@@ -102,7 +113,7 @@ The handler records every mention that has a link. It queues a `reply` only when
 - A Bluesky reply goes only to a DID in `BLUESKY_REPLY_ALLOW_DIDS`. The Connection signs in only as `BLUESKY_HANDLE`. Leave both empty to turn Bluesky off.
 - The Discord bot answers only in `DISCORD_TEST_GUILD_ID`.
 - `MAX_DETECTS_PER_HOUR` (60) caps the scans from the firehose and the submit form together. `MAX_VISION_PER_DAY` (50) caps the screenshots, and `MAX_SUBMIT_VISION_PER_DAY` (20) is the most of those that submitted sites can use.
-- `FIREHOSE_ENABLED=0` stops the firehose.
+- `FIREHOSE_ENABLED=0` stops the firehose. It runs by default, and `.env.example` turns it off for a local run.
 - Pages, the read APIs, Blob images and the submit form are public. The Rate Limit primitive allows 5 submissions per minute per address. A submission that finds the hour's detect budget spent queues nothing and answers `busy`.
 - A screenshot is taken only when `AI_GATEWAY_API_KEY` is set, and is stored in Blob only after the vision model has read it. A page or reply never shows a screenshot that has no verdict. An `nsfw` one is blurred on the page and marked as a spoiler or with a self-label in a reply.
 - The Connections management API needs `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie. The operations and the CLI go through ViteHub's own routes, which check the Console key.

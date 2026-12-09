@@ -3,7 +3,9 @@
 #
 #   HYPERDRIVE_ID=<id> MIGRATE_DATABASE_URL=<postgres url> PUBLIC_URL=<worker url> scripts/deploy-cloudflare.sh
 #
-# The plain values below go to the Worker `vars` (`cloudflare.vars` in nuxt.config.ts).
+# The plain values below, and every other plain variable of .env.example set in this shell
+# (BLUESKY_HANDLE, DISCORD_TEST_GUILD_ID, VISION_MODEL, ...), go to the Worker `vars`
+# (`cloudflare.vars` in nuxt.config.ts).
 # Secrets are not here: set them once with `vitehub env push --host cloudflare --yes`.
 # `env push` needs a deployed Worker version, so the first deploy passes the secrets with
 # `wrangler deploy --secrets-file <json>` instead (`SECRETS_FILE=<json>` here).
