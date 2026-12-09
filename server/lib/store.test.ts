@@ -20,7 +20,7 @@ test('a recorded notification reads as notified and is recorded once', async () 
   await store.recordNotification('sink.example', 'sink')
   await store.recordNotification('sink.example', 'sink')
   const rows = await db.query<{ posted_at: number }>(
-    'SELECT posted_at FROM notifications WHERE domain = $1 AND channel = $2',
+    'SELECT posted_at::float8 AS posted_at FROM notifications WHERE domain = $1 AND channel = $2',
     ['sink.example', 'sink'],
   )
   assert.equal(rows.length, 1)
@@ -41,7 +41,7 @@ test('re-observing the same state bumps observations on the same row', async () 
   assert.equal(row!.observations, 2)
   assert.ok(row!.id > 0)
   const count = await db.one<{ c: number }>(
-    'SELECT COUNT(*) AS c FROM version_checks WHERE domain = $1',
+    'SELECT COUNT(*)::int AS c FROM version_checks WHERE domain = $1',
     ['stable.example'],
   )
   assert.equal(count!.c, 1)
@@ -65,7 +65,7 @@ test('a changed state appends a new row', async () => {
     checkedAt: 2_000,
   })
   const count = await db.one<{ c: number }>(
-    'SELECT COUNT(*) AS c FROM version_checks WHERE domain = $1',
+    'SELECT COUNT(*)::int AS c FROM version_checks WHERE domain = $1',
     ['changed.example'],
   )
   assert.equal(count!.c, 2)

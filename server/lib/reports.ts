@@ -1,5 +1,5 @@
 import { db } from './db/vitehub.ts'
-import type { ScanRow } from './store.ts'
+import { getScan } from './store.ts'
 
 export interface DomainRow {
   domain: string
@@ -17,9 +17,15 @@ export interface NotificationRow {
 /** What the store holds about one domain: its scan, sightings, notifications and Tranco rank. */
 export async function domainReport(domain: string) {
   const [scan, seen, notifications, rank] = await Promise.all([
-    db.one<ScanRow>('SELECT * FROM scans WHERE domain = $1', [domain]),
-    db.one<DomainRow>('SELECT * FROM domains WHERE domain = $1', [domain]),
-    db.query<NotificationRow>('SELECT * FROM notifications WHERE domain = $1 ORDER BY posted_at', [domain]),
+    getScan(domain),
+    db.one<DomainRow>(`
+      SELECT domain, first_seen_at::float8 AS first_seen_at, last_seen_at::float8 AS last_seen_at, seen_count
+      FROM domains WHERE domain = $1
+    `, [domain]),
+    db.query<NotificationRow>(
+      'SELECT domain, channel, posted_at::float8 AS posted_at FROM notifications WHERE domain = $1 ORDER BY posted_at',
+      [domain],
+    ),
     db.one<{ rank: number }>('SELECT rank FROM tranco_rank WHERE domain = $1', [domain]),
   ])
   return { scan, seen, notifications, rank: rank?.rank ?? null }
@@ -42,21 +48,21 @@ export async function storeTotals() {
     db.one<TotalsRow>(`
       SELECT s.*, d.*
       FROM (
-        SELECT COUNT(*) AS scans,
-               COUNT(*) FILTER (WHERE is_nuxt) AS nuxt_hits,
-               COUNT(*) FILTER (WHERE error IS NOT NULL) AS errors,
-               COUNT(*) FILTER (WHERE outcome = 'blocked') AS blocked,
-               MAX(scanned_at) AS last_scan_at
+        SELECT COUNT(*)::int AS scans,
+               (COUNT(*) FILTER (WHERE is_nuxt))::int AS nuxt_hits,
+               (COUNT(*) FILTER (WHERE error IS NOT NULL))::int AS errors,
+               (COUNT(*) FILTER (WHERE outcome = 'blocked'))::int AS blocked,
+               MAX(scanned_at)::float8 AS last_scan_at
         FROM scans
       ) s, (
-        SELECT COUNT(*) AS domains,
-               COUNT(*) FILTER (WHERE s.domain IS NULL) AS pending_scan
+        SELECT COUNT(*)::int AS domains,
+               (COUNT(*) FILTER (WHERE s.domain IS NULL))::int AS pending_scan
         FROM domains d
         LEFT JOIN scans s ON s.domain = d.domain
       ) d
     `),
     db.query<{ version: string, count: number }>(`
-      SELECT COALESCE(nuxt_version, 'unknown') AS version, COUNT(*) AS count
+      SELECT COALESCE(nuxt_version, 'unknown') AS version, COUNT(*)::int AS count
       FROM scans WHERE is_nuxt
       GROUP BY version ORDER BY COUNT(*) DESC
     `),
@@ -78,7 +84,7 @@ export async function storeTotals() {
 /** How many Nuxt hits each detection signal fired on. */
 export async function signalCounts(): Promise<Record<string, number>> {
   const rows = await db.query<{ name: string, count: number }>(`
-    SELECT signal->>'name' AS name, COUNT(DISTINCT s.domain) AS count
+    SELECT signal->>'name' AS name, COUNT(DISTINCT s.domain)::int AS count
     FROM scans s, jsonb_array_elements(s.signals) AS signal
     WHERE s.is_nuxt
     GROUP BY name

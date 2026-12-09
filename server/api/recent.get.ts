@@ -51,8 +51,8 @@ export default defineCachedHandler(async (event): Promise<RecentResponse> => {
     scanned_at: number | null
     error: string | null
   }>(`
-    SELECT d.domain, d.first_seen_at, d.last_seen_at, d.seen_count,
-           s.is_nuxt, s.nuxt_version, s.confidence, s.scanned_at, s.error
+    SELECT d.domain, d.first_seen_at::float8 AS first_seen_at, d.last_seen_at::float8 AS last_seen_at, d.seen_count,
+           s.is_nuxt, s.nuxt_version, s.confidence, s.scanned_at::float8 AS scanned_at, s.error
     FROM domains d
     LEFT JOIN scans s ON s.domain = d.domain
     WHERE ${where}

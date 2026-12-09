@@ -27,6 +27,20 @@ export async function withTransaction<T>(fn: () => Promise<T>): Promise<T> {
   return getDb().transaction(tx => currentTransaction.run(tx, fn))
 }
 
+// Postgres drivers read `bigint` as a string. Each query casts the `bigint` columns it reads
+// to `float8`: the millisecond times and serial ids here stay far below 2^53.
+
+const SCAN_COLUMNS = `domain, scanned_at::float8 AS scanned_at, is_nuxt, nuxt_version, confidence, signals,
+  final_url, title, og_image, redirected_to, error, outcome, block_signal, http_status, hosting_platform,
+  hosting_cdn, screenshot_key, og_image_key, nsfw_label, nsfw_classified_at::float8 AS nsfw_classified_at,
+  alt_text, capture_quality, site_category, vision_model, captured_at::float8 AS captured_at`
+
+const REPLY_REQUEST_COLUMNS = `message_id, domain, channel, author_id, target, requested_at::float8 AS requested_at,
+  replied_at::float8 AS replied_at, status, attempts, last_error`
+
+const OUTBOX_COLUMNS = `id::float8 AS id, topic, payload, idempotency_key, created_at::float8 AS created_at,
+  published_at::float8 AS published_at, attempts, last_error, next_attempt_at::float8 AS next_attempt_at`
+
 export interface ScanRow {
   domain: string
   scanned_at: number
@@ -90,7 +104,7 @@ export async function recordDomainSeen(domain: string): Promise<void> {
 }
 
 export async function getScan(domain: string): Promise<ScanRow | undefined> {
-  return getDb().one<ScanRow>('SELECT * FROM scans WHERE domain = $1', [domain])
+  return getDb().one<ScanRow>(`SELECT ${SCAN_COLUMNS} FROM scans WHERE domain = $1`, [domain])
 }
 
 /**
@@ -241,7 +255,7 @@ export interface VersionCheckRow {
 
 export async function lastVersionCheck(domain: string): Promise<VersionCheckRow | undefined> {
   return getDb().one<VersionCheckRow>(`
-    SELECT id, checked_at, is_nuxt, nuxt_version, outcome, block_signal, observations FROM version_checks
+    SELECT id::float8 AS id, checked_at::float8 AS checked_at, is_nuxt, nuxt_version, outcome, block_signal, observations FROM version_checks
     WHERE domain = $1 ORDER BY checked_at DESC LIMIT 1
   `, [domain])
 }
@@ -350,7 +364,7 @@ export async function recordReplyRequest(message: Messages['reply'], status: 'pe
  */
 export async function pendingRepliesForDomain(domain: string): Promise<ReplyRequestRow[]> {
   return getDb().query<ReplyRequestRow>(
-    `SELECT * FROM reply_requests WHERE domain = $1 AND status = 'pending' ORDER BY requested_at ASC`,
+    `SELECT ${REPLY_REQUEST_COLUMNS} FROM reply_requests WHERE domain = $1 AND status = 'pending' ORDER BY requested_at ASC`,
     [domain],
   )
 }
@@ -358,7 +372,7 @@ export async function pendingRepliesForDomain(domain: string): Promise<ReplyRequ
 /** The oldest pending requests made before `before`. */
 export async function pendingRepliesBefore(before: number, limit: number): Promise<ReplyRequestRow[]> {
   return getDb().query<ReplyRequestRow>(
-    `SELECT * FROM reply_requests WHERE status = 'pending' AND requested_at < $1 ORDER BY requested_at ASC LIMIT $2`,
+    `SELECT ${REPLY_REQUEST_COLUMNS} FROM reply_requests WHERE status = 'pending' AND requested_at < $1 ORDER BY requested_at ASC LIMIT $2`,
     [before, limit],
   )
 }
@@ -405,11 +419,11 @@ export async function markReplyFailed(messageId: string, domain: string, error: 
  * pending-flush path on the rare race where both run.
  */
 export async function hasReplied(messageId: string, domain: string): Promise<boolean> {
-  const row = await getDb().one<{ replied_at: number | null }>(
-    'SELECT replied_at FROM reply_requests WHERE message_id = $1 AND domain = $2',
+  const row = await getDb().one<{ replied: boolean }>(
+    'SELECT replied_at IS NOT NULL AS replied FROM reply_requests WHERE message_id = $1 AND domain = $2',
     [messageId, domain],
   )
-  return !!row?.replied_at
+  return row?.replied ?? false
 }
 
 export interface OutboxRow {
@@ -441,7 +455,7 @@ export async function enqueueOutbox(input: { topic: string, payload: unknown, id
 
 export async function unpublishedOutbox(keys: string[]): Promise<OutboxRow[]> {
   return getDb().query<OutboxRow>(
-    'SELECT * FROM outbox WHERE idempotency_key = ANY($1::text[]) AND published_at IS NULL ORDER BY id',
+    `SELECT ${OUTBOX_COLUMNS} FROM outbox WHERE idempotency_key = ANY($1::text[]) AND published_at IS NULL ORDER BY id`,
     [keys],
   )
 }
@@ -486,7 +500,7 @@ export interface DueOutboxQuery {
  */
 export async function lockDueOutbox(query: DueOutboxQuery): Promise<OutboxRow[]> {
   return getDb().query<OutboxRow>(`
-    SELECT * FROM outbox
+    SELECT ${OUTBOX_COLUMNS} FROM outbox
     WHERE published_at IS NULL AND created_at < $1
       AND attempts < $5 AND (next_attempt_at IS NULL OR next_attempt_at <= $6)
       AND ($2::bigint IS NULL OR (created_at, id) > ($2::bigint, $3::bigint))

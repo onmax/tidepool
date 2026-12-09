@@ -1,10 +1,5 @@
-import pg from 'pg'
 import { useDatabase, type PostgresTransaction } from 'vite-hub/database'
 import { withoutNul, type Db } from './client.ts'
-
-// Postgres hands back `int8`/`bigint` (including every `COUNT(*)`) as a string. Every
-// caller here treats timestamps and counts as numbers.
-pg.types.setTypeParser(20, Number)
 
 // The database is resolved on every call: on Cloudflare each request has its own.
 const database = () => useDatabase('default').db

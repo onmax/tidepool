@@ -40,10 +40,10 @@ class PgliteDb implements Db {
 
 /**
  * A migrated, in-process Postgres for tests. Same `Db` contract as production, including
- * `int8` arriving as a number, so store-level tests exercise the real SQL.
+ * `int8` arriving as a string as node-postgres reads it, so a query that forgets its cast fails here.
  */
 export async function createTestDb(): Promise<Db> {
-  const pglite = await PGlite.create({ parsers: { 20: Number } })
+  const pglite = await PGlite.create({ parsers: { 20: (value: string) => value } })
   const db = new PgliteDb(pglite, pglite)
   await migrate(db)
   return db

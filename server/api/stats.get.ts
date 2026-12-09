@@ -7,7 +7,7 @@ export default defineEventHandler(async (): Promise<StatsResponse> => {
   const [{ versions: rawVersions, ...totals }, notificationChannels, hosting, published] = await Promise.all([
     storeTotals(),
     db.query<{ channel: string, count: number }>(`
-      SELECT channel, COUNT(*) AS count FROM notifications
+      SELECT channel, COUNT(*)::int AS count FROM notifications
       GROUP BY channel
     `),
     db.query<{ label: string, count: number }>(`
@@ -15,7 +15,7 @@ export default defineEventHandler(async (): Promise<StatsResponse> => {
         hosting_platform,
         CASE WHEN hosting_cdn IS NOT NULL THEN hosting_cdn || ' (cdn)' END,
         'unknown'
-      ) AS label, COUNT(*) AS count
+      ) AS label, COUNT(*)::int AS count
       FROM scans WHERE is_nuxt
       GROUP BY label ORDER BY COUNT(*) DESC
     `),

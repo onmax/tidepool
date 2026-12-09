@@ -140,7 +140,7 @@ export class FirehoseBatcher {
     const domains = [...new Set([...due, ...counted])]
     try {
       const scans = await this.#db.query<{ domain: string, scanned_at: number }>(
-        'SELECT domain, scanned_at FROM scans WHERE domain = ANY($1)',
+        'SELECT domain, scanned_at::float8 AS scanned_at FROM scans WHERE domain = ANY($1)',
         [domains],
       )
       const scannedAt = new Map(scans.map(row => [row.domain, row.scanned_at]))

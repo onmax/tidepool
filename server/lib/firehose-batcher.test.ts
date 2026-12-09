@@ -44,7 +44,7 @@ test('repeat sightings in one window collapse into one upsert that adds the coun
   batcher.stop()
 
   const rows = await db.query<{ domain: string, seen_count: number, first_seen_at: number, last_seen_at: number }>(
-    'SELECT domain, seen_count, first_seen_at, last_seen_at FROM domains ORDER BY domain',
+    'SELECT domain, seen_count, first_seen_at::float8 AS first_seen_at, last_seen_at::float8 AS last_seen_at FROM domains ORDER BY domain',
   )
   assert.deepEqual(rows, [
     { domain: 'other.example', seen_count: 1, first_seen_at: NOW, last_seen_at: NOW },
@@ -66,7 +66,7 @@ test('a later flush adds to the existing count and only moves last_seen_at', asy
   second.stop()
 
   const row = await db.one<{ seen_count: number, first_seen_at: number, last_seen_at: number }>(
-    'SELECT seen_count, first_seen_at, last_seen_at FROM domains WHERE domain = $1',
+    'SELECT seen_count, first_seen_at::float8 AS first_seen_at, last_seen_at::float8 AS last_seen_at FROM domains WHERE domain = $1',
     ['later.example'],
   )
   assert.deepEqual(row, { seen_count: 2, first_seen_at: NOW, last_seen_at: NOW + 500 })

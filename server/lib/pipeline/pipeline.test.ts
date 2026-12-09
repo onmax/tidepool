@@ -806,8 +806,13 @@ test('a domain that is a private IP literal is stored as blocked without a reque
 
 const failingPublisher: Publisher = { send: async () => { throw new Error('queue unavailable') } }
 
-async function outboxRow(key: string): Promise<OutboxRow | undefined> {
-  const rows = await db.query<OutboxRow>('SELECT * FROM outbox WHERE idempotency_key = $1', [key])
+type OutboxState = Pick<OutboxRow, 'topic' | 'payload' | 'published_at' | 'attempts' | 'last_error' | 'next_attempt_at'>
+
+async function outboxRow(key: string): Promise<OutboxState | undefined> {
+  const rows = await db.query<OutboxState>(`
+    SELECT topic, payload, published_at::float8 AS published_at, attempts, last_error, next_attempt_at::float8 AS next_attempt_at
+    FROM outbox WHERE idempotency_key = $1
+  `, [key])
   assert.ok(rows.length <= 1)
   return rows[0]
 }
@@ -926,7 +931,7 @@ test('a failed row waits for its own retry and does not block the rows after it'
   assert.ok((await outboxRow(keys[0]!))?.published_at)
   assert.ok((await outboxRow(keys[2]!))?.published_at)
   const failed = await outboxRow(keys[1]!)
-  assert.deepEqual([failed?.published_at, failed?.attempts, failed?.last_error, Number(failed?.next_attempt_at)], [null, 1, 'queue unavailable', now + 60_000])
+  assert.deepEqual([failed?.published_at, failed?.attempts, failed?.last_error, failed?.next_attempt_at], [null, 1, 'queue unavailable', now + 60_000])
 
   const { publisher, sent } = recordingPublisher()
   assert.deepEqual(await sweepOutbox(publisher, now + 59_000), { published: 0, failed: 0, pruned: 0 })

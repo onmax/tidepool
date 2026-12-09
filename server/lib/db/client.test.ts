@@ -13,14 +13,13 @@ after(async () => {
   await db.close()
 })
 
-test('COUNT(*) comes back as a number, not a string', async () => {
+test('int8 comes back as a string unless the query casts it', async () => {
   await db.query(
     'INSERT INTO domains (domain, first_seen_at, last_seen_at, seen_count) VALUES ($1, $2, $3, $4)',
     ['count.example', 1, 2, 1],
   )
-  const row = await db.one<{ c: number }>('SELECT COUNT(*) AS c FROM domains')
-  assert.equal(typeof row!.c, 'number')
-  assert.equal(row!.c, 1)
+  const row = await db.one<{ raw: string, c: number }>('SELECT COUNT(*) AS raw, COUNT(*)::int AS c FROM domains')
+  assert.deepEqual(row, { raw: '1', c: 1 })
 })
 
 test('NUL bytes are stripped from text parameters, including unnest arrays', async () => {
@@ -36,27 +35,4 @@ test('NUL bytes are stripped from text parameters, including unnest arrays', asy
     `SELECT domain FROM domains WHERE domain LIKE 'nul%' ORDER BY domain`,
   )
   assert.deepEqual(rows.map(r => r.domain), ['nul-array.example', 'nul.example'])
-})
-
-test('bigint columns come back as numbers', async () => {
-  const written = 1_760_000_000_123
-  await db.query(
-    'INSERT INTO domains (domain, first_seen_at, last_seen_at) VALUES ($1, $2, $3)',
-    ['bigint.example', written, written],
-  )
-  const row = await db.one<{ first_seen_at: number, last_seen_at: number }>(
-    'SELECT first_seen_at, last_seen_at FROM domains WHERE domain = $1',
-    ['bigint.example'],
-  )
-  assert.equal(typeof row!.first_seen_at, 'number')
-  assert.equal(row!.first_seen_at, written)
-  assert.equal(row!.last_seen_at, written)
-})
-
-test('unnest over a bigint[] yields numbers', async () => {
-  const rows = await db.query<{ a: number, b: string }>(
-    'SELECT a, b FROM unnest($1::bigint[], $2::text[]) AS u(a, b)',
-    [[7], ['x']],
-  )
-  assert.deepEqual(rows, [{ a: 7, b: 'x' }])
 })

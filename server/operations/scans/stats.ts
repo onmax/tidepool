@@ -16,10 +16,10 @@ export default defineOperation({
   run: async () => {
     const [totals, notified, dueForRescan, signals, recentHits, recentErrors, topSeen] = await Promise.all([
       storeTotals(),
-      count('SELECT COUNT(*) AS c FROM notifications'),
-      count('SELECT COUNT(*) AS c FROM scans WHERE scanned_at < $1', [Date.now() - config.rescanAfterMs]),
+      count('SELECT COUNT(*)::int AS c FROM notifications'),
+      count('SELECT COUNT(*)::int AS c FROM scans WHERE scanned_at < $1', [Date.now() - config.rescanAfterMs]),
       signalCounts(),
-      db.query('SELECT domain, confidence, nuxt_version, title, scanned_at FROM scans WHERE is_nuxt ORDER BY scanned_at DESC LIMIT 10'),
+      db.query('SELECT domain, confidence, nuxt_version, title, scanned_at::float8 AS scanned_at FROM scans WHERE is_nuxt ORDER BY scanned_at DESC LIMIT 10'),
       db.query('SELECT domain, error FROM scans WHERE error IS NOT NULL ORDER BY scanned_at DESC LIMIT 5'),
       db.query('SELECT domain, seen_count FROM domains ORDER BY seen_count DESC LIMIT 5'),
     ])

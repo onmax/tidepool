@@ -65,7 +65,7 @@ export default defineSchedule({
         FROM ${STAGING_TABLE} s
         WHERE EXISTS (SELECT 1 FROM scans x WHERE x.domain = s.domain)
       `, [now])
-      const row = await tx.one<{ c: number }>('SELECT COUNT(*) AS c FROM tranco_rank')
+      const row = await tx.one<{ c: number }>('SELECT COUNT(*)::int AS c FROM tranco_rank')
       return row?.c ?? 0
     })
     await setMeta(db, INGESTED_AT_KEY, String(now))

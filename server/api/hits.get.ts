@@ -60,9 +60,9 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
   const pageParams = [...params, PAGE_SIZE, (page - 1) * PAGE_SIZE]
 
   const [totalRow, rows] = await Promise.all([
-    db.one<{ c: number }>(`SELECT COUNT(*) AS c FROM scans s WHERE ${where}`, params),
+    db.one<{ c: number }>(`SELECT COUNT(*)::int AS c FROM scans s WHERE ${where}`, params),
     db.query<Pick<ScanRow, 'domain' | 'scanned_at' | 'nuxt_version' | 'confidence' | 'signals' | 'final_url' | 'title' | 'screenshot_key' | 'og_image_key' | 'nsfw_label' | 'alt_text' | 'capture_quality' | 'site_category'> & { seen_count: number | null, tranco_rank_value: number | null }>(`
-      SELECT s.domain, s.scanned_at, s.nuxt_version, s.confidence, s.signals,
+      SELECT s.domain, s.scanned_at::float8 AS scanned_at, s.nuxt_version, s.confidence, s.signals,
              s.final_url, s.title,
              s.screenshot_key, s.og_image_key, s.nsfw_label,
              s.alt_text, s.capture_quality, s.site_category,
@@ -77,7 +77,7 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
     `, pageParams),
   ])
 
-  const total = Number(totalRow?.c ?? 0)
+  const total = totalRow?.c ?? 0
 
   return {
     total,
