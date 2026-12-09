@@ -32,9 +32,8 @@ export interface StatsResponse {
     notifications: number
     pendingScan: number
     blocked: number
-    // SQL `MAX` returns null on an empty table, but the type stays non-null to keep the
-    // template binding for `<NuxtTime :datetime>` simple.
-    lastScanAt: number
+    /** Null before the first scan. */
+    lastScanAt: number | null
   }
   versions: Array<{ version: string, count: number, bucket: VersionBucket }>
   /** Hosting breakdown over confirmed Nuxt hits. `label` is the platform slug, the CDN

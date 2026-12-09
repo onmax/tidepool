@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { defineOperation } from 'vite-hub/operations'
-import { db } from '~~/server/lib/db/vitehub.ts'
+import { domainReport } from '~~/server/lib/reports.ts'
 import { toDomain } from '~~/server/lib/submit.ts'
 
 export default defineOperation({
@@ -10,12 +10,7 @@ export default defineOperation({
   cli: { positional: ['domain'] },
   run: async ({ domain: raw }) => {
     const domain = toDomain(raw)
-    const [scan, seen, notifications, rank] = await Promise.all([
-      db.one('SELECT * FROM scans WHERE domain = $1', [domain]),
-      db.one('SELECT first_seen_at, last_seen_at, seen_count FROM domains WHERE domain = $1', [domain]),
-      db.query('SELECT channel, posted_at FROM notifications WHERE domain = $1 ORDER BY posted_at', [domain]),
-      db.one<{ rank: number }>(`SELECT rank FROM tranco_rank WHERE domain = $1`, [domain]),
-    ])
-    return { domain, scan: scan ?? null, seen: seen ?? null, notifications, rank: rank?.rank ?? null }
+    const { scan, seen, notifications, rank } = await domainReport(domain)
+    return { domain, scan: scan ?? null, seen: seen ?? null, notifications, rank }
   },
 })

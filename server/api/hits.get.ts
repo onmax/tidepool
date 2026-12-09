@@ -1,8 +1,10 @@
 import { defineCachedFunction } from 'nitro/cache'
 import { defineEventHandler, getQuery } from 'nuxt/server'
 import type { HitsResponse } from '#shared/api'
+import { db } from '../lib/db/vitehub.ts'
 import { CDN_CACHE, HITS_MAX_PAGE, isCanonicalHitsQuery, parseHitsPage, parseHitsVersion } from '../lib/hits-query.ts'
 import { parseSignals } from '../lib/signals.ts'
+import type { ScanRow } from '../lib/store.ts'
 
 const PAGE_SIZE = 30
 
@@ -58,8 +60,8 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
   const pageParams = [...params, PAGE_SIZE, (page - 1) * PAGE_SIZE]
 
   const [totalRow, rows] = await Promise.all([
-    one<{ c: number }>(`SELECT COUNT(*) AS c FROM scans s WHERE ${where}`, params),
-    query<Pick<ScanRow, 'domain' | 'scanned_at' | 'nuxt_version' | 'confidence' | 'signals' | 'final_url' | 'title' | 'screenshot_key' | 'og_image_key' | 'nsfw_label' | 'alt_text' | 'capture_quality' | 'site_category'> & { seen_count: number | null, tranco_rank_value: number | null }>(`
+    db.one<{ c: number }>(`SELECT COUNT(*) AS c FROM scans s WHERE ${where}`, params),
+    db.query<Pick<ScanRow, 'domain' | 'scanned_at' | 'nuxt_version' | 'confidence' | 'signals' | 'final_url' | 'title' | 'screenshot_key' | 'og_image_key' | 'nsfw_label' | 'alt_text' | 'capture_quality' | 'site_category'> & { seen_count: number | null, tranco_rank_value: number | null }>(`
       SELECT s.domain, s.scanned_at, s.nuxt_version, s.confidence, s.signals,
              s.final_url, s.title,
              s.screenshot_key, s.og_image_key, s.nsfw_label,
@@ -115,7 +117,7 @@ const queryHitsCached = defineCachedFunction(queryHits, {
 
 /** A version that npm has published, so the cache holds at most one entry set per release. */
 async function isPublishedVersion(version: string): Promise<boolean> {
-  return (await one<{ found: number }>('SELECT 1 AS found FROM nuxt_versions WHERE version = $1', [version])) !== null
+  return (await db.one<{ found: number }>('SELECT 1 AS found FROM nuxt_versions WHERE version = $1', [version])) !== undefined
 }
 
 export default defineEventHandler(async (event): Promise<HitsResponse> => {

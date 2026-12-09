@@ -1,6 +1,7 @@
 import { defineCachedHandler } from 'nitro/cache'
 import { getQuery } from 'nuxt/server'
 import type { RecentResponse } from '#shared/api'
+import { db } from '../lib/db/vitehub.ts'
 
 /** Allowlist mapping URL-friendly sort names to SQL fragments. */
 const SORTS = new Map([
@@ -39,7 +40,7 @@ export default defineCachedHandler(async (event): Promise<RecentResponse> => {
     case 'pending': where = 's.domain IS NULL'; break
   }
 
-  const rows = await query<{
+  const rows = await db.query<{
     domain: string
     first_seen_at: number
     last_seen_at: number

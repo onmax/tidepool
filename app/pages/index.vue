@@ -49,7 +49,7 @@ const unverifiedCount = computed(() =>
     </div>
 
     <p class="muted small">
-      last scan <NuxtTime :datetime="data.stats.lastScanAt" relative /> &middot;
+      <template v-if="data.stats.lastScanAt">last scan <NuxtTime :datetime="data.stats.lastScanAt" relative /> &middot;</template>
       {{ fmtNumber(data.stats.pendingScan) }} seen but never scanned &middot;
       {{ fmtNumber(data.stats.errors) }} scans errored &middot;
       {{ fmtNumber(data.stats.blocked) }} blocked by bot walls

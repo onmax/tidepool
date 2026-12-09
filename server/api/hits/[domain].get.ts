@@ -1,28 +1,17 @@
 import { createError, defineEventHandler, getRouterParam } from 'nuxt/server'
 import type { HitDetailResponse } from '#shared/api'
+import { domainReport } from '~~/server/lib/reports.ts'
 import { parseSignals } from '~~/server/lib/signals.ts'
 
 export default defineEventHandler(async (event): Promise<HitDetailResponse> => {
   const domain = getRouterParam(event, 'domain')
   if (!domain) throw createError({ status: 400, statusText: 'domain required' })
 
-  const scan = await one<ScanRow>(`SELECT * FROM scans WHERE domain = $1`, [domain])
+  const { scan, seen, notifications, rank } = await domainReport(domain)
   if (!scan) throw createError({ status: 404, statusText: 'not found' })
 
-  const [seen, notifications, rankRow] = await Promise.all([
-    one<DomainRow>(`SELECT * FROM domains WHERE domain = $1`, [domain]),
-    query<NotificationRow>(
-      `SELECT * FROM notifications WHERE domain = $1 ORDER BY posted_at`,
-      [domain],
-    ),
-    one<{ rank: number }>(
-      `SELECT rank FROM tranco_rank WHERE domain = $1`,
-      [domain],
-    ),
-  ])
-
   return {
-    rank: rankRow?.rank ?? null,
+    rank,
     domain: scan.domain,
     isNuxt: scan.is_nuxt,
     scannedAt: scan.scanned_at,
