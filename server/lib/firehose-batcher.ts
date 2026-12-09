@@ -12,8 +12,8 @@ export interface FirehoseBatcherOptions {
    *  event up to it is not counted again, but its domain is still offered to `enqueue`. */
   counted: number | null
   /** Hands a domain that is due a scan to the publisher. `false` means the publisher takes no
-   *  more this flush, so the rest wait for a later sighting. A throw keeps the domain and the
-   *  ones after it for the next flush. */
+   *  more this flush: new sightings wait for a later one, and domains kept from a failed
+   *  handoff stay pending. A throw keeps the domain and the ones after it for the next flush. */
   enqueue: (domain: string) => boolean | Promise<boolean>
   /** Stores the cursor once every detection up to it is handed over. */
   saveCursor: (cursor: number) => Promise<void>
@@ -137,7 +137,7 @@ export class FirehoseBatcher {
     }
 
     // The counts are stored, so from here a failure keeps only the domains to hand over.
-    const domains = [...new Set([...counted, ...due])]
+    const domains = [...new Set([...due, ...counted])]
     try {
       const scans = await this.#db.query<{ domain: string, scanned_at: number }>(
         'SELECT domain, scanned_at FROM scans WHERE domain = ANY($1)',
@@ -148,7 +148,11 @@ export class FirehoseBatcher {
         const last = scannedAt.get(domain)
         if (last !== undefined && now - last < this.#rescanAfterMs) continue
         try {
-          if (!await this.#enqueue(domain)) break
+          if (await this.#enqueue(domain)) continue
+          const kept = domains.slice(index).filter(rest => due.has(rest))
+          if (kept.length === 0) break
+          for (const rest of kept) this.#due.add(rest)
+          return
         }
         catch (err) {
           log.error(`[firehose] publish failed for ${domain}; retrying on the next tick`, err)

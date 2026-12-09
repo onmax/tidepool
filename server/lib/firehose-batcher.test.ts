@@ -375,3 +375,34 @@ test('after a restart, a replayed event up to the counted mark is offered but no
   const row = await db.one<{ seen_count: number }>('SELECT seen_count FROM domains WHERE domain = $1', ['replay.example'])
   assert.equal(row?.seen_count, 2)
 })
+
+test('a failed publish stays pending and holds the cursor while the budget is spent', async () => {
+  let mode: 'throw' | 'spent' | 'open' = 'throw'
+  const offered: string[] = []
+  const cursors: number[] = []
+  const batcher = new FirehoseBatcher({
+    db,
+    flushMs: 60_000,
+    rescanAfterMs: 1000,
+    counted: null,
+    saveCursor: async (cursor) => { cursors.push(cursor) },
+    enqueue: (domain) => {
+      offered.push(domain)
+      if (mode === 'throw') throw new Error('queue unavailable')
+      return mode === 'open'
+    },
+    now: () => NOW,
+  })
+  batcher.record('spent-kept.example', 10)
+  await batcher.flush()
+  mode = 'spent'
+  batcher.record('spent-new.example', 20)
+  await batcher.flush()
+  assert.deepEqual(cursors, [])
+  assert.equal(batcher.pending, 1)
+  mode = 'open'
+  await batcher.flush()
+  batcher.stop()
+  assert.deepEqual(offered, ['spent-kept.example', 'spent-kept.example', 'spent-kept.example'])
+  assert.deepEqual(cursors, [20])
+})
