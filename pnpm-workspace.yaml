@@ -32,3 +32,6 @@ overrides:
   '@vite-hub/schedule': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/schedule@0749875
   '@vite-hub/source': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/source@0749875
   '@vite-hub/web-container': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/web-container@0749875
+  # Nitro's tracer links a second copy of a package with an absolute path of the build machine, and that path
+  # breaks on Vercel (sharp cannot load detect-libc). libsql pins detect-libc 2.0.2, so keep one copy.
+  'detect-libc': 2.1.2

@@ -201,6 +201,7 @@ overrides:
   '@vite-hub/schedule': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/schedule@0749875
   '@vite-hub/source': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/source@0749875
   '@vite-hub/web-container': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/web-container@0749875
+  detect-libc: 2.1.2
 
 importers:
 
@@ -2511,10 +2512,6 @@ packages:
 
   destr@2.0.5:
     resolution: {integrity: sha512-ugFTXCtDZunbzasqBxrK93Ik/DRYsO6S/fedkWEMKqt04xZ4csmnmwGDBAb07QWNaGMAmnTIemsYZCksjATwsA==}
-
-  detect-libc@2.0.2:
-    resolution: {integrity: sha512-UX6sGumvvqSaXgdKGUsgZWqcUyIXZ/vZTrlRT/iobiKhGL0zL4d3osHj3uqllWJK+i+sixDS/3COVEOFbupFyw==}
-    engines: {node: '>=8'}
 
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
@@ -7046,8 +7043,6 @@ snapshots:
 
   destr@2.0.5: {}
 
-  detect-libc@2.0.2: {}
-
   detect-libc@2.1.2: {}
 
   devalue@6.0.4: {}
@@ -7635,7 +7630,7 @@ snapshots:
   libsql@0.5.29:
     dependencies:
       '@neon-rs/load': 0.0.4
-      detect-libc: 2.0.2
+      detect-libc: 2.1.2
     optionalDependencies:
       '@libsql/darwin-arm64': 0.5.29
       '@libsql/darwin-x64': 0.5.29
