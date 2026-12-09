@@ -1,6 +1,4 @@
 import { config } from '../config.ts'
-import { errorMessage } from '../errors.ts'
-import { log } from '../log.ts'
 import { claimBudget, releaseBudget } from '../store.ts'
 import { idempotencyKey } from './keys.ts'
 import type { Messages, Publisher } from './types.ts'
@@ -22,18 +20,4 @@ export async function publishBudgetedDetect(publish: Publisher, message: Message
     throw err
   }
   return true
-}
-
-/**
- * Publishes the detection caused by a firehose sighting of `domain`. Returns false when the
- * budget of the hour is spent. A failed publish is logged, and the next sighting tries again.
- */
-export async function publishFirehoseDetect(publish: Publisher, domain: string, now: number): Promise<boolean> {
-  try {
-    return await publishBudgetedDetect(publish, { domain, reason: 'firehose' }, now)
-  }
-  catch (err) {
-    log.error(`[firehose] publish failed for ${domain}:`, errorMessage(err))
-    return true
-  }
 }

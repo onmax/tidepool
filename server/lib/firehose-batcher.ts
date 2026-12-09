@@ -7,21 +7,38 @@ export interface FirehoseBatcherOptions {
   flushMs: number
   /** A stored scan older than this is due another one. */
   rescanAfterMs: number
-  /** Hand a domain that is due a scan to the publisher. `false` means the publisher takes no
-   *  more this flush, so the rest wait for a later sighting. */
+  /** The time of the last event whose sighting is stored, from `countedCursor`. A replayed
+   *  event up to it is not counted again, but its domain is still offered to `enqueue`. */
+  counted: number | null
+  /** Hands a domain that is due a scan to the publisher. `false` means the publisher takes no
+   *  more this flush, so the rest wait for a later sighting. A throw keeps the domain and the
+   *  ones after it for the next flush. */
   enqueue: (domain: string) => boolean | Promise<boolean>
-  /** Stores the cursor after the counts of a flush are stored and its detections are handed over. */
+  /** Stores the cursor once every detection up to it is handed over. */
   saveCursor: (cursor: number) => Promise<void>
   now?: () => number
 }
 
+const COUNTED_KEY = 'firehose:counted'
+
+/** The time, in microseconds, of the last event whose sighting a flush stored. */
+export async function countedCursor(db: Db): Promise<number | null> {
+  const row = await db.one<{ value: string }>('SELECT value FROM meta WHERE key = $1', [COUNTED_KEY])
+  return row ? Number(row.value) : null
+}
+
 /**
  * Coalesces the Jetstream firehose into periodic writes. `record` is synchronous so the
- * socket handler never awaits the database; every `flushMs` the accumulated domains and
- * the latest cursor are written in three statements, one flush at a time.
+ * socket handler never awaits the database. Every `flushMs` one transaction adds the counts
+ * and moves the counted mark, then the domains that are due a scan go to `enqueue`, one flush
+ * at a time.
  *
  * A domain seen several times in one window collapses into a single upsert that adds its
  * count, so a burst of posts costs one statement rather than one per post.
+ *
+ * Two marks make a restart safe. The counted mark commits with the counts, so a replay never
+ * counts a sighting twice. The cursor is saved only when every due domain is handed over, so
+ * a replay from it offers again the domains whose publish failed.
  */
 export class FirehoseBatcher {
   readonly #db: Db
@@ -32,6 +49,9 @@ export class FirehoseBatcher {
   readonly #now: () => number
   readonly #timer: ReturnType<typeof setInterval>
   #counts = new Map<string, number>()
+  /** Domains whose sightings are stored but whose detection is not handed over yet. */
+  #due = new Set<string>()
+  #counted: number | null
   #cursor: number | null = null
   #inflight: Promise<void> | null = null
 
@@ -39,6 +59,7 @@ export class FirehoseBatcher {
     this.#db = opts.db
     this.#flushMs = opts.flushMs
     this.#rescanAfterMs = opts.rescanAfterMs
+    this.#counted = opts.counted
     this.#enqueue = opts.enqueue
     this.#saveCursor = opts.saveCursor
     this.#now = opts.now ?? Date.now
@@ -48,8 +69,9 @@ export class FirehoseBatcher {
 
   /** Count one sighting of `domain`; `timeUs` is the event's Jetstream timestamp. */
   record(domain: string, timeUs?: number): void {
-    this.#counts.set(domain, (this.#counts.get(domain) ?? 0) + 1)
-    if (typeof timeUs === 'number' && (this.#cursor === null || timeUs > this.#cursor)) {
+    if (timeUs !== undefined && this.#counted !== null && timeUs <= this.#counted) this.#due.add(domain)
+    else this.#counts.set(domain, (this.#counts.get(domain) ?? 0) + 1)
+    if (timeUs !== undefined && (this.#cursor === null || timeUs > this.#cursor)) {
       this.#cursor = timeUs
     }
   }
@@ -60,7 +82,7 @@ export class FirehoseBatcher {
   }
 
   get pending(): number {
-    return this.#counts.size
+    return this.#counts.size + this.#due.size
   }
 
   stop(): void {
@@ -71,10 +93,12 @@ export class FirehoseBatcher {
    *  can never start a second one on top of it. */
   async flush(): Promise<void> {
     if (this.#inflight) return this.#inflight
-    if (this.#counts.size === 0) return
+    if (this.pending === 0) return
     const batch = this.#counts
+    const due = this.#due
     this.#counts = new Map()
-    this.#inflight = this.#write(batch).finally(() => { this.#inflight = null })
+    this.#due = new Set()
+    this.#inflight = this.#write(batch, due).finally(() => { this.#inflight = null })
     return this.#inflight
   }
 
@@ -84,50 +108,63 @@ export class FirehoseBatcher {
     await this.flush()
   }
 
-  async #write(batch: Map<string, number>): Promise<void> {
+  async #write(batch: Map<string, number>, due: Set<string>): Promise<void> {
     const cursor = this.#cursor
     const now = this.#now()
-    const domains = [...batch.keys()]
+    const counted = [...batch.keys()]
     try {
-      await this.#db.query(`
-        INSERT INTO domains (domain, first_seen_at, last_seen_at, seen_count)
-        SELECT domain, first_seen_at, last_seen_at, seen_count
-        FROM unnest($1::text[], $2::bigint[], $3::bigint[], $4::int[]) AS t(domain, first_seen_at, last_seen_at, seen_count)
-        ON CONFLICT (domain) DO UPDATE SET
-          last_seen_at = excluded.last_seen_at,
-          seen_count = domains.seen_count + excluded.seen_count
-      `, [
-        domains,
-        domains.map(() => now),
-        domains.map(() => now),
-        [...batch.values()],
-      ])
+      if (batch.size > 0) {
+        await this.#db.transaction(async (tx) => {
+          await tx.query(`
+            INSERT INTO domains (domain, first_seen_at, last_seen_at, seen_count)
+            SELECT domain, first_seen_at, last_seen_at, seen_count
+            FROM unnest($1::text[], $2::bigint[], $3::bigint[], $4::int[]) AS t(domain, first_seen_at, last_seen_at, seen_count)
+            ON CONFLICT (domain) DO UPDATE SET
+              last_seen_at = excluded.last_seen_at,
+              seen_count = domains.seen_count + excluded.seen_count
+          `, [counted, counted.map(() => now), counted.map(() => now), [...batch.values()]])
+          if (cursor !== null) {
+            await tx.query(`
+              INSERT INTO meta (key, value, updated_at) VALUES ($1, $2, $3)
+              ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+            `, [COUNTED_KEY, String(cursor), now])
+          }
+        })
+        if (cursor !== null) this.#counted = cursor
+      }
     }
     catch (err) {
       log.error('[firehose] flush failed; retrying on the next tick', err)
-      for (const [domain, count] of batch) {
-        this.#counts.set(domain, (this.#counts.get(domain) ?? 0) + count)
-      }
+      for (const [domain, count] of batch) this.#counts.set(domain, (this.#counts.get(domain) ?? 0) + count)
+      for (const domain of due) this.#due.add(domain)
       return
     }
 
-    // The counts are stored, so nothing below adds them again. The cursor is saved last: a
-    // restart before it replays this batch, which counts it again but loses no detection.
+    // The counts are stored, so from here a failure keeps only the domains to hand over.
+    const domains = [...new Set([...counted, ...due])]
     try {
       const scans = await this.#db.query<{ domain: string, scanned_at: number }>(
         'SELECT domain, scanned_at FROM scans WHERE domain = ANY($1)',
         [domains],
       )
       const scannedAt = new Map(scans.map(row => [row.domain, row.scanned_at]))
-      for (const domain of domains) {
+      for (const [index, domain] of domains.entries()) {
         const last = scannedAt.get(domain)
         if (last !== undefined && now - last < this.#rescanAfterMs) continue
-        if (!await this.#enqueue(domain)) break
+        try {
+          if (!await this.#enqueue(domain)) break
+        }
+        catch (err) {
+          log.error(`[firehose] publish failed for ${domain}; retrying on the next tick`, err)
+          for (const rest of domains.slice(index)) this.#due.add(rest)
+          return
+        }
       }
       if (cursor !== null) await this.#saveCursor(cursor)
     }
     catch (err) {
       log.error('[firehose] flush failed after the counts were stored', err)
+      for (const domain of domains) this.#due.add(domain)
     }
   }
 }

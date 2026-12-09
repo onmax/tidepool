@@ -4,10 +4,10 @@ import { config } from '../lib/config.ts'
 import { db } from '../lib/db/vitehub.ts'
 import { domainsFromUrls } from '../lib/domains.ts'
 import { extractMentionDids, extractUrls } from '../lib/extract.ts'
-import { FirehoseBatcher } from '../lib/firehose-batcher.ts'
+import { countedCursor, FirehoseBatcher } from '../lib/firehose-batcher.ts'
 import { resumableCursor, startJetstream } from '../lib/jetstream.ts'
 import { log } from '../lib/log.ts'
-import { publishFirehoseDetect } from '../lib/pipeline/firehose.ts'
+import { publishBudgetedDetect } from '../lib/pipeline/firehose.ts'
 import { publish } from '../lib/publish.ts'
 import { errorMessage } from '../lib/errors.ts'
 
@@ -37,7 +37,8 @@ export default defineDaemon<{ cursor: number | null }>({
       db,
       flushMs: config.firehoseFlushMs,
       rescanAfterMs: config.rescanAfterMs,
-      enqueue: domain => publishFirehoseDetect(publish, domain, Date.now()),
+      counted: await countedCursor(db),
+      enqueue: domain => publishBudgetedDetect(publish, { domain, reason: 'firehose' }, Date.now()),
       // The Daemon state holds the cursor, so `vitehub daemon get firehose` shows it.
       saveCursor: cursor => state.set({ cursor }),
     })

@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createTestDb } from '../../test/test-db.ts'
-import { FirehoseBatcher } from './firehose-batcher.ts'
+import { countedCursor, FirehoseBatcher } from './firehose-batcher.ts'
 import type { Db } from './db/client.ts'
 
 const NOW = 1_760_000_000_000
@@ -22,6 +22,7 @@ function makeBatcher(db: Db, enqueued: string[], now = NOW): FirehoseBatcher {
     db,
     flushMs: 60_000,
     rescanAfterMs: 1000,
+    counted: null,
     enqueue: (domain) => {
       enqueued.push(domain)
       return true
@@ -112,7 +113,7 @@ test('an empty window writes nothing', async () => {
     },
     one: (sql, params) => db.one(sql, params),
     exec: sql => db.exec(sql),
-    transaction: fn => db.transaction(fn),
+    transaction: fn => fn(countingDb),
     close: async () => {},
   }
 
@@ -140,7 +141,7 @@ test('a flush in progress is not overlapped, and work recorded meanwhile waits',
     },
     one: (sql, params) => db.one(sql, params),
     exec: sql => db.exec(sql),
-    transaction: fn => db.transaction(fn),
+    transaction: fn => fn(gatedDb),
     close: async () => {},
   }
 
@@ -175,7 +176,7 @@ test('drain waits out an in-flight flush and then writes what arrived meanwhile'
     },
     one: (sql, params) => db.one(sql, params),
     exec: sql => db.exec(sql),
-    transaction: fn => db.transaction(fn),
+    transaction: fn => fn(gatedDb),
     close: async () => {},
   }
 
@@ -208,7 +209,7 @@ test('a failed flush keeps its batch for the next tick', async () => {
     },
     one: (sql, params) => db.one(sql, params),
     exec: sql => db.exec(sql),
-    transaction: fn => db.transaction(fn),
+    transaction: fn => fn(flakyDb),
     close: async () => {},
   }
 
@@ -236,6 +237,7 @@ test('a failure after the upsert commits does not count the batch again', async 
     db,
     flushMs: 60_000,
     rescanAfterMs: 1000,
+    counted: null,
     saveCursor: async () => {},
     enqueue: () => {
       if (fail) throw new Error('queue unavailable')
@@ -263,7 +265,7 @@ test('a failed upsert keeps the batch for the next flush', async () => {
     },
     one: (sql, params) => db.one(sql, params),
     exec: sql => db.exec(sql),
-    transaction: fn => db.transaction(fn),
+    transaction: fn => fn(failingDb),
     close: async () => {},
   }
   const batcher = makeBatcher(failingDb, [])
@@ -285,6 +287,7 @@ test('the first refused enqueue ends the loop for the flush', async () => {
     db,
     flushMs: 60_000,
     rescanAfterMs: 1000,
+    counted: null,
     saveCursor: async () => {},
     enqueue: (domain) => {
       offered.push(domain)
@@ -305,6 +308,7 @@ test('the cursor is saved only after the detections of the batch are handed over
     db,
     flushMs: 60_000,
     rescanAfterMs: 1000,
+    counted: null,
     enqueue: (domain) => { steps.push(`enqueue ${domain}`); return true },
     saveCursor: async (cursor) => { steps.push(`cursor ${cursor}`) },
     now: () => NOW + 10_000_000,
@@ -313,4 +317,61 @@ test('the cursor is saved only after the detections of the batch are handed over
   await batcher.flush()
   batcher.stop()
   assert.deepEqual(steps, ['enqueue cursor-order.example', 'cursor 42'])
+})
+
+test('a failed publish keeps the cursor and offers the domain again on the next flush', async () => {
+  let fail = true
+  const offered: string[] = []
+  const cursors: number[] = []
+  const batcher = new FirehoseBatcher({
+    db,
+    flushMs: 60_000,
+    rescanAfterMs: 1000,
+    counted: null,
+    enqueue: (domain) => {
+      offered.push(domain)
+      if (fail) throw new Error('queue unavailable')
+      return true
+    },
+    saveCursor: async (cursor) => { cursors.push(cursor) },
+    now: () => NOW + 20_000_000,
+  })
+  batcher.record('publish-retry.example', 77)
+  await batcher.flush()
+  assert.deepEqual(cursors, [])
+  assert.equal(batcher.pending, 1)
+
+  fail = false
+  await batcher.flush()
+  batcher.stop()
+  assert.deepEqual(offered, ['publish-retry.example', 'publish-retry.example'])
+  assert.deepEqual(cursors, [77])
+  const row = await db.one<{ seen_count: number }>('SELECT seen_count FROM domains WHERE domain = $1', ['publish-retry.example'])
+  assert.equal(row?.seen_count, 1)
+})
+
+test('after a restart, a replayed event up to the counted mark is offered but not counted again', async () => {
+  const first = makeBatcher(db, [], NOW + 30_000_000)
+  first.record('replay.example', 500)
+  await first.flush()
+  first.stop()
+  assert.equal(await countedCursor(db), 500)
+
+  const offered: string[] = []
+  const restarted = new FirehoseBatcher({
+    db,
+    flushMs: 60_000,
+    rescanAfterMs: 1000,
+    counted: await countedCursor(db),
+    enqueue: (domain) => { offered.push(domain); return true },
+    saveCursor: async () => {},
+    now: () => NOW + 30_000_000,
+  })
+  restarted.record('replay.example', 500)
+  restarted.record('replay.example', 501)
+  await restarted.flush()
+  restarted.stop()
+  assert.deepEqual(offered, ['replay.example'])
+  const row = await db.one<{ seen_count: number }>('SELECT seen_count FROM domains WHERE domain = $1', ['replay.example'])
+  assert.equal(row?.seen_count, 2)
 })

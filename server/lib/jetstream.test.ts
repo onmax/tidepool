@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CURSOR_MAX_AGE_MS, CURSOR_REWIND_US, jetstreamUrl, resumableCursor } from './jetstream.ts'
+import { CURSOR_MAX_AGE_MS, jetstreamUrl, resumableCursor } from './jetstream.ts'
 
 const BASE = 'wss://jetstream2.us-east.bsky.network/subscribe'
 const CURSOR = 1_760_000_000_000_000
@@ -14,25 +14,15 @@ test('live tail subscribes to posts with no cursor', () => {
   assert.equal(url.searchParams.get('cursor'), null)
 })
 
-test('a saved cursor resumes with a five second rewind', () => {
+test('a saved cursor resumes at the cursor', () => {
   const url = new URL(jetstreamUrl(BASE, CURSOR))
-  assert.equal(url.searchParams.get('cursor'), String(CURSOR - CURSOR_REWIND_US))
-})
-
-test('a reconnect from the live cursor has no rewind', () => {
-  const url = new URL(jetstreamUrl(BASE, CURSOR, 0))
   assert.equal(url.searchParams.get('cursor'), String(CURSOR))
-})
-
-test('the rewind never produces a negative cursor', () => {
-  const url = new URL(jetstreamUrl(BASE, 1_000))
-  assert.equal(url.searchParams.get('cursor'), '0')
 })
 
 test('other query parameters on the base URL are preserved', () => {
   const url = new URL(jetstreamUrl(`${BASE}?compress=true`, CURSOR))
   assert.equal(url.searchParams.get('compress'), 'true')
-  assert.equal(url.searchParams.get('cursor'), String(CURSOR - CURSOR_REWIND_US))
+  assert.equal(url.searchParams.get('cursor'), String(CURSOR))
 })
 
 test('a missing stored cursor resumes at the live tail', () => {

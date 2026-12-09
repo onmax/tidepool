@@ -14,11 +14,6 @@ export interface JetstreamOptions {
 
 const POST_COLLECTION = 'app.bsky.feed.post'
 
-/** Rewind applied to the cursor stored at boot, so events in flight around the previous stop
- *  aren't lost. A reconnect resumes at the last event this process counted, with no rewind,
- *  so it does not count those events twice. */
-export const CURSOR_REWIND_US = 5_000_000
-
 /** Cursors older than this are ignored: replaying a day of firehose isn't worth it. */
 export const CURSOR_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
@@ -29,12 +24,16 @@ export function resumableCursor(saved: number | null | undefined, now = Date.now
   return saved
 }
 
-/** Subscription URL for a cursor in microseconds (null = live tail), moved back by `rewindUs`. */
-export function jetstreamUrl(base: string, cursor: number | null, rewindUs = CURSOR_REWIND_US): string {
+/**
+ * Subscription URL for a cursor in microseconds (null = live tail). The stored cursor marks
+ * events that were handed over, and the batcher skips counts it already stored, so a resume
+ * needs no rewind.
+ */
+export function jetstreamUrl(base: string, cursor: number | null): string {
   const url = new URL(base)
   url.searchParams.set('wantedCollections', POST_COLLECTION)
   if (cursor !== null) {
-    url.searchParams.set('cursor', String(Math.max(0, Math.floor(cursor) - rewindUs)))
+    url.searchParams.set('cursor', String(Math.floor(cursor)))
   }
   return url.toString()
 }
@@ -42,16 +41,21 @@ export function jetstreamUrl(base: string, cursor: number | null, rewindUs = CUR
 export function startJetstream({ onEvent, signal, cursor = null, getCursor }: JetstreamOptions): void {
   let backoff = 1000
   let stopped = false
+  let socket: WebSocket | null = null
 
-  signal?.addEventListener('abort', () => { stopped = true })
+  signal?.addEventListener('abort', () => {
+    stopped = true
+    try { socket?.close() } catch { /* noop */ }
+  }, { once: true })
 
   const connect = () => {
     if (stopped) return
     const live = getCursor?.() ?? null
-    const url = live === null ? jetstreamUrl(config.jetstreamUrl, cursor) : jetstreamUrl(config.jetstreamUrl, live, 0)
+    const url = jetstreamUrl(config.jetstreamUrl, live ?? cursor)
     log.info(`[jetstream] connecting to ${url}`)
 
     const ws = new WebSocket(url)
+    socket = ws
 
     ws.addEventListener('open', () => {
       log.success('[jetstream] connected')
@@ -86,10 +90,6 @@ export function startJetstream({ onEvent, signal, cursor = null, getCursor }: Je
     ws.addEventListener('error', (err) => {
       log.error('[jetstream] socket error', 'message' in err ? err.message : err)
     })
-
-    signal?.addEventListener('abort', () => {
-      try { ws.close() } catch { /* noop */ }
-    }, { once: true })
   }
 
   connect()
