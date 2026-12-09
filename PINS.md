@@ -21,6 +21,8 @@ The app installs every `vite-hub` and `@vite-hub/*` package from one pkg.pr.new 
 | Kept | Why | The API an agent would guess |
 | --- | --- | --- |
 | `setDb` in the lib tests | `setupViteHubTest()` gives a stand-in only to a local SQLite Database. The app's Database is Postgres, and its SQL does not run on SQLite. | `setupViteHubTest()` runs a Postgres Database on in-memory PGlite with its migrations. |
+| An empty `DISCORD_BOT_TOKEN` secret on the Cloudflare Worker | #6492 makes the Discord Channel env required, so the Cloudflare build lists `DISCORD_BOT_TOKEN` in the required Worker secrets and `wrangler deploy` fails. #6573 turns the Channel off at runtime without a token, but the build still asks for one. | Without the token, the Discord Channel is off and the build requires no secret. |
+| `BROWSER_CDP_PUBLIC_NETWORK=requests` on Docker and Vercel | #6537 refuses `network: 'public'` on a CDP browser that ViteHub did not start, unless this mode is set. | None: the app must choose the weaker check. |
 | `readTextPrefix` in `server/lib/text-prefix.ts` | `readBody` throws `RUNTIME_BODY_TOO_LARGE` past `maxBytes`. The scanners need the first bytes of a large page. | `readBody(response, { maxBytes, as: 'text', truncate: true })` |
 
 ## Waiting on merge
