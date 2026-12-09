@@ -15,7 +15,7 @@ const { default: sink } = await import('../../channels/sink.ts')
 const { onBlueskyMention } = await import('./bluesky.ts')
 const { setScreenshotter } = await import('../scan/screenshot.ts')
 const { FirehoseBatcher } = await import('../firehose-batcher.ts')
-const { publishFirehoseDetect } = await import('./firehose.ts')
+const { publishBudgetedDetect } = await import('./firehose.ts')
 const { flushPendingReplies, sweepPendingReplies, REPLY_MAX_AGE_MS, REPLY_MAX_ATTEMPTS, REPLY_SWEEP_MIN_AGE_MS } = await import('./replies.ts')
 const { sweepOutbox, OUTBOX_BATCH_SIZE, OUTBOX_MAX_ATTEMPTS, OUTBOX_MIN_AGE_MS, OUTBOX_RETENTION_MS } = await import('./outbox.ts')
 type OutboxRow = import('../store.ts').OutboxRow
@@ -41,6 +41,7 @@ const SHOT = {
   imageKey: 'shots/site.jpg',
   capturedAt: 0,
   vision: VISION,
+  visionCalled: true,
   error: null,
 } as const
 
@@ -557,9 +558,10 @@ test('the firehose flush publishes detection for exactly the stale domains', asy
     db,
     flushMs: 60_000,
     rescanAfterMs: 1000,
+    counted: null,
     saveCursor: async () => {},
     now: () => now,
-    enqueue: domain => publishFirehoseDetect(publisher, domain, now),
+    enqueue: domain => publishBudgetedDetect(publisher, { domain, reason: 'firehose' }, now),
   })
   batcher.record('flush-fresh.example')
   batcher.record('flush-stale.example')
@@ -579,12 +581,12 @@ test('a failed firehose publish gives its detect budget slot back, and a spent b
   const now = Date.UTC(2026, 0, 2, 3, 4)
   const key = `budget:detect:${Math.floor(now / 3_600_000)}`
   const down: Publisher = { send: async () => { throw new Error('queue unavailable') } }
-  assert.equal(await publishFirehoseDetect(down, 'budget-down.example', now), true)
+  await assert.rejects(publishBudgetedDetect(down, { domain: 'budget-down.example', reason: 'firehose' }, now), /queue unavailable/)
   assert.equal((await db.one<{ value: string }>('SELECT value FROM meta WHERE key = $1', [key]))?.value, '0')
 
   await db.query('UPDATE meta SET value = $2 WHERE key = $1', [key, '60'])
   const { publisher, sent } = recordingPublisher()
-  assert.equal(await publishFirehoseDetect(publisher, 'budget-spent.example', now), false)
+  assert.equal(await publishBudgetedDetect(publisher, { domain: 'budget-spent.example', reason: 'firehose' }, now), false)
   assert.equal(sent.length, 0)
 })
 
