@@ -16,12 +16,14 @@ pnpm dev
 
 The schema is one migration, and it changes with no upgrade path: this is demo data. When a pull moves the schema, reset the data and migrate again. For the container above, run `docker rm -f tidepool-pg` and start it again; for Docker, run `docker compose down -v`.
 
-Submit a site:
+Submit a site, then read its scan:
 
 ```bash
 curl -X POST localhost:3000/_vitehub/forms/submit -H 'content-type: application/json' -d '{"url":"vitehub.dev"}'
-curl localhost:3000/api/hits
+pnpm exec vitehub scans status vitehub.dev
 ```
+
+The dashboard and `/api/hits` list a Nuxt site only after the vision model has read its screenshot, so they stay empty until you set `AI_GATEWAY_API_KEY` in `.env`.
 
 ## Deploy
 
