@@ -4,7 +4,7 @@
 // each request and WebSocket upgrade on to 127.0.0.1:9223 with that Host.
 import { spawn } from 'node:child_process'
 import { createServer, request } from 'node:http'
-import { connect } from 'node:net'
+import { connect, isIP } from 'node:net'
 
 const CHROMIUM_PORT = 9223
 const PUBLIC_PORT = 9222
@@ -22,7 +22,16 @@ const chromium = spawn(process.env.CHROMIUM_PATH || '/usr/bin/chromium', [
 chromium.on('exit', code => process.exit(code ?? 1))
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => chromium.kill(signal))
 
+// Chromium checks the Host header so that a page cannot reach DevTools through a DNS name
+// rebound to 127.0.0.1. This proxy rewrites that header, so it makes the same check first:
+// the compose service name, localhost, or an IP address.
+function allowedHost(header = '') {
+  const name = header.replace(/:\d+$/, '').replace(/^\[(.*)\]$/, '$1')
+  return name === 'browser' || name === 'localhost' || isIP(name) !== 0
+}
+
 const server = createServer((req, res) => {
+  if (!allowedHost(req.headers.host)) return res.writeHead(403).end()
   const upstream = request({ host: '127.0.0.1', port: CHROMIUM_PORT, method: req.method, path: req.url, headers: { ...req.headers, host: target } }, (answer) => {
     res.writeHead(answer.statusCode ?? 502, answer.headers)
     answer.pipe(res)
@@ -32,6 +41,7 @@ const server = createServer((req, res) => {
 })
 
 server.on('upgrade', (req, socket, head) => {
+  if (!allowedHost(req.headers.host)) return socket.destroy()
   const upstream = connect(CHROMIUM_PORT, '127.0.0.1', () => {
     const headers = Object.entries({ ...req.headers, host: target }).map(([name, value]) => `${name}: ${value}`)
     upstream.write(`${req.method} ${req.url} HTTP/1.1\r\n${headers.join('\r\n')}\r\n\r\n`)
