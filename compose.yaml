@@ -7,7 +7,6 @@ services:
     # One replica: the firehose Daemon holds a Lease, and a second process only waits.
     environment:
       DATABASE_URL: postgres://tidepool:tidepool@db:5432/tidepool
-      ACCESS_TOKEN: ${ACCESS_TOKEN:?set ACCESS_TOKEN}
       # Signs Blob URLs and other ViteHub tokens.
       VITEHUB_SECRET: ${VITEHUB_SECRET:?set VITEHUB_SECRET}
       VITEHUB_CONSOLE_KEY_CI: ${VITEHUB_CONSOLE_KEY_CI:-}

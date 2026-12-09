@@ -39,9 +39,9 @@ Vercel and Cloudflare do not migrate the Database when they deploy, so migrate i
 
 Environment, by name. [`.env.example`](.env.example) lists the variables that the app reads, with their defaults. The lines below add the ones that only one host needs.
 
-- All hosts: `DATABASE_URL`, `ACCESS_TOKEN`, `VITEHUB_CONNECTIONS_KEY`, `PUBLIC_URL`, and `VITEHUB_CONSOLE_KEY_<NAME>` for `vitehub daemon get --url` and the other CLI operations on a deployed app. The other variables in `.env.example` are optional.
+- All hosts: `DATABASE_URL`, `VITEHUB_CONNECTIONS_KEY`, `PUBLIC_URL`, and `VITEHUB_CONSOLE_KEY_<NAME>` for `vitehub daemon get --url` and the other CLI operations on a deployed app. The other variables in `.env.example` are optional.
 - Vercel: `BROWSER_CDP_URL` (a Browserless or Browserbase URL) and `BROWSER_CDP_PUBLIC_NETWORK=requests` for screenshots, a connected Vercel Blob store (`BLOB_STORE_ID`), and Vercel Queues. Run `pnpm exec vitehub prepare` with `VITEHUB_HOST=vercel` after you add or change a Daemon, and commit `vercel.json` and `Dockerfile.vitehub`. A production build fails with `DAEMON_VERCEL_CONFIG_STALE` when they are out of date.
-- Cloudflare: `HYPERDRIVE_ID` and `MIGRATE_DATABASE_URL` (a URL that your machine can reach) for the script, and `PUBLIC_URL`. The build copies every other variable of `.env.example` that is set in your shell to the Worker `vars`, except the secrets: `ACCESS_TOKEN`, `AI_GATEWAY_API_KEY`, `VITEHUB_CONNECTIONS_KEY` and `DISCORD_BOT_TOKEN`. Push those once with `pnpm exec vitehub env push --host cloudflare --yes`. On the first deploy, pass them with `SECRETS_FILE=<json>`. The build requires `DISCORD_BOT_TOKEN`; without Discord, set it to an empty string, and the Discord Channel stays off. The script sets `FIREHOSE_FLUSH_MS=10000`.
+- Cloudflare: `HYPERDRIVE_ID` and `MIGRATE_DATABASE_URL` (a URL that your machine can reach) for the script, and `PUBLIC_URL`. The build copies every other variable of `.env.example` that is set in your shell to the Worker `vars`, except the secrets: `AI_GATEWAY_API_KEY`, `VITEHUB_CONNECTIONS_KEY` and `DISCORD_BOT_TOKEN`. Push those once with `pnpm exec vitehub env push --host cloudflare --yes`. On the first deploy, pass them with `SECRETS_FILE=<json>`. The build requires `DISCORD_BOT_TOKEN`; without Discord, set it to an empty string, and the Discord Channel stays off. The script sets `FIREHOSE_FLUSH_MS=10000`.
 - Docker: `DATABASE_URL` and the variables above, in `compose.yaml`.
 
 ## Docker
@@ -49,7 +49,7 @@ Environment, by name. [`.env.example`](.env.example) lists the variables that th
 The Docker host runs from `Dockerfile` and `compose.yaml`. See those files for the services and the variables that they pass.
 
 ```bash
-ACCESS_TOKEN=... VITEHUB_SECRET=... docker compose up -d --build
+VITEHUB_SECRET=... docker compose up -d --build
 ```
 
 The app migrates the Database when it starts, and does not serve until the migration applies. A Database from an older schema fails it, because the tables exist: run `docker compose down -v` first.
@@ -118,7 +118,7 @@ The handler records every mention that has a link. It queues a `reply` only when
 - `FIREHOSE_ENABLED=0` stops the firehose. It runs by default, and `.env.example` turns it off for a local run.
 - Pages, the read APIs, Blob images and the submit form are public. The Rate Limit primitive allows 5 submissions per minute per address. A submission that finds the whole hour's detect budget spent queues nothing and answers `busy`.
 - A screenshot is taken only when `AI_GATEWAY_API_KEY` is set, and is stored in Blob only after the vision model has read it. A page or reply never shows a screenshot that has no verdict. An `nsfw` one is blurred on the page and marked as a spoiler or with a self-label in a reply.
-- The Connections management API needs `ACCESS_TOKEN`, as a bearer token or an `access_token` cookie. The operations and the CLI go through ViteHub's own routes, which check the Console key.
+- The Connections management API, the operations and the CLI go through ViteHub's own routes, which check the Console key.
 - Every fetch of a URL from a post or a page goes through `publicFetch`, and the screenshot Browser runs with `network: 'public'`. A site that resolves or redirects to a private address is stored as a `blocked` scan (`egress-blocked`) and is not retried.
 - With `compose.yaml`, Chromium runs in its own `browser` container with its sandbox on. That container holds no secrets, and its networks reach the internet and the app's CDP client, not the database. The app sets `BROWSER_CDP_URL=http://browser:9222` and `BROWSER_CDP_PUBLIC_NETWORK=requests`: ViteHub did not start that Chromium, so it checks the URL of each request. That check does not see WebSockets or service workers, so every Chromium connection also goes through `docker/egress-proxy.mjs` in the same container. The proxy resolves each host, refuses private, loopback and link-local addresses, and connects to the address it checked. WebRTC may not send UDP around it.
 - Every response sends `X-Robots-Tag: noindex`, and every page has `<meta name="robots" content="noindex">`.

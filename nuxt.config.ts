@@ -57,7 +57,6 @@ export default defineNuxtConfig({
       env: {
         prefix: false,
         server: {
-          accessToken: env({ secret: true, source: env.source('ACCESS_TOKEN') }),
           aiGatewayApiKey: env({ secret: true, optional: true, source: env.source('AI_GATEWAY_API_KEY') }),
           connectionsKey: env({ secret: true, optional: true, source: env.source('VITEHUB_CONNECTIONS_KEY') }),
           discordBotToken: env({ secret: true, optional: true, source: env.source('DISCORD_BOT_TOKEN') }),

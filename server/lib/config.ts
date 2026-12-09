@@ -12,8 +12,6 @@ function num(name: string, fallback: number): number {
 }
 
 export const config = {
-  /** Guards the Connections management API. */
-  get accessToken() { return text('ACCESS_TOKEN') },
   get jetstreamUrl() { return text('JETSTREAM_URL') || 'wss://jetstream2.us-east.bsky.network/subscribe' },
   /** How often the firehose batcher writes its accumulated domains and cursor. */
   get firehoseFlushMs() { return num('FIREHOSE_FLUSH_MS', 2000) },
