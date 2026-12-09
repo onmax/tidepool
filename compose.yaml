@@ -16,9 +16,6 @@ services:
       # Set to 1 behind a reverse proxy or tunnel that sets the forwarded headers.
       VITEHUB_TRUST_PROXY: ${VITEHUB_TRUST_PROXY:-0}
       BROWSER_CDP_URL: http://browser:9222
-      # ViteHub cannot watch the network of a Chromium that it did not start, so it checks the URL
-      # of each request. The browser container has no route to the app's other networks.
-      BROWSER_CDP_PUBLIC_NETWORK: requests
       AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
       VISION_MODEL: ${VISION_MODEL:-google/gemini-3.5-flash-lite}
       MAX_DETECTS_PER_HOUR: ${MAX_DETECTS_PER_HOUR:-60}

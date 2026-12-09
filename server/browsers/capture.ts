@@ -16,7 +16,11 @@ const CONSENT_HIDE_CSS = `
 
 /** A 1280x800 JPEG of the page, with cookie banners and large overlays hidden, and the page text for the vision model. */
 export default defineBrowser({
-  network: 'public',
+  // Request checks only, where ViteHub did not start Chromium: Browser Run (Cloudflare) and
+  // a browser service (Vercel) have no route to our network, and on Docker every Chromium
+  // connection goes through `docker/egress-proxy.mjs`, which refuses private addresses.
+  // A local Chromium still gets the per-connection checks.
+  network: { access: 'public', enforce: 'requests' },
   viewport: { width: 1280, height: 800 },
   userAgent: 'Mozilla/5.0 (compatible; Tidepool/0.1)',
   run: async (input: { url: string }, { browser }) => {
