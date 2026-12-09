@@ -25,5 +25,5 @@ export const CDN_CACHE = 'public, max-age=0, s-maxage=30, stale-while-revalidate
  * a search term or an invented value is not canonical, so it cannot mint cache entries.
  */
 export function isCanonicalHitsQuery(raw: Record<string, unknown>, parsed: Record<string, string | null>): boolean {
-  return Object.entries(raw).every(([key, value]) => key in parsed && value === (parsed[key] ?? ''))
+  return Object.entries(raw).every(([key, value]) => Object.hasOwn(parsed, key) && value === (parsed[key] ?? ''))
 }
