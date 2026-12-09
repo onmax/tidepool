@@ -128,10 +128,9 @@ const layout = computed(() => {
   }
   const groupCount = majorKeys.length
   const totalGaps = MAJOR_GAP * Math.max(0, groupCount - 1)
-  const totalBarGaps = items.reduce((sum, _, i) => {
-    if (i === 0) return sum
-    const prev = items[i - 1]!
-    const cur = items[i]!
+  const totalBarGaps = items.reduce((sum, cur, i) => {
+    const prev = items[i - 1]
+    if (!prev) return sum
     const sameGroup = prev.isUnknown === cur.isUnknown && prev.major === cur.major
     return sum + (sameGroup ? (isCompact(cur) ? EOL_BAR_GAP : BAR_GAP) : 0)
   }, 0)
@@ -160,8 +159,7 @@ const layout = computed(() => {
     cx: (groupStart + prevEnd) / 2,
     count: majorCounts.get(key) ?? 0,
   })
-  for (let i = 0; i < items.length; i++) {
-    const b = items[i]!
+  for (const b of items) {
     const key: number | 'unknown' = b.isUnknown ? 'unknown' : b.major
     if (groupKey === null) {
       groupKey = key
