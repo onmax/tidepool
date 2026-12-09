@@ -6,13 +6,12 @@ import { parseSignals } from '../lib/signals.ts'
 
 const PAGE_SIZE = 30
 
-// Allowlist of safe sort columns. ORDER BY resolves an output alias only as a bare
-// column reference, not inside an expression, so the rank sort names its COALESCE again.
+// Allowlist of safe sort columns.
 const SORTS = new Map([
   ['scanned_at', 's.scanned_at'],
   ['confidence', 's.confidence'],
   ['seen_count', 'd.seen_count'],
-  ['rank', 'COALESCE(tw.rank, ta.rank)'],
+  ['rank', 't.rank'],
 ])
 
 interface HitsParams {
@@ -66,11 +65,10 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
              s.screenshot_key, s.og_image_key, s.nsfw_label,
              s.alt_text, s.capture_quality, s.site_category,
              d.seen_count,
-             COALESCE(tw.rank, ta.rank) AS tranco_rank_value
+             t.rank AS tranco_rank_value
       FROM scans s
       LEFT JOIN domains d     ON d.domain  = s.domain
-      LEFT JOIN tranco_rank tw ON tw.domain = s.domain
-      LEFT JOIN tranco_rank ta ON ta.domain = regexp_replace(s.domain, '^www\\.', '')
+      LEFT JOIN tranco_rank t ON t.domain = s.domain
       WHERE ${where}
       ORDER BY ${orderClause}
       LIMIT $${params.length + 1} OFFSET $${params.length + 2}

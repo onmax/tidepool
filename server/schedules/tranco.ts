@@ -64,7 +64,6 @@ export default defineSchedule({
         SELECT s.domain, s.rank, $1
         FROM ${STAGING_TABLE} s
         WHERE EXISTS (SELECT 1 FROM scans x WHERE x.domain = s.domain)
-           OR EXISTS (SELECT 1 FROM scans x WHERE x.domain = 'www.' || s.domain)
       `, [now])
       const row = await tx.one<{ c: number }>('SELECT COUNT(*) AS c FROM tranco_rank')
       return row?.c ?? 0
