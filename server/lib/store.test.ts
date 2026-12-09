@@ -1,20 +1,10 @@
-import { test, before, after } from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createTestDb } from '../../test/test-db.ts'
-import type { Db } from './db/client.ts'
+import { setupViteHubTest } from 'vite-hub/test'
+import { db } from './db/vitehub.ts'
+import * as store from './store.ts'
 
-let store: typeof import('./store.ts')
-let db: Db
-
-before(async () => {
-  db = await createTestDb()
-  store = await import('./store.ts')
-  store.setDb(db)
-})
-
-after(async () => {
-  await db.close()
-})
+setupViteHubTest()
 
 test('a recorded notification reads as notified and is recorded once', async () => {
   await store.recordNotification('sink.example', 'sink')

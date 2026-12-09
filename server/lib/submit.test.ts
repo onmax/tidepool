@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as v from 'valibot'
-import { createTestDb } from '../../test/test-db.ts'
+import { setupViteHubTest } from 'vite-hub/test'
 import { queueSubmit, SubmitSchema, toDomain, type SubmitDeps } from './submit.ts'
 import { publishBudgetedDetect } from './pipeline/firehose.ts'
 import type { Messages, Publisher } from './pipeline/index.ts'
-import { setDb, type ScanRow } from './store.ts'
+import type { ScanRow } from './store.ts'
 
-setDb(await createTestDb())
+setupViteHubTest()
 
 interface Recorded {
   topic: string

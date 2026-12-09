@@ -1,11 +1,9 @@
-import { test, after } from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createTestDb } from '../../test/test-db.ts'
-import { claimBudget, releaseBudget, setDb } from './store.ts'
+import { setupViteHubTest } from 'vite-hub/test'
+import { claimBudget, releaseBudget } from './store.ts'
 
-const db = await createTestDb()
-setDb(db)
-after(() => db.close())
+setupViteHubTest()
 
 test('a budget allows its limit in one window and then refuses', async () => {
   const now = Date.UTC(2026, 11, 5, 10, 15)

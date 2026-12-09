@@ -1,16 +1,14 @@
 /**
  * The database surface every store function and job works against. `query`/`one` take
- * positional `$n` parameters as Postgres does; `exec` is for statements that must not be
- * parameterised (the migration files).
+ * positional `$n` parameters as Postgres does; `exec` runs a statement without parameters.
  */
 export interface Db {
   // doctor-disable-next-line typescript/evidence/no-caller-chosen-result-type -- the caller states the row type of its own SQL
-  query<T>(sql: string, params?: unknown[]): Promise<T[]>
+  query<T extends object>(sql: string, params?: unknown[]): Promise<T[]>
   // doctor-disable-next-line typescript/evidence/no-caller-chosen-result-type -- the caller states the row type of its own SQL
-  one<T>(sql: string, params?: unknown[]): Promise<T | undefined>
+  one<T extends object>(sql: string, params?: unknown[]): Promise<T | undefined>
   exec(sql: string): Promise<void>
   transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>
-  close(): Promise<void>
 }
 
 /**

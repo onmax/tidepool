@@ -4,29 +4,27 @@ import assert from 'node:assert/strict'
 process.env.BLUESKY_HANDLE = 'owner.test'
 process.env.BLUESKY_REPLY_ALLOW_DIDS = 'did:plc:friend'
 
-const { createTestDb } = await import('../../../test/test-db.ts')
 const store = await import('../store.ts')
 const { config } = await import('../config.ts')
 const { createChannel, defineChannel } = await import('vite-hub/channels')
 const { bluesky } = await import('vite-hub/channels/adapters')
 const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
 const { PGlite } = await import('@electric-sql/pglite')
+const { setupViteHubTest } = await import('vite-hub/test')
+const { db } = await import('../db/vitehub.ts')
 const { getConnectionsRuntime, setConnectionsRuntimeConfig } = await import('vite-hub/connections/server')
 const { fakeConnectionsOptions, APP_PASSWORD, OWNER_DID } = await import('../../../test/fake-pds.ts')
 const { onBlueskyMention } = await import('./bluesky.ts')
 const { flushPendingReplies } = await import('./replies.ts')
-type Db = import('../db/client.ts').Db
 type Publisher = import('./index.ts').Publisher
 
 const FRIEND = 'did:plc:friend'
 const STRANGER = 'did:plc:stranger'
 
-let db: Db
 const pds = new PGlite()
+setupViteHubTest()
 
 before(async () => {
-  db = await createTestDb()
-  store.setDb(db)
   setConnectionsRuntimeConfig(fakeConnectionsOptions(pds))
   await getConnectionsRuntime().setKey({ actor: 'user:test', name: 'bluesky', key: APP_PASSWORD })
 })
@@ -35,7 +33,6 @@ after(async () => {
   setChannelRuntimeRegistry(undefined)
   setConnectionsRuntimeConfig(undefined)
   await pds.close()
-  await db.close()
 })
 
 function recordingPublisher() {

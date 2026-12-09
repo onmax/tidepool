@@ -1,21 +1,15 @@
-import { test, before, after } from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createTestDb } from '../../test/test-db.ts'
+import { setupViteHubTest } from 'vite-hub/test'
 import { countedCursor, FirehoseBatcher } from './firehose-batcher.ts'
 import type { Db } from './db/client.ts'
+import { db } from './db/vitehub.ts'
 
 const NOW = 1_760_000_000_000
 
-let db: Db
 const savedCursors: number[] = []
 
-before(async () => {
-  db = await createTestDb()
-})
-
-after(async () => {
-  await db.close()
-})
+setupViteHubTest()
 
 function makeBatcher(db: Db, enqueued: string[], now = NOW): FirehoseBatcher {
   const batcher = new FirehoseBatcher({
@@ -114,7 +108,6 @@ test('an empty window writes nothing', async () => {
     one: (sql, params) => db.one(sql, params),
     exec: sql => db.exec(sql),
     transaction: fn => fn(countingDb),
-    close: async () => {},
   }
 
   const enqueued: string[] = []
@@ -142,7 +135,6 @@ test('a flush in progress is not overlapped, and work recorded meanwhile waits',
     one: (sql, params) => db.one(sql, params),
     exec: sql => db.exec(sql),
     transaction: fn => fn(gatedDb),
-    close: async () => {},
   }
 
   const enqueued: string[] = []
@@ -177,7 +169,6 @@ test('drain waits out an in-flight flush and then writes what arrived meanwhile'
     one: (sql, params) => db.one(sql, params),
     exec: sql => db.exec(sql),
     transaction: fn => fn(gatedDb),
-    close: async () => {},
   }
 
   const enqueued: string[] = []
@@ -210,7 +201,6 @@ test('a failed flush keeps its batch for the next tick', async () => {
     one: (sql, params) => db.one(sql, params),
     exec: sql => db.exec(sql),
     transaction: fn => fn(flakyDb),
-    close: async () => {},
   }
 
   const enqueued: string[] = []
@@ -266,7 +256,6 @@ test('a failed upsert keeps the batch for the next flush', async () => {
     one: (sql, params) => db.one(sql, params),
     exec: sql => db.exec(sql),
     transaction: fn => fn(failingDb),
-    close: async () => {},
   }
   const batcher = makeBatcher(failingDb, [])
   batcher.record('retried.example')

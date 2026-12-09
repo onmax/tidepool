@@ -1,25 +1,11 @@
-import { test, before, after } from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createTestDb } from '../../test/test-db.ts'
-import type { Db } from './db/client.ts'
+import { setupViteHubTest } from 'vite-hub/test'
+import { db } from './db/vitehub.ts'
+import * as store from './store.ts'
 
-/**
- * `store.ts` talks to whichever `Db` was installed with `setDb`, so the whole file shares
- * one migrated in-memory Postgres. Each test below picks a unique `(message_id, domain)`
- * pair so the shared database doesn't cause cross-test interference.
- */
-let store: typeof import('./store.ts')
-let db: Db
-
-before(async () => {
-  db = await createTestDb()
-  store = await import('./store.ts')
-  store.setDb(db)
-})
-
-after(async () => {
-  await db.close()
-})
+// The whole file shares one in-memory Postgres. Each test picks its own `(message_id, domain)` pair.
+setupViteHubTest()
 
 function makePost(suffix: string) {
   const uri = `at://did:plc:user/app.bsky.feed.post/${suffix}`

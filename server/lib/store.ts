@@ -9,7 +9,7 @@ import type { VisionResult } from './vision/vision.ts'
 let db: Db = vitehubDb
 const currentTransaction = new AsyncLocalStorage<Db>()
 
-/** Replaces ViteHub's default Database, for tests. */
+/** Replaces ViteHub's default Database, for tests that fail or track its calls. */
 export function setDb(next: Db): void {
   db = next
 }

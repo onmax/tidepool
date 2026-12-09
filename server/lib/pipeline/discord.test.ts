@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 
 process.env.DISCORD_TEST_GUILD_ID = 'guild-1'
 
-const { createTestDb } = await import('../../../test/test-db.ts')
 const store = await import('../store.ts')
 const { createChannel, defineChannel } = await import('vite-hub/channels')
 const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
@@ -12,20 +11,16 @@ const { flushPendingReplies } = await import('./replies.ts')
 const { onDiscordMention, firstScanDomain } = await import('./discord.ts')
 const { blob } = await import('vite-hub/blob')
 const { setupViteHubTest } = await import('vite-hub/test')
-type Db = import('../db/client.ts').Db
+const { db } = await import('../db/vitehub.ts')
 type Publisher = import('./index.ts').Publisher
 type Messages = import('./index.ts').Messages
 
 const hub = setupViteHubTest()
-let db: Db
 before(async () => {
   await hub.reset()
-  db = await createTestDb()
-  store.setDb(db)
 })
-after(async () => {
+after(() => {
   setChannelRuntimeRegistry(undefined)
-  await db.close()
 })
 
 function recordingPublisher() {

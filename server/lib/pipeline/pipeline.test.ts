@@ -6,7 +6,6 @@ process.env.BLUESKY_REPLY_ALLOW_DIDS = 'did:plc:alice'
 // A screenshot is taken only when a vision model can moderate it.
 process.env.AI_GATEWAY_API_KEY = 'test'
 
-const { createTestDb } = await import('../../../test/test-db.ts')
 const store = await import('../store.ts')
 const { handleDetect, handleCapture, handleNotify, handleReply, idempotencyKey } = await import('./index.ts')
 const { defineChannel } = await import('vite-hub/channels')
@@ -14,6 +13,7 @@ const { setChannelRuntimeRegistry } = await import('vite-hub/channels/server')
 const { default: sink } = await import('../../channels/sink.ts')
 const { onBlueskyMention } = await import('./bluesky.ts')
 const { setupViteHubTest } = await import('vite-hub/test')
+const { db } = await import('../db/vitehub.ts')
 const { setVisionVerdict } = await import('../../../test/vision-model.ts')
 const { config } = await import('../config.ts')
 const { FirehoseBatcher } = await import('../firehose-batcher.ts')
@@ -71,11 +71,8 @@ function withUrl(response: Response, url: string): Response {
 }
 
 const hub = setupViteHubTest()
-let db: Db
 
-before(async () => {
-  db = await createTestDb()
-  store.setDb(db)
+before(() => {
   setVisionVerdict(VERDICT)
 })
 
@@ -115,9 +112,8 @@ afterEach(() => {
   globalThis.fetch = realFetch
 })
 
-after(async () => {
+after(() => {
   setChannelRuntimeRegistry(undefined)
-  await db.close()
 })
 
 async function seedScan(domain: string, opts: { isNuxt?: boolean, scannedAt?: number, nuxtVersion?: string | null } = {}): Promise<void> {
@@ -1020,7 +1016,6 @@ test('a sweep moves past a published row it could not mark instead of resending 
     one: (sql, params) => inner.one(sql, params),
     exec: sql => inner.exec(sql),
     transaction: fn => inner.transaction(tx => fn(wrap(tx))),
-    close: () => inner.close(),
   })
   const { publisher, sent } = recordingPublisher()
   store.setDb(wrap(db))

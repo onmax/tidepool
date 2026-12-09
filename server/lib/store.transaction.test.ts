@@ -1,14 +1,11 @@
-import { test, after } from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createTestDb } from '../../test/test-db.ts'
+import { setupViteHubTest } from 'vite-hub/test'
 import type { Db } from './db/client.ts'
+import { db } from './db/vitehub.ts'
 import * as store from './store.ts'
 
-const db = await createTestDb()
-
-after(async () => {
-  await db.close()
-})
+setupViteHubTest()
 
 /** A `Db` that records which handle, the pool or a numbered transaction, served each `getScan`. */
 function trackingDb(): { db: Db, served: Map<string, string> } {
@@ -23,7 +20,6 @@ function trackingDb(): { db: Db, served: Map<string, string> } {
       },
       async exec() {},
       async transaction(fn) { return fn(handle(`tx${++transactions}`)) },
-      async close() {},
     }
   }
   return { db: handle('pool'), served }

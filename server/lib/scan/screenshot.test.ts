@@ -1,18 +1,14 @@
-import { after, beforeEach, test } from 'node:test'
+import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { blob } from 'vite-hub/blob'
 import { setupViteHubTest } from 'vite-hub/test'
-import { createTestDb } from '../../../test/test-db.ts'
 import { setVisionVerdict } from '../../../test/vision-model.ts'
-import { setDb } from '../store.ts'
+import { db } from '../db/vitehub.ts'
 
 // A screenshot is taken only when a vision model can moderate it.
 process.env.AI_GATEWAY_API_KEY = 'test'
 
 const hub = setupViteHubTest()
-const db = await createTestDb()
-setDb(db)
-after(() => db.close())
 
 const { captureForDomain } = await import('./index.ts')
 const { captureScreenshot } = await import('./screenshot.ts')
