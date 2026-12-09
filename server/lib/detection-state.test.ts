@@ -15,7 +15,6 @@ function outcome(over: Partial<DetectionOutcome> & { isNuxt?: boolean, version?:
     hostingCdn: null,
     finalUrl: 'https://example.com/',
     title: null,
-    description: null,
     ogImage: null,
     redirectedTo: null,
     error: null,

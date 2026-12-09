@@ -57,7 +57,6 @@ export interface DetectionOutcome {
   hostingCdn: string | null
   finalUrl: string | null
   title: string | null
-  description: string | null
   /** og:image URL declared by the site. `captureForDomain` fetches it and has the vision model read it. */
   ogImage: string | null
   redirectedTo: string | null
@@ -69,14 +68,7 @@ export interface DetectionOutcome {
  * chunk JS grep. Returns enough state for the caller to persist the detection row and
  * decide whether to enqueue capture. No image work happens here.
  */
-export interface DetectOptions {
-  /** Widen the version hunt on a confirmed hit from one entry chunk to the full set.
-   *  Version sniffing is lossy (a single chunk fetch that times out yields null), which
-   *  matters for a refresh sweep where null would otherwise overwrite a known version. */
-  deepVersionScan?: boolean
-}
-
-export async function detectDomain(domain: string, options: DetectOptions = {}): Promise<DetectionOutcome> {
+export async function detectDomain(domain: string): Promise<DetectionOutcome> {
   const url = `https://${domain}/`
 
   let html: Awaited<ReturnType<typeof scanHtml>>
@@ -95,7 +87,6 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
       hostingCdn: null,
       finalUrl: null,
       title: null,
-      description: null,
       ogImage: null,
       redirectedTo: null,
       error: errorMessage(err),
@@ -119,7 +110,6 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
       hostingCdn: html.hosting.cdn,
       finalUrl: html.finalUrl,
       title: html.title,
-      description: html.description,
       ogImage: null,
       redirectedTo: canonicalDomain(new URL(html.finalUrl).hostname),
       error: null,
@@ -161,7 +151,7 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
   if (confidence >= CONFIDENCE_THRESHOLD && !nuxtVersion) {
     const hunt = await huntNuxtVersion(html.html, html.finalUrl, {
       profile: html.profile,
-      ...(options.deepVersionScan ? {} : { limit: 2 }),
+      limit: 2,
     })
     if (hunt.nuxtVersion) {
       nuxtVersion = hunt.nuxtVersion
@@ -194,7 +184,6 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
     hostingCdn: html.hosting.cdn,
     finalUrl: html.finalUrl,
     title: html.title,
-    description: html.description,
     redirectedTo: null,
     ogImage: html.ogImage,
     error: null,
