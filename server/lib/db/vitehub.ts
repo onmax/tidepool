@@ -1,34 +1,36 @@
 import pg from 'pg'
-import { useDatabase } from 'vite-hub/database'
+import { useDatabase, type PostgresTransaction } from 'vite-hub/database'
 import { withoutNul, type Db } from './client.ts'
 
 // Postgres hands back `int8`/`bigint` (including every `COUNT(*)`) as a string. Every
 // caller here treats timestamps and counts as numbers.
 pg.types.setTypeParser(20, Number)
 
-type Queryable = Pick<pg.Pool, 'query'>
+// The database is resolved on every call: on Cloudflare each request has its own.
+const database = () => useDatabase('default').db
 
-class PoolDb implements Db {
-  readonly #client: pg.PoolClient | null
+type Transaction = PostgresTransaction<ReturnType<typeof database>['_']['relations']>
+type Run = (sql: string, params: readonly unknown[]) => Promise<unknown[]>
 
-  constructor(client: pg.PoolClient | null = null) {
-    this.#client = client
+class ViteHubDb implements Db {
+  readonly #tx: Transaction | null
+
+  constructor(tx: Transaction | null = null) {
+    this.#tx = tx
   }
 
-  // The pool is resolved on every call: on Cloudflare each request has its own.
-  get #queryable(): Queryable {
-    return this.#client ?? this.#pool
-  }
-
-  get #pool(): pg.Pool {
-    return useDatabase('default').db.$client
+  #run: Run = async (sql, params) => {
+    if (this.#tx) return this.#tx.$query(sql, params)
+    // TODO(vitehub): the Database has `$query()` only on a transaction, so a query outside
+    // one goes to the driver's pool.
+    return (await database().$client.query(sql, [...params])).rows
   }
 
   // doctor-disable-next-line typescript/evidence/no-caller-chosen-result-type -- the caller states the row type of its own SQL
   async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
-    const result = await this.#queryable.query(sql, withoutNul(params))
-    // SAFETY: the caller states the row type of its own SQL, as with `pg.query<R>()`.
-    return result.rows as T[]
+    // SAFETY: the caller states the row type of its own SQL. TODO(vitehub): `$query()`
+    // returns `Record<string, unknown>[]` and cannot name the row type.
+    return await this.#run(sql, withoutNul(params)) as T[]
   }
 
   // doctor-disable-next-line typescript/evidence/no-caller-chosen-result-type -- the caller states the row type of its own SQL
@@ -37,27 +39,13 @@ class PoolDb implements Db {
   }
 
   async exec(sql: string): Promise<void> {
-    await this.#queryable.query(sql)
+    await this.#run(sql, [])
   }
 
-  // TODO(vitehub): `db.transaction` takes Drizzle queries only, with no raw SQL and
-  // positional `$n` parameters, so the transaction runs on a client taken from the pool.
-  async transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
-    if (this.#client) throw new Error('nested transactions are not supported')
-    const client = await this.#pool.connect()
-    try {
-      await client.query('BEGIN')
-      const result = await fn(new PoolDb(client))
-      await client.query('COMMIT')
-      return result
-    }
-    catch (err) {
-      await client.query('ROLLBACK').catch(() => {})
-      throw err
-    }
-    finally {
-      client.release()
-    }
+  /** A transaction inside a transaction is a savepoint. */
+  transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
+    const run = (tx: Transaction) => fn(new ViteHubDb(tx))
+    return this.#tx ? this.#tx.transaction(run) : database().transaction(run)
   }
 
   // ViteHub owns the pool.
@@ -65,4 +53,4 @@ class PoolDb implements Db {
 }
 
 /** The `Db` that the store and the pipeline use, over ViteHub's default Database. */
-export const db: Db = new PoolDb()
+export const db: Db = new ViteHubDb()
