@@ -12,6 +12,7 @@ import {
 } from '../store.ts'
 import { keyDays } from './keys.ts'
 import { handoff, publishHandoff, publishPendingHandoffs, stageHandoff, type Handoff } from './outbox.ts'
+import { claimDetect } from './firehose.ts'
 import { flushPendingReplies } from './replies.ts'
 import type { Messages, PipelineDeps } from './types.ts'
 
@@ -57,6 +58,22 @@ function nextHandoff(message: Messages['detect'], state: DetectedState, now: num
 }
 
 /**
+ * Writes `next` to the outbox when it may run. A redirect is a new detection, so it counts
+ * against the hourly detect budget like a sighting does. Only a reply or a rescan, which a
+ * person asked for, skips the budget. Call it inside a transaction.
+ */
+async function stageAdmitted(message: Messages['detect'], next: Handoff | null, now: number): Promise<Handoff | null> {
+  if (!next) return null
+  const exempt = next.topic !== 'detect' || message.reason === 'reply' || message.reason === 'rescan'
+  if (!exempt && !await claimDetect(now)) {
+    log.warn(`[detect] detect budget spent; not following ${message.domain} to ${next.message.domain}`)
+    return null
+  }
+  await stageHandoff(next, now)
+  return next
+}
+
+/**
  * Detection handler: runs the cheap HTML/probe/JS pipeline, persists the merged result,
  * and hands off either to a capture for a confirmed Nuxt hit or to the pending-reply
  * flusher when there is nothing to capture. A redirect to another registrable domain
@@ -90,9 +107,11 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
       // republished handoff flushes once its own result lands.
       const repliesWait = reason === 'reply' || via.length > 0
       if (repliesWait && next?.topic === 'detect') {
-        await stageHandoff(next, now)
-        await publishHandoff(deps.publish, next, clock())
-        return
+        const admitted = await withTransaction(() => stageAdmitted(message, next, now))
+        if (admitted) {
+          await publishHandoff(deps.publish, admitted, clock())
+          return
+        }
       }
       const pending = next && keyDays(now).flatMap(at => handoffAt(at)?.idempotencyKey ?? [])
       if (pending && await publishPendingHandoffs(deps.publish, pending, clock()) > 0) return
@@ -137,14 +156,13 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
       hostingPlatform: outcome.hostingPlatform,
       hostingCdn: outcome.hostingCdn,
     })
-    const next = nextHandoff(message, {
+    const next = await stageAdmitted(message, nextHandoff(message, {
       scannedAt: now,
       isNuxt: merged.isNuxt,
       finalUrl: outcome.finalUrl,
       ogImage: outcome.ogImage,
       redirectedTo: outcome.redirectedTo,
-    }, now)
-    if (next) await stageHandoff(next, now)
+    }, now), now)
     return { merged, next }
   })
   if (merged.heldDowngrade) {

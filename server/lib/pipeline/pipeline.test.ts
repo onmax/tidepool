@@ -220,6 +220,23 @@ test('detect publishes detection for the destination of a cross-domain redirect'
   assert.match(sent[0]!.options!.idempotencyKey!, /^detect:redirect:detect-redirect\.example>detect-destination\.example:\d{4}-\d{2}-\d{2}$/)
 })
 
+test('a redirect counts against the detect budget, and a spent budget does not follow it', async () => {
+  pages['https://spent-redirect.example/'] = { html: PLAIN_HTML, url: 'https://spent-destination.example/' }
+  const { publisher, sent } = recordingPublisher()
+  const hour = Math.floor(Date.now() / 3_600_000) * 3_600_000
+  await db.query(`INSERT INTO budgets (name, window_start, used) VALUES ('detect', $1, 1000000) ON CONFLICT (name, window_start) DO UPDATE SET used = 1000000`, [hour])
+  try {
+    await handleDetect({ domain: 'spent-redirect.example', reason: 'firehose' }, { publish: publisher })
+    await handleDetect({ domain: 'spent-redirect.example', reason: 'rescan' }, { publish: publisher })
+  }
+  finally {
+    await db.query(`DELETE FROM budgets WHERE name = 'detect'`)
+  }
+  // The firehose redirect is refused; the rescan, which a person asked for, is followed.
+  assert.deepEqual(sent.map(s => (s.message as Messages['detect']).reason), ['redirect'])
+  assert.equal((await store.getScan('spent-redirect.example'))?.redirected_to, 'spent-destination.example')
+})
+
 test('detect skips a scan fresher than the rescan window', async () => {
   await seedScan('detect-fresh.example', { scannedAt: Date.now() })
   const { publisher, sent } = recordingPublisher()
