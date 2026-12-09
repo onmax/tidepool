@@ -33,8 +33,8 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
     ? `${sortCol} IS NULL, ${sortCol} ${rankOrder}, s.scanned_at DESC`
     : `${sortCol} ${order}`
 
-  // A screenshot counts only with a moderation verdict: `imageSourcesFor` hides it otherwise.
-  let where = `s.is_nuxt = 1 AND ((s.screenshot_key IS NOT NULL AND s.nsfw_label IS NOT NULL) OR s.og_image_key IS NOT NULL)`
+  // An image counts only with a moderation verdict: `imageSourcesFor` hides it otherwise.
+  let where = `s.is_nuxt = 1 AND s.nsfw_label IS NOT NULL AND (s.screenshot_key IS NOT NULL OR s.og_image_key IS NOT NULL)`
   const params: unknown[] = []
   if (version) {
     if (version === 'unknown') {
@@ -60,9 +60,9 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
 
   const [totalRow, rows] = await Promise.all([
     one<{ c: number }>(`SELECT COUNT(*) AS c FROM scans s WHERE ${where}`, params),
-    query<Pick<ScanRow, 'domain' | 'scanned_at' | 'nuxt_version' | 'confidence' | 'signals' | 'final_url' | 'title' | 'og_image' | 'screenshot_key' | 'og_image_key' | 'nsfw_label' | 'alt_text' | 'capture_quality' | 'site_category'> & { seen_count: number | null, tranco_rank_value: number | null }>(`
+    query<Pick<ScanRow, 'domain' | 'scanned_at' | 'nuxt_version' | 'confidence' | 'signals' | 'final_url' | 'title' | 'screenshot_key' | 'og_image_key' | 'nsfw_label' | 'alt_text' | 'capture_quality' | 'site_category'> & { seen_count: number | null, tranco_rank_value: number | null }>(`
       SELECT s.domain, s.scanned_at, s.nuxt_version, s.confidence, s.signals,
-             s.final_url, s.title, s.og_image,
+             s.final_url, s.title,
              s.screenshot_key, s.og_image_key, s.nsfw_label,
              s.alt_text, s.capture_quality, s.site_category,
              d.seen_count,
@@ -95,7 +95,6 @@ async function queryHits ({ page, version, category, sortKey, order, q }: HitsPa
       finalUrl: r.final_url,
       title: r.title,
       image: imageSourcesFor({
-        ogImage: r.og_image,
         screenshotKey: r.screenshot_key,
         ogImageKey: r.og_image_key,
         nsfwLabel: r.nsfw_label,

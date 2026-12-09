@@ -1,35 +1,31 @@
 import type { ImageSources } from '#shared/api'
 
 /**
- * Image sources for a hit, returned to the client so it can render either the screenshot
- * or the upstream og:image (and let the user toggle).
+ * Image sources for a hit, returned to the client so it can render the screenshot or the
+ * og:image (and let the user toggle).
  *
  * - `screenshotKey` / `ogImageKey` are Blob pathnames to feed `<NuxtImg provider="vitehub">`.
- *   These exist for every Nuxt-confirmed row scanned after Blob was wired in.
- * - `ogImageUrl` is the original upstream og:image URL, retained as a last-resort fallback
- *   for the handful of rows where the daemon recorded an og:image origin but the Blob
- *   upload never landed (network failure, Blob downtime). Plain `<img src>` renders it.
- * - `nsfwLabel` is the classifier's verdict on the screenshot bytes. Null = unclassified
- *   (older row or classifier failed), and then `screenshotKey` is null too: a screenshot
- *   that no moderation read is never shown. `suggestive` renders normally; `nsfw` is
- *   blurred with a click-to-reveal control.
- * - `altText` describes the screenshot in one sentence; null when the row predates the
- *   vision model or classification failed.
+ *   The capture that stored them also stored `nsfwLabel`, the vision model's verdict on the
+ *   page. Without a verdict both keys are null: an image that no moderation read is never shown.
+ *   `suggestive` renders normally; `nsfw` is blurred with a click-to-reveal control.
+ * - `altText` describes the screenshot in one sentence.
  * - `captureQuality` is what the screenshot actually shows (`ok`, `cookie-wall`,
- *   `error-page`, ...); null when the row was never classified.
+ *   `error-page`, ...).
+ *
+ * The upstream og:image URL never reaches the browser, so a visitor never loads an image
+ * from the scanned site.
  */
 export function imageSourcesFor(input: {
-  ogImage: string | null
   screenshotKey: string | null
   ogImageKey: string | null
   nsfwLabel: ImageSources['nsfwLabel']
   altText: string | null
   captureQuality: string | null
 }): ImageSources {
+  const moderated = input.nsfwLabel !== null
   return {
-    screenshotKey: input.nsfwLabel ? input.screenshotKey : null,
-    ogImageKey: input.ogImageKey,
-    ogImageUrl: input.ogImage,
+    screenshotKey: moderated ? input.screenshotKey : null,
+    ogImageKey: moderated ? input.ogImageKey : null,
     nsfwLabel: input.nsfwLabel,
     altText: input.altText,
     captureQuality: input.captureQuality,

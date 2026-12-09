@@ -8,7 +8,6 @@ export type NsfwLabel = 'safe' | 'suggestive' | 'nsfw'
 export interface ImageSources {
   screenshotKey: string | null
   ogImageKey: string | null
-  ogImageUrl: string | null
   nsfwLabel: NsfwLabel | null
   /** Vision-model description of the screenshot, usable as the screenshot's `alt`. Null
    *  when the row was never classified. */

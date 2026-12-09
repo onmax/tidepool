@@ -7,16 +7,13 @@
  * exposes `data-has-screenshot` / `data-has-og` so CSS can fall back when the preferred
  * source is absent.
  *
- * Screenshots always come from Blob (via `<NuxtImg provider="vitehub">`). The
- * og:image side prefers Blob too, but keeps a plain `<img src>` fallback to the
- * upstream URL for the rare row where the daemon recorded an og:image origin but the
- * Blob upload didn't land.
+ * Both images come from Blob (via `<NuxtImg provider="vitehub">`), and only after the vision
+ * model gave the capture a verdict. The page never loads an image from the scanned site.
  *
  * NSFW handling: when `nsfwLabel === 'nsfw'` the wrapper carries `data-nsfw="nsfw"`
  * which CSS uses to blur the image and overlay a "show NSFW" button. Click toggles
  * `data-nsfw-revealed="true"` on the wrapper for that card only; the preference is not
- * persisted so navigating away re-hides. `suggestive` rows render normally per the
- * earlier design call.
+ * persisted so navigating away re-hides. `suggestive` rows render normally.
  *
  * Alt text: the screenshot uses the classifier's `altText` when present, falling back to
  * the caller's generic description. The og:image always uses the generic description,
@@ -25,7 +22,6 @@
 interface ImageSources {
   screenshotKey: string | null
   ogImageKey: string | null
-  ogImageUrl: string | null
   nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
   altText: string | null
   captureQuality: string | null
@@ -42,7 +38,7 @@ const W = 1280
 const H = 800
 
 const hasScreenshot = computed(() => !!props.image.screenshotKey)
-const hasOg = computed(() => !!(props.image.ogImageKey || props.image.ogImageUrl))
+const hasOg = computed(() => !!props.image.ogImageKey)
 const hasAny = computed(() => hasScreenshot.value || hasOg.value)
 const isNsfw = computed(() => props.image.nsfwLabel === 'nsfw')
 const screenshotAlt = computed(() => props.image.altText || props.alt)
@@ -86,18 +82,6 @@ function reveal(): void { revealed.value = true }
       decoding="async"
       referrerpolicy="no-referrer"
     />
-    <img
-      v-else-if="image.ogImageUrl"
-      :src="image.ogImageUrl"
-      :alt
-      class="hit-image-source hit-image-og"
-      :width="W"
-      :height="H"
-      :loading="loading ?? 'lazy'"
-      :fetchpriority="fetchpriority ?? 'auto'"
-      decoding="async"
-      referrerpolicy="no-referrer"
-    >
 
     <button
       v-if="isNsfw"

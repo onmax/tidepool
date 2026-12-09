@@ -33,15 +33,15 @@ beforeEach(() => {
       adapter: { kind: 'bluesky', send: (message: Sent['message'], options: Sent['options']) => { sent.push({ message, options }); return { id: String(sent.length) } } },
     }),
   })
-  setBlobReader(async (key) => {
+  setBlobReader(async (key, maxBytes) => {
     if (missingImages.has(key)) return null
     images.push(key)
+    if (imageBytes > maxBytes) throw new Error(`its size (${imageBytes}) is over ${maxBytes} bytes`)
     return new Blob([new Uint8Array(imageBytes)], { type: 'image/jpeg' })
   })
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-    images.push(url)
-    return new Response(new Uint8Array(imageBytes), { status: 200, headers: { 'content-type': 'image/png' } })
+    throw new Error(`a reply fetched ${url}`)
   }) as typeof fetch
 })
 
@@ -93,7 +93,6 @@ let mentions = 0
 const imageInput = (overrides: Partial<PostImageInput> = {}): PostImageInput => ({
   screenshotKey: null,
   ogImageKey: null,
-  ogImage: null,
   captureQuality: null,
   nsfwLabel: 'safe',
   ...overrides,
@@ -102,7 +101,7 @@ const imageInput = (overrides: Partial<PostImageInput> = {}): PostImageInput => 
 test('choosePostImage prefers the screenshot', () => {
   assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY })), 'screenshot')
   assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImageKey: OG_KEY })), 'screenshot')
-  assert.equal(choosePostImage(imageInput({ ogImage: OG_UPSTREAM })), 'og-image')
+  assert.equal(choosePostImage(imageInput({ ogImageKey: OG_KEY })), 'og-image')
   assert.equal(choosePostImage(imageInput()), 'none')
 })
 
@@ -113,13 +112,13 @@ test('choosePostImage drops a screenshot whose capture was not ok', () => {
       choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImageKey: OG_KEY, captureQuality })),
       'og-image',
     )
-    assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImage: OG_UPSTREAM, captureQuality })), 'og-image')
   }
 })
 
-test('choosePostImage never posts a screenshot that moderation did not pass', () => {
+test('choosePostImage posts no image that moderation did not read', () => {
   assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, nsfwLabel: null })), 'none')
-  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImageKey: OG_KEY, nsfwLabel: null })), 'og-image')
+  assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, ogImageKey: OG_KEY, nsfwLabel: null })), 'none')
+  assert.equal(choosePostImage(imageInput({ ogImageKey: OG_KEY, nsfwLabel: null })), 'none')
   assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, nsfwLabel: 'nsfw' })), 'screenshot')
 })
 
@@ -128,13 +127,20 @@ test('choosePostImage treats a capture with no quality verdict as usable', () =>
   assert.equal(choosePostImage(imageInput({ screenshotKey: SCREENSHOT_KEY, captureQuality: 'ok' })), 'screenshot')
 })
 
-test('a reply falls back to the upstream og:image when the Blob copy is missing', async () => {
+test('a reply never fetches the upstream og:image, even when the Blob copy is missing', async () => {
   missingImages.add(OG_KEY)
 
   await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ capture_quality: 'blank', og_image_key: OG_KEY, og_image: OG_UPSTREAM }))
 
-  assert.deepEqual(images, [OG_UPSTREAM])
-  assert.equal(sent[0]!.message.card.thumb?.type, 'image/png')
+  assert.deepEqual(images, [])
+  assert.equal(sent[0]!.message.card.thumb, undefined)
+})
+
+test('a reply carries no image when moderation never read the capture', async () => {
+  await replyOnBluesky(TARGET, 'example.com', 'example.com', scanRow({ nsfw_label: null, og_image_key: OG_KEY, og_image: OG_UPSTREAM }))
+
+  assert.deepEqual(images, [])
+  assert.equal(sent[0]!.message.card.thumb, undefined)
 })
 
 test('a reply is one threaded card with an idempotency key per mention and domain', async () => {

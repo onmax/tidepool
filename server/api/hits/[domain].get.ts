@@ -38,7 +38,6 @@ export default defineEventHandler(async (event): Promise<HitDetailResponse> => {
     hostingPlatform: scan.hosting_platform,
     hostingCdn: scan.hosting_cdn,
     image: imageSourcesFor({
-      ogImage: scan.og_image,
       screenshotKey: scan.screenshot_key,
       ogImageKey: scan.og_image_key,
       nsfwLabel: scan.nsfw_label,
