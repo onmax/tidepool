@@ -6,9 +6,11 @@ export interface Messages {
    * `notify: false` means the capture that follows publishes no notification.
    * `submitted: true` means the capture came from the public submit form, and counts against
    * `MAX_SUBMIT_VISION_PER_DAY`.
+   * `scannedAt` names the scan that the capture belongs to: a capture for an older scan stores nothing.
+   * `recapture: true` captures again a scan that already has its capture.
    */
   detect: { domain: string, reason: 'firehose' | 'submit' | 'reply' | 'redirect' | 'rescan', via?: string[], notify?: false }
-  capture: { domain: string, finalUrl: string, candidateOgImage: string | null, via?: string[], notify?: false, submitted?: true }
+  capture: { domain: string, scannedAt: number, finalUrl: string, candidateOgImage: string | null, via?: string[], notify?: false, submitted?: true, recapture?: true }
   notify: { domain: string }
   reply:
     | { via: 'discord', messageId: string, thread: string, authorId: string, domain: string }

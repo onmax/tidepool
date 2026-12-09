@@ -17,6 +17,7 @@ import type { Messages, PipelineDeps } from './types.ts'
 
 
 interface DetectedState {
+  scannedAt: number
   isNuxt: boolean
   finalUrl: string | null
   ogImage: string | null
@@ -44,6 +45,7 @@ function nextHandoff(message: Messages['detect'], state: DetectedState, now: num
   if (state.isNuxt && state.finalUrl) {
     return handoff('capture', {
       domain: message.domain,
+      scannedAt: state.scannedAt,
       finalUrl: state.finalUrl,
       candidateOgImage: state.ogImage,
       ...(via.length > 0 ? { via } : {}),
@@ -76,6 +78,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
     if (now - existing.scanned_at < freshness) {
       log.debug(`[detect] ${domain} recently scanned, skipping`)
       const handoffAt = (at: number) => nextHandoff(message, {
+        scannedAt: existing.scanned_at,
         isNuxt: existing.is_nuxt === 1,
         finalUrl: existing.final_url,
         ogImage: existing.og_image,
@@ -118,6 +121,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
     })
     await recordDetection({
       domain: outcome.domain,
+      scannedAt: now,
       isNuxt: merged.isNuxt,
       nuxtVersion: merged.nuxtVersion,
       confidence: merged.confidence,
@@ -134,6 +138,7 @@ export async function handleDetect(message: Messages['detect'], deps: PipelineDe
       hostingCdn: outcome.hostingCdn,
     })
     const next = nextHandoff(message, {
+      scannedAt: now,
       isNuxt: merged.isNuxt,
       finalUrl: outcome.finalUrl,
       ogImage: outcome.ogImage,

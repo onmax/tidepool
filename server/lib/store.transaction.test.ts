@@ -69,6 +69,7 @@ test('a failed transaction rolls back every store write made inside it', async (
   await assert.rejects(store.withTransaction(async () => {
     await store.recordDetection({
       domain: 'tx-rollback.example',
+      scannedAt: 1_000,
       isNuxt: true,
       nuxtVersion: '4.3.0',
       confidence: 15,

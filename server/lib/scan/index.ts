@@ -29,12 +29,10 @@ const OG_IMAGE_HEAD_TIMEOUT_MS = 5_000
  * URL on success or null on any failure mode (network error, non-2xx, non-image type).
  */
 async function validateOgImage(url: string): Promise<string | null> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), OG_IMAGE_HEAD_TIMEOUT_MS)
   try {
     const res = await publicFetch(url, {
       method: 'HEAD',
-      signal: controller.signal,
+      signal: AbortSignal.timeout(OG_IMAGE_HEAD_TIMEOUT_MS),
       headers: { 'user-agent': POLITE_UA },
     })
     if (!res.ok) return null
@@ -43,7 +41,6 @@ async function validateOgImage(url: string): Promise<string | null> {
     return res.url
   }
   catch { return null }
-  finally { clearTimeout(timer) }
 }
 
 const CONFIDENCE_THRESHOLD = 5
@@ -56,7 +53,8 @@ function registrableHostFromUrl(url: string): string | null {
   catch { return null }
 }
 
-function combine(...resultSignals: DetectionSignal[][]): { signals: DetectionSignal[], confidence: number } {
+/** The signals of every list, the first of each name only. */
+function combine(...resultSignals: DetectionSignal[][]): DetectionSignal[] {
   const seen = new Set<string>()
   const merged: DetectionSignal[] = []
   for (const list of resultSignals) {
@@ -66,7 +64,7 @@ function combine(...resultSignals: DetectionSignal[][]): { signals: DetectionSig
       merged.push(sig)
     }
   }
-  return { signals: merged, confidence: merged.reduce((sum, s) => sum + s.weight, 0) }
+  return merged
 }
 
 /**
@@ -167,7 +165,7 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
     if (probe.signals.length > 0) {
       log.debug(`[detect] ${domain} probe hits: ${probe.signals.map(s => s.name).join(', ')}`)
     }
-    signals = combine(signals, probe.signals).signals
+    signals = combine(signals, probe.signals)
     if (!nuxtVersion && probe.nuxtVersion) nuxtVersion = probe.nuxtVersion
   }
 
@@ -178,7 +176,7 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
     if (js.signals.length > 0) {
       log.debug(`[detect] ${domain} js hits (${js.fetched} chunks): ${js.signals.map(s => s.name).join(', ')}`)
     }
-    signals = combine(signals, js.signals).signals
+    signals = combine(signals, js.signals)
     if (!nuxtVersion && js.nuxtVersion) nuxtVersion = js.nuxtVersion
     confidence = signals.reduce((sum, s) => sum + s.weight, 0)
   }
@@ -229,7 +227,10 @@ export async function detectDomain(domain: string, options: DetectOptions = {}):
   }
 }
 
-/** The image fields of a scan. Each one can be null on its own: one failure does not block the others. */
+/**
+ * The image fields of a capture. The screenshot, the og:image copy and the verdict come
+ * together: both images are stored only when the vision model read the screenshot.
+ */
 export interface CaptureOutcome {
   ogImage: string | null
   screenshotKey: string | null
@@ -244,7 +245,7 @@ export interface CaptureOutcome {
 
 /**
  * Image-capture half of a scan. Validates the og:image, asks the scanner for the screenshot
- * and its classification, and stores the og:image bytes in Blob.
+ * and its classification, and stores the og:image bytes in Blob once the screenshot has a verdict.
  */
 export async function captureForDomain(
   domain: string,
@@ -255,33 +256,16 @@ export async function captureForDomain(
   const ogImage = candidateOgImage ? await validateOgImage(candidateOgImage) : null
   if (candidateOgImage) log.debug(`[capture] ${domain} og:image ${ogImage ? `ok: ${ogImage}` : `rejected (${candidateOgImage})`}`)
   const capture = await captureScreenshot(finalUrl, domain, options)
-  const failed = capture?.error && !capture.imageKey ? capture.error : null
-  if (failed) log.warn(`[capture] ${domain} scanner reported: ${failed}`)
+  if (capture?.error) log.warn(`[capture] ${domain} scanner reported: ${capture.error}`)
   const vision = capture?.vision ?? null
   return {
     ogImage,
-    screenshotKey: capture?.imageKey ?? null,
-    ogImageKey: ogImage ? await uploadOgImage(domain, ogImage) : null,
+    screenshotKey: vision ? capture?.imageKey ?? null : null,
+    ogImageKey: vision && ogImage ? await uploadOgImage(domain, ogImage) : null,
     nsfwLabel: vision?.safety ?? null,
     nsfwClassifiedAt: vision && capture ? capture.capturedAt : null,
     vision,
     blocked: capture?.blocked === true,
-    error: failed ? `screenshot: ${failed}` : null,
+    error: capture?.error ? `screenshot: ${capture.error}` : null,
   }
-}
-
-export interface RecaptureOutcome extends CaptureOutcome {
-  finalUrl: string
-  title: string | null
-  description: string | null
-}
-
-/**
- * Refreshes the images of a known hit from its live page. Detection fields stay as they
- * are. The live title and description come back so the caller can store them too.
- */
-export async function recaptureImage(domain: string): Promise<RecaptureOutcome> {
-  const html = await scanHtml(`https://${domain}/`)
-  const captured = await captureForDomain(domain, html.finalUrl, html.ogImage)
-  return { ...captured, finalUrl: html.finalUrl, title: html.title, description: html.description }
 }

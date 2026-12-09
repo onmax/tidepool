@@ -93,62 +93,6 @@ export async function getScan(domain: string): Promise<ScanRow | undefined> {
 }
 
 /**
- * Partial update for the image columns only. Detection results (is_nuxt, nuxt_version,
- * confidence, signals) stay as they are, so a rescan cannot flip a confirmed Nuxt hit
- * because the site has since changed.
- * Title is updated only when the new fetch returned one; existing titles aren't blanked.
- *
- * A fresh classification replaces the label and its timestamp together, so the row never
- * pairs a new label with the time of an older one.
- */
-export async function recordRescanImage(input: {
-  domain: string
-  finalUrl: string
-  title: string | null
-  ogImage: string | null
-  screenshotKey: string | null
-  ogImageKey: string | null
-  nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
-  nsfwClassifiedAt: number | null
-  vision: VisionResult | null
-  error: string | null
-}): Promise<void> {
-  await getDb().query(`
-    UPDATE scans SET
-      scanned_at = $1,
-      captured_at = $1,
-      final_url = $2,
-      title = COALESCE($3, title),
-      og_image = $4,
-      screenshot_key = COALESCE($5, screenshot_key),
-      og_image_key = COALESCE($6, og_image_key),
-      nsfw_label = COALESCE($7, nsfw_label),
-      nsfw_classified_at = CASE WHEN $7 IS NOT NULL THEN $8 ELSE nsfw_classified_at END,
-      alt_text = COALESCE($9, alt_text),
-      capture_quality = COALESCE($10, capture_quality),
-      site_category = COALESCE($11, site_category),
-      vision_model = COALESCE($12, vision_model),
-      error = $13
-    WHERE domain = $14
-  `, [
-    Date.now(),
-    input.finalUrl,
-    input.title,
-    input.ogImage,
-    input.screenshotKey,
-    input.ogImageKey,
-    input.nsfwLabel,
-    input.nsfwClassifiedAt,
-    input.vision?.altText ?? null,
-    input.vision?.capture ?? null,
-    input.vision?.category ?? null,
-    input.vision?.model ?? null,
-    input.error,
-    input.domain,
-  ])
-}
-
-/**
  * Detection-stage write: signals, confidence, candidate og:image URL. Used by the
  * detection queue worker as the first write for a scan; capture writes follow up via
  * `recordCapture`. Safe to call even when capture is queued/in-flight: the upsert only
@@ -156,6 +100,8 @@ export async function recordRescanImage(input: {
  */
 export async function recordDetection(input: {
   domain: string
+  /** The scan's ID: a capture message names its scan by this time. */
+  scannedAt: number
   isNuxt: boolean
   nuxtVersion: string | null
   confidence: number
@@ -171,7 +117,6 @@ export async function recordDetection(input: {
   hostingPlatform: string | null
   hostingCdn: string | null
 }): Promise<void> {
-  const now = Date.now()
   await getDb().query(`
     INSERT INTO scans (domain, scanned_at, is_nuxt, nuxt_version, confidence, signals, final_url, title, og_image, redirected_to, error, outcome, block_signal, http_status, hosting_platform, hosting_cdn)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
@@ -193,7 +138,7 @@ export async function recordDetection(input: {
       hosting_cdn = excluded.hosting_cdn
   `, [
     input.domain,
-    now,
+    input.scannedAt,
     input.isNuxt ? 1 : 0,
     input.nuxtVersion,
     input.confidence,
@@ -220,10 +165,14 @@ export async function recordDetection(input: {
  * screenshot and its classification.
  */
 /**
- * Stores the images of the scan that started at `scannedAt`. Returns false, and writes
- * nothing, when a newer detection has replaced that scan, so a slow capture cannot store
- * its images over the newer scan. A capture that the Browser egress policy refused marks
- * the scan `blocked` (`egress-blocked`).
+ * Capture-stage write for the scan that started at `scannedAt`. A capture with a verdict
+ * replaces the screenshot, the og:image copy and the vision columns together, so the row
+ * never pairs an image with the verdict of another one. A capture without a verdict keeps
+ * the images and verdict of the last good capture. A Browser egress block stores the scan
+ * as `blocked`, like detection does.
+ *
+ * Returns null when a newer scan replaced this one, else the Blob keys that no column
+ * points to anymore.
  */
 export async function recordCapture(input: {
   domain: string
@@ -234,26 +183,32 @@ export async function recordCapture(input: {
   nsfwLabel: 'safe' | 'suggestive' | 'nsfw' | null
   nsfwClassifiedAt: number | null
   error: string | null
-  vision?: VisionResult | null
-  blocked?: boolean
-}): Promise<boolean> {
-  const rows = await getDb().query<{ domain: string }>(`
+  vision: VisionResult | null
+  blocked: boolean
+}): Promise<string[] | null> {
+  const rows = await getDb().query<{ screenshot_key: string | null, og_image_key: string | null }>(`
+    WITH previous AS (
+      SELECT domain, screenshot_key, og_image_key FROM scans
+      WHERE domain = $11 AND scanned_at = $13
+      FOR UPDATE
+    )
     UPDATE scans SET
       og_image = $1,
-      screenshot_key = COALESCE($2, screenshot_key),
-      og_image_key = COALESCE($3, og_image_key),
-      nsfw_label = COALESCE($4, nsfw_label),
-      nsfw_classified_at = CASE WHEN $4 IS NOT NULL THEN $5 ELSE nsfw_classified_at END,
-      alt_text = COALESCE($6, alt_text),
-      capture_quality = COALESCE($7, capture_quality),
-      site_category = COALESCE($8, site_category),
-      vision_model = COALESCE($9, vision_model),
-      error = COALESCE($10, error),
+      screenshot_key = CASE WHEN $4::text IS NULL THEN scans.screenshot_key ELSE $2 END,
+      og_image_key = CASE WHEN $4::text IS NULL THEN scans.og_image_key ELSE $3 END,
+      nsfw_label = COALESCE($4, scans.nsfw_label),
+      nsfw_classified_at = CASE WHEN $4::text IS NULL THEN scans.nsfw_classified_at ELSE $5 END,
+      alt_text = CASE WHEN $4::text IS NULL THEN scans.alt_text ELSE $6 END,
+      capture_quality = CASE WHEN $4::text IS NULL THEN scans.capture_quality ELSE $7 END,
+      site_category = CASE WHEN $4::text IS NULL THEN scans.site_category ELSE $8 END,
+      vision_model = CASE WHEN $4::text IS NULL THEN scans.vision_model ELSE $9 END,
+      error = COALESCE($10, scans.error),
       captured_at = $12,
-      outcome = CASE WHEN $14 THEN 'blocked' ELSE outcome END,
-      block_signal = CASE WHEN $14 THEN 'egress-blocked' ELSE block_signal END
-    WHERE domain = $11 AND scanned_at = $13
-    RETURNING domain
+      outcome = CASE WHEN $14 THEN 'blocked' ELSE scans.outcome END,
+      block_signal = CASE WHEN $14 THEN 'egress-blocked' ELSE scans.block_signal END
+    FROM previous
+    WHERE scans.domain = previous.domain
+    RETURNING previous.screenshot_key, previous.og_image_key
   `, [
     input.ogImage,
     input.screenshotKey,
@@ -268,9 +223,13 @@ export async function recordCapture(input: {
     input.domain,
     Date.now(),
     input.scannedAt,
-    input.blocked === true,
+    input.blocked,
   ])
-  return rows.length > 0
+  const [previous] = rows
+  if (!previous) return null
+  if (input.nsfwLabel === null) return []
+  return [previous.screenshot_key, previous.og_image_key]
+    .filter((key): key is string => key !== null && key !== input.screenshotKey && key !== input.ogImageKey)
 }
 
 export interface VersionCheckRow {

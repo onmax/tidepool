@@ -84,6 +84,7 @@ test('recordDomainSeen counts repeat sightings', async () => {  await store.reco
 test('detection, capture and vision writes share one row without clobbering each other', async () => {
   await store.recordDetection({
     domain: 'vision.example',
+    scannedAt: 5_000,
     isNuxt: true,
     nuxtVersion: '4.0.0',
     confidence: 10,
@@ -99,8 +100,8 @@ test('detection, capture and vision writes share one row without clobbering each
     hostingPlatform: 'vercel',
     hostingCdn: 'cloudflare',
   })
-  const scannedAt = (await store.getScan('vision.example'))!.scanned_at
-  assert.equal(await store.recordCapture({
+  const scannedAt = 5_000
+  assert.deepEqual(await store.recordCapture({
     domain: 'vision.example',
     scannedAt,
     ogImage: 'https://vision.example/og.png',
@@ -110,7 +111,8 @@ test('detection, capture and vision writes share one row without clobbering each
     nsfwClassifiedAt: 1234,
     error: null,
     vision: { model: 'gemini', safety: 'safe', capture: 'ok', category: 'saas', altText: 'A SaaS landing page' },
-  }), true)
+    blocked: false,
+  }), [])
 
   const row = await store.getScan('vision.example')
   assert.equal(row?.alt_text, 'A SaaS landing page')
@@ -123,12 +125,11 @@ test('detection, capture and vision writes share one row without clobbering each
 })
 
 test('a capture of a replaced scan stores nothing, and a blocked capture marks the scan blocked', async () => {
-  const capture = { domain: 'vision.example', ogImage: null, screenshotKey: null, ogImageKey: null, nsfwLabel: null, nsfwClassifiedAt: null, error: 'screenshot: blocked' }
-  const before = (await store.getScan('vision.example'))!
-  assert.equal(await store.recordCapture({ ...capture, scannedAt: before.scanned_at - 1, blocked: true }), false)
+  const capture = { domain: 'vision.example', ogImage: null, screenshotKey: null, ogImageKey: null, nsfwLabel: null, nsfwClassifiedAt: null, vision: null, error: 'screenshot: blocked' }
+  assert.equal(await store.recordCapture({ ...capture, scannedAt: 4_999, blocked: true }), null)
   assert.equal((await store.getScan('vision.example'))?.screenshot_key, '/shots/vision.jpg')
 
-  assert.equal(await store.recordCapture({ ...capture, scannedAt: before.scanned_at, blocked: true }), true)
+  assert.deepEqual(await store.recordCapture({ ...capture, scannedAt: 5_000, blocked: true }), [])
   const row = await store.getScan('vision.example')
   assert.equal(row?.outcome, 'blocked')
   assert.equal(row?.block_signal, 'egress-blocked')
@@ -136,60 +137,34 @@ test('a capture of a replaced scan stores nothing, and a blocked capture marks t
   assert.equal(row?.og_image_key, '/og/vision.jpg')
 })
 
-test('recordRescanImage writes the vision columns and replaces the label and its time together', async () => {
-  await store.recordDetection({
-    domain: 'rescan.example',
-    isNuxt: true,
-    nuxtVersion: '4.0.0',
-    confidence: 12,
-    signals: '[{"name":"html"}]',
-    finalUrl: 'https://rescan.example/',
-    title: 'Before',
+test('a capture with a verdict replaces both images and the verdict together, and returns the old keys', async () => {
+  const replaced = await store.recordCapture({
+    domain: 'vision.example',
+    scannedAt: 5_000,
     ogImage: null,
-    redirectedTo: null,
-    error: null,
-    outcome: 'ok',
-    blockSignal: null,
-    httpStatus: 200,
-    hostingPlatform: null,
-    hostingCdn: null,
-  })
-  await db.query(
-    `UPDATE scans SET nsfw_label = 'suggestive', nsfw_classified_at = 1 WHERE domain = $1`,
-    ['rescan.example'],
-  )
-
-  await store.recordRescanImage({
-    domain: 'rescan.example',
-    finalUrl: 'https://rescan.example/',
-    title: 'Rescanned',
-    ogImage: null,
-    screenshotKey: '/k/rescan.jpg',
+    screenshotKey: '/shots/vision-2.jpg',
     ogImageKey: null,
-    nsfwLabel: 'safe',
+    nsfwLabel: 'nsfw',
     nsfwClassifiedAt: 4242,
-    vision: { model: 'gemini', safety: 'safe', capture: 'cookie-wall', category: 'blog', altText: 'A blog' },
+    vision: { model: 'gemini-2', safety: 'nsfw', capture: 'cookie-wall', category: 'blog', altText: 'A blog' },
     error: null,
+    blocked: false,
   })
-
-  const row = await store.getScan('rescan.example')
-  assert.equal(row?.nsfw_label, 'safe')
+  assert.deepEqual(replaced, ['/shots/vision.jpg', '/og/vision.jpg'])
+  const row = await store.getScan('vision.example')
+  assert.equal(row?.screenshot_key, '/shots/vision-2.jpg')
+  assert.equal(row?.og_image_key, null)
+  assert.equal(row?.nsfw_label, 'nsfw')
   assert.equal(row?.nsfw_classified_at, 4242)
   assert.equal(row?.alt_text, 'A blog')
   assert.equal(row?.capture_quality, 'cookie-wall')
-  assert.equal(row?.site_category, 'blog')
-  assert.equal(row?.vision_model, 'gemini')
-  assert.equal(row?.title, 'Rescanned')
-  assert.equal(row?.is_nuxt, 1)
-  assert.equal(row?.confidence, 12)
-  assert.equal(row?.signals, '[{"name":"html"}]')
+  assert.equal(row?.vision_model, 'gemini-2')
 })
 
-test('a rescan that could not classify leaves the existing classification alone', async () => {
-  await store.recordRescanImage({
-    domain: 'rescan.example',
-    finalUrl: 'https://rescan.example/',
-    title: null,
+test('a capture without a verdict keeps the images and verdict of the last good capture', async () => {
+  const replaced = await store.recordCapture({
+    domain: 'vision.example',
+    scannedAt: 5_000,
     ogImage: null,
     screenshotKey: null,
     ogImageKey: null,
@@ -197,36 +172,12 @@ test('a rescan that could not classify leaves the existing classification alone'
     nsfwClassifiedAt: null,
     vision: null,
     error: 'screenshot: scanner unavailable',
+    blocked: false,
   })
-
-  const row = await store.getScan('rescan.example')
-  assert.equal(row?.nsfw_label, 'safe')
+  assert.deepEqual(replaced, [])
+  const row = await store.getScan('vision.example')
+  assert.equal(row?.screenshot_key, '/shots/vision-2.jpg')
+  assert.equal(row?.nsfw_label, 'nsfw')
   assert.equal(row?.nsfw_classified_at, 4242)
   assert.equal(row?.alt_text, 'A blog')
-  assert.equal(row?.capture_quality, 'cookie-wall')
-  assert.equal(row?.site_category, 'blog')
-  assert.equal(row?.vision_model, 'gemini')
-  assert.equal(row?.title, 'Rescanned')
-  assert.equal(row?.error, 'screenshot: scanner unavailable')
-  assert.equal(row?.screenshot_key, '/k/rescan.jpg', 'a failed rescan keeps the last screenshot')
-
-  await db.query(
-    `UPDATE scans SET nsfw_label = 'suggestive', nsfw_classified_at = 1 WHERE domain = $1`,
-    ['rescan.example'],
-  )
-  await store.recordRescanImage({
-    domain: 'rescan.example',
-    finalUrl: 'https://rescan.example/',
-    title: null,
-    ogImage: null,
-    screenshotKey: null,
-    ogImageKey: null,
-    nsfwLabel: null,
-    nsfwClassifiedAt: null,
-    vision: null,
-    error: 'screenshot: scanner unavailable',
-  })
-  const kept = await store.getScan('rescan.example')
-  assert.equal(kept?.nsfw_label, 'suggestive')
-  assert.equal(kept?.nsfw_classified_at, 1)
 })
