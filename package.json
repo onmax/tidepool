@@ -50,7 +50,6 @@
     "nuxt": "npm:nuxt-nightly@5.0.0-2612020132-5616c73",
     "pg": "^8.23.1",
     "playwright-core": "^1.65.1",
-    "postgres": "^3.4.0",
     "sharp": "^0.35.6",
     "tldts": "^7.0.0",
     "valibot": "^1.5.0",
