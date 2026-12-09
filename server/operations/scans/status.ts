@@ -14,7 +14,7 @@ export default defineOperation({
       db.one('SELECT * FROM scans WHERE domain = $1', [domain]),
       db.one('SELECT first_seen_at, last_seen_at, seen_count FROM domains WHERE domain = $1', [domain]),
       db.query('SELECT channel, posted_at FROM notifications WHERE domain = $1 ORDER BY posted_at', [domain]),
-      db.one<{ rank: number }>(`SELECT rank FROM tranco_rank WHERE domain = $1 OR domain = regexp_replace($1, '^www\\.', '') LIMIT 1`, [domain]),
+      db.one<{ rank: number }>(`SELECT rank FROM tranco_rank WHERE domain = $1`, [domain]),
     ])
     return { domain, scan: scan ?? null, seen: seen ?? null, notifications, rank: rank?.rank ?? null }
   },

@@ -27,8 +27,8 @@ async function stageChunk(tx: Db, rows: TrancoRow[]): Promise<void> {
  * Skipped when the previous run is less than 20 hours old.
  *
  * The archive is unzipped as it downloads, and the CSV is staged into a temporary table
- * and matched against `scans` in Postgres, so the app never holds the domain list in memory. Both probes are primary-key lookups
- * on `scans`.
+ * and matched against `scans` in Postgres, so the app never holds the domain list in memory.
+ * A domain that the list names twice, with and without `www.`, keeps its first and better rank.
  */
 export default defineSchedule({
   cron: '0 3 * * *',

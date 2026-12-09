@@ -1,4 +1,5 @@
 import { Unzip, UnzipInflate } from 'fflate'
+import { canonicalDomain } from '../domains.ts'
 
 export interface TrancoRow {
   domain: string
@@ -7,8 +8,9 @@ export interface TrancoRow {
 
 /**
  * Rows from a Tranco `rank,domain` CSV. Tranco aggregates Cisco Umbrella + Majestic +
- * Quantcast etc. into a single popularity ranking; the domain is lowercased and lines
- * without a usable rank or domain are dropped.
+ * Quantcast etc. into a single popularity ranking. The domain takes the canonical form that
+ * scans use, so `www.example.com` ranks `example.com`. Lines without a usable rank or domain
+ * are dropped.
  */
 export function* parseTrancoCsv(csv: string): Generator<TrancoRow> {
   let pos = 0
@@ -20,7 +22,7 @@ export function* parseTrancoCsv(csv: string): Generator<TrancoRow> {
     const comma = line.indexOf(',')
     if (comma === -1) continue
     const rank = Number(line.slice(0, comma))
-    const domain = line.slice(comma + 1).toLowerCase().trim()
+    const domain = canonicalDomain(line.slice(comma + 1))
     if (!Number.isFinite(rank) || !domain) continue
     yield { domain, rank }
   }

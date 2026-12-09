@@ -5,11 +5,11 @@ import { parseTrancoCsv, trancoRowsFromZip } from './tranco.ts'
 
 const CSV = '1,nothing.example\n2,matched.example\n3,www.matched.example\n4,UPPER.example\n\ngarbage\n5,'
 
-test('parsing keeps usable rows and lowercases the domain', () => {
+test('parsing keeps usable rows in the canonical form that scans use', () => {
   assert.deepEqual([...parseTrancoCsv(CSV)], [
     { domain: 'nothing.example', rank: 1 },
     { domain: 'matched.example', rank: 2 },
-    { domain: 'www.matched.example', rank: 3 },
+    { domain: 'matched.example', rank: 3 },
     { domain: 'upper.example', rank: 4 },
   ])
 })
