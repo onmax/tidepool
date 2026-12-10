@@ -1,0 +1,300 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "323a61ad-336c-4e16-a1e0-9db52faa7409",
+  "prevIds": [
+    "5f0c2d8e-7b1a-4c3e-9d42-6a1e8f3b2c71"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "vitehub_form_submissions"
+      ],
+      "writes": [
+        "s|tbl|public.vitehub_form_submissions",
+        "n|tbl|public.vitehub_form_submissions",
+        "e|tbl|public.vitehub_form_submissions",
+        "n|rel|public.vitehub_form_submissions",
+        "n|type|public.vitehub_form_submissions",
+        "n|rel|public.vitehub_form_submissions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vitehub_form_submissions",
+        "vitehub_form_submissions_form"
+      ],
+      "writes": [
+        "s|idx|public.vitehub_form_submissions_form",
+        "n|idx|public.vitehub_form_submissions_form",
+        "e|idx|public.vitehub_form_submissions_form",
+        "n|rel|public.vitehub_form_submissions_form"
+      ],
+      "reads": [
+        "n|tbl|public.vitehub_form_submissions",
+        "n|sch|public",
+        "n|col|public.vitehub_form_submissions.form",
+        "n|col|public.vitehub_form_submissions.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vitehub_form_submissions",
+        "vitehub_form_submissions_status"
+      ],
+      "writes": [
+        "s|idx|public.vitehub_form_submissions_status",
+        "n|idx|public.vitehub_form_submissions_status",
+        "e|idx|public.vitehub_form_submissions_status",
+        "n|rel|public.vitehub_form_submissions_status"
+      ],
+      "reads": [
+        "n|tbl|public.vitehub_form_submissions",
+        "n|sch|public",
+        "n|col|public.vitehub_form_submissions.status",
+        "n|col|public.vitehub_form_submissions.created_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "vitehub_form_submissions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "form",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "data",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "page",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "anchor",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "user",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "vitehub_form_submissions_form",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "form",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "vitehub_form_submissions_status",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vitehub_form_submissions",
+        "name": "vitehub_form_submissions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

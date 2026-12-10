@@ -31,7 +31,8 @@ export default defineNuxtConfig({
     // VITEHUB_CONSOLE_KEY_<NAME> on the host.
     console: true,
     schedule: host === 'vercel' ? { cron: vercelCron } : true,
-    // The tables come from the hand-written SQL in server/databases/default/migrations, so the app has no Definition file.
+    // The app tables come from the hand-written SQL in server/databases/default/migrations, so the app has no Definition file.
+    // `vitehub database generate` adds the tables of ViteHub packages, such as the Forms submissions, to the same folder.
     database: {
       dialect: 'postgresql',
       // A Cloudflare deploy and a Vercel production build apply the pending migrations first.
