@@ -11,27 +11,7 @@ minimumReleaseAgeExclude:
   - vite-hub
   - '@vite-hub/*'
 blockExoticSubdeps: false
-# Every vite-hub package comes from one pkg.pr.new build of vite-hub/vitehub main (cc89797).
 overrides:
-  'vite-hub': https://pkg.pr.new/vite-hub/vitehub/vite-hub@cc89797
-  '@vite-hub/agent': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/agent@cc89797
-  '@vite-hub/channels': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/channels@cc89797
-  '@vite-hub/connections': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/connections@cc89797
-  '@vite-hub/kv': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/kv@cc89797
-  '@vite-hub/blob': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/blob@cc89797
-  '@vite-hub/browser': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/browser@cc89797
-  '@vite-hub/bundle': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/bundle@cc89797
-  '@vite-hub/cli': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/cli@cc89797
-  '@vite-hub/daemon': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/daemon@cc89797
-  '@vite-hub/database': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/database@cc89797
-  '@vite-hub/env': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/env@cc89797
-  '@vite-hub/forms': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/forms@cc89797
-  '@vite-hub/queue': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/queue@cc89797
-  '@vite-hub/rate-limit': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/rate-limit@cc89797
-  '@vite-hub/runtime': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/runtime@cc89797
-  '@vite-hub/schedule': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/schedule@cc89797
-  '@vite-hub/source': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/source@cc89797
-  '@vite-hub/web-container': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/web-container@cc89797
   # Nitro's tracer links a second copy of a package with an absolute path of the build machine, and that path
   # breaks on Vercel (sharp cannot load detect-libc). libsql pins detect-libc 2.0.2, so keep one copy.
   'detect-libc': 2.1.2
