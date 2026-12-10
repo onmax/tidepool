@@ -11,7 +11,7 @@ minimumReleaseAgeExclude:
   - vite-hub
   - '@vite-hub/*'
 blockExoticSubdeps: false
-# Every vite-hub package comes from one pkg.pr.new build of vite-hub/vitehub main (c8a1b12). See PINS.md.
+# Every vite-hub package comes from one pkg.pr.new build of vite-hub/vitehub main (cc89797).
 overrides:
   'vite-hub': https://pkg.pr.new/vite-hub/vitehub/vite-hub@cc89797
   '@vite-hub/agent': https://pkg.pr.new/vite-hub/vitehub/@vite-hub/agent@cc89797
