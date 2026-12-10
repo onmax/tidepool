@@ -7,11 +7,10 @@ import { log } from '../lib/log.ts'
 
 /**
  * The dashboard's submit form. It is public: Rate Limit allows 5 submissions per minute per
- * address, and the detect and vision budgets cap the scan work behind it. `store: false`: see PINS.md.
+ * address, and the detect and vision budgets cap the scan work behind it.
  */
 export default defineForm({
   schema: SubmitSchema,
-  store: false,
   onSubmit: async ({ data }) => {
     try {
       return await queueSubmit(data.url, { publish, getScan, recordDomainSeen })
