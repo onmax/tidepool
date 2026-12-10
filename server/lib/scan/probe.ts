@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { publicFetch } from 'vite-hub/runtime/fetch'
-import { readTextPrefix } from '../text-prefix.ts'
+import { readBody } from 'vite-hub/runtime/body'
 import type { DetectionSignal } from './detect.ts'
 import { subresourceHeaders, type ProfileName } from './fetch-profile.ts'
 
@@ -18,7 +18,7 @@ async function tryJson(url: string, profile: ProfileName): Promise<{ status: num
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: subresourceHeaders(profile, 'application/json,*/*'),
     })
-    return { status: res.status, body: await readTextPrefix(res, MAX_BYTES) }
+    return { status: res.status, body: await readBody(res, { maxBytes: MAX_BYTES, truncate: true }) }
   } catch {
     return null
   }

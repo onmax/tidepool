@@ -1,5 +1,5 @@
 import { publicFetch } from 'vite-hub/runtime/fetch'
-import { readTextPrefix } from '../text-prefix.ts'
+import { readBody } from 'vite-hub/runtime/body'
 import type { DetectionSignal } from './detect.ts'
 
 import { subresourceHeaders, type ProfileName } from './fetch-profile.ts'
@@ -86,7 +86,7 @@ async function fetchChunk(url: string, profile: ProfileName = 'polite'): Promise
       headers: subresourceHeaders(profile, '*/*'),
     })
     if (!res.ok || !res.body) return null
-    return await readTextPrefix(res, MAX_BYTES_PER_CHUNK)
+    return await readBody(res, { maxBytes: MAX_BYTES_PER_CHUNK, truncate: true })
   } catch {
     return null
   }

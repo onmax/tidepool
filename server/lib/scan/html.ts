@@ -1,5 +1,5 @@
 import { publicFetch } from 'vite-hub/runtime/fetch'
-import { readTextPrefix } from '../text-prefix.ts'
+import { readBody } from 'vite-hub/runtime/body'
 import { detectFromHtml, type DetectionResult } from './detect.ts'
 import { detectBlock, type BlockSignal } from './block.ts'
 import { detectHosting, type HostingResult } from './hosting.ts'
@@ -78,7 +78,7 @@ async function fetchDocument(url: string, profile: ProfileName): Promise<RawFetc
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: documentHeaders(profile),
   })
-  return { res, html: await readTextPrefix(res, MAX_BYTES) }
+  return { res, html: await readBody(res, { maxBytes: MAX_BYTES, truncate: true }) }
 }
 
 export async function scanHtml(url: string): Promise<HtmlScanResult> {
