@@ -19,8 +19,9 @@ function makeDeps(overrides: Partial<SubmitDeps> = {}): { deps: SubmitDeps, publ
   const published: Recorded[] = []
   const seen: string[] = []
   const publish: Publisher = {
-    async send(topic, message, options) {
-      published.push({ topic, message: message as Messages['detect'], key: options?.idempotencyKey })
+    async send(job) {
+      if (job.topic === 'detect') published.push({ topic: job.topic, message: job.message, key: job.idempotencyKey })
+      return 'queued'
     },
   }
   const deps: SubmitDeps = {

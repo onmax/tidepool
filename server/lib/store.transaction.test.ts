@@ -81,10 +81,10 @@ test('a failed transaction rolls back every store write made inside it', async (
       hostingPlatform: null,
       hostingCdn: null,
     })
-    await store.enqueueOutbox({ topic: 'capture', payload: {}, idempotencyKey: 'capture:tx-rollback.example:2026-01-01' })
+    await store.claimBudget('tx-rollback', 1, 60_000, 1_000)
     throw new Error('boom')
   }), /boom/)
 
   assert.equal(await store.getScan('tx-rollback.example'), undefined)
-  assert.equal((await db.query('SELECT 1 FROM outbox')).length, 0)
+  assert.equal((await db.query(`SELECT 1 FROM budgets WHERE name = 'tx-rollback'`)).length, 0)
 })

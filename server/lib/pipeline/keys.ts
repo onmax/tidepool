@@ -1,4 +1,4 @@
-import type { Messages, Topic } from './types.ts'
+import type { Job, Messages, Topic } from './types.ts'
 
 /**
  * Deterministic per-topic deduplication key. The queue holds it for `DEDUPE_WINDOW`, so a
@@ -24,3 +24,9 @@ export function idempotencyKey<T extends Topic>(topic: T, message: Messages[T], 
 
 /** How long the queue holds an idempotency key, also after its job has run. */
 export const DEDUPE_WINDOW = '24h'
+
+/** The job of `message` on the queue of `topic`, keyed by `idempotencyKey`. */
+export function job<T extends Topic>(topic: T, message: Messages[T], once?: number): Extract<Job, { topic: T }> {
+  // SAFETY: `topic` and `message` come from the same `T`, so the object is the `T` member of `Job`.
+  return { topic, message, idempotencyKey: idempotencyKey(topic, message, once) } as Extract<Job, { topic: T }>
+}

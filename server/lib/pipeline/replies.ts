@@ -15,7 +15,7 @@ import {
 import { mayReplyTo, sendBlueskyReply } from './bluesky.ts'
 import { errorMessage } from '../errors.ts'
 import { inTestGuild, sendDiscordReply } from './discord.ts'
-import { idempotencyKey } from './keys.ts'
+import { job } from './keys.ts'
 import type { Messages, Publisher } from './types.ts'
 
 /** Failed sends after which a request ends as `failed`. */
@@ -97,9 +97,8 @@ export async function sweepPendingReplies(publish: Publisher, now = Date.now()):
     else rescan.add(row.domain)
   }
   for (const domain of rescan) {
-    const detect: Messages['detect'] = { domain, reason: 'reply' }
     try {
-      await publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect) })
+      await publish.send(job('detect', { domain, reason: 'reply' }))
       result.rescanned++
     }
     catch (err) {

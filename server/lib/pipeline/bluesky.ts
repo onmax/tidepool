@@ -3,7 +3,7 @@ import { domainsFromUrls } from '../domains.ts'
 import { log } from '../log.ts'
 import { replyOnBluesky } from '../notify/bluesky-reply.ts'
 import { getScan, hasReplied, markReplySent, recordReplyRequest, type ScanRow } from '../store.ts'
-import { idempotencyKey } from './keys.ts'
+import { job } from './keys.ts'
 import { freshDestination } from './replies.ts'
 import type { Messages, PipelineDeps, Publisher } from './types.ts'
 
@@ -44,7 +44,7 @@ export async function onBlueskyMention(mention: BlueskyMentionData, publish: Pub
       continue
     }
     await recordReplyRequest(message)
-    await publish.send('reply', message, { idempotencyKey: idempotencyKey('reply', message) })
+    await publish.send(job('reply', message))
   }
 }
 
@@ -56,8 +56,7 @@ export async function handleBlueskyReply(message: Extract<Messages['reply'], { c
   const now = deps.now?.() ?? Date.now()
   const destination = await freshDestination(domain, now)
   if (destination) return sendBlueskyReply(message, domain, destination.domain, destination.scan)
-  const detect: Messages['detect'] = { domain, reason: 'reply' }
-  await deps.publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect) })
+  await deps.publish.send(job('detect', { domain, reason: 'reply' }))
 }
 
 /** Sends one reply and marks it sent. A failure throws, and the request stays pending. */

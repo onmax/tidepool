@@ -25,7 +25,7 @@ after(() => {
 
 function recordingPublisher() {
   const sent: Array<{ topic: string, message: unknown, key?: string }> = []
-  const publisher: Publisher = { async send(topic, message, options) { sent.push({ topic, message, key: options?.idempotencyKey }) } }
+  const publisher: Publisher = { async send({ topic, message, idempotencyKey }) { sent.push({ topic, message, key: idempotencyKey }); return 'queued' } }
   return { publisher, sent }
 }
 

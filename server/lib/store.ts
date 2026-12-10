@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import * as v from 'valibot'
+import type { QueueTransaction } from 'vite-hub/queue'
 import { config } from './config.ts'
 import type { Db } from './db/client.ts'
 import { db as vitehubDb } from './db/vitehub.ts'
@@ -27,6 +28,11 @@ export async function withTransaction<T>(fn: () => Promise<T>): Promise<T> {
   return getDb().transaction(tx => currentTransaction.run(tx, fn))
 }
 
+/** The ViteHub transaction that `withTransaction` runs in, for a Queue send that waits for its commit. */
+export function currentQueueTransaction(): QueueTransaction | undefined {
+  return currentTransaction.getStore()?.queueTransaction
+}
+
 // Postgres drivers read `bigint` as a string. Each query casts the `bigint` columns it reads
 // to `float8`: the millisecond times and serial ids here stay far below 2^53.
 
@@ -37,9 +43,6 @@ const SCAN_COLUMNS = `domain, scanned_at::float8 AS scanned_at, is_nuxt, nuxt_ve
 
 const REPLY_REQUEST_COLUMNS = `message_id, domain, channel, author_id, target, requested_at::float8 AS requested_at,
   replied_at::float8 AS replied_at, status, attempts, last_error`
-
-const OUTBOX_COLUMNS = `id::float8 AS id, topic, payload, idempotency_key, created_at::float8 AS created_at,
-  published_at::float8 AS published_at, attempts, last_error, next_attempt_at::float8 AS next_attempt_at`
 
 export interface ScanRow {
   domain: string
@@ -424,106 +427,6 @@ export async function hasReplied(messageId: string, domain: string): Promise<boo
     [messageId, domain],
   )
   return row?.replied ?? false
-}
-
-export interface OutboxRow {
-  id: number
-  topic: string
-  /** jsonb: the message. */
-  payload: unknown
-  idempotency_key: string
-  created_at: number
-  published_at: number | null
-  attempts: number
-  last_error: string | null
-  next_attempt_at: number | null
-}
-
-/**
- * Records a message to publish. An unpublished row with the same key is kept and takes the
- * new payload, so a handler that runs again for the same message adds no second row. A
- * published row with the same key is replaced: the queue holds the key for `DEDUPE_WINDOW`,
- * so a repeat inside the window publishes nothing.
- */
-export async function enqueueOutbox(input: { topic: string, payload: unknown, idempotencyKey: string }, now = Date.now()): Promise<void> {
-  await getDb().query('DELETE FROM outbox WHERE idempotency_key = $1 AND published_at IS NOT NULL', [input.idempotencyKey])
-  await getDb().query(`
-    INSERT INTO outbox (topic, payload, idempotency_key, created_at) VALUES ($1, $2, $3, $4)
-    ON CONFLICT (idempotency_key) DO UPDATE SET topic = excluded.topic, payload = excluded.payload
-  `, [input.topic, JSON.stringify(input.payload), input.idempotencyKey, now])
-}
-
-export async function unpublishedOutbox(keys: string[]): Promise<OutboxRow[]> {
-  return getDb().query<OutboxRow>(
-    `SELECT ${OUTBOX_COLUMNS} FROM outbox WHERE idempotency_key = ANY($1::text[]) AND published_at IS NULL ORDER BY id`,
-    [keys],
-  )
-}
-
-export async function markOutboxPublished(key: string, now = Date.now()): Promise<void> {
-  await getDb().query(
-    'UPDATE outbox SET published_at = COALESCE(published_at, $2), attempts = attempts + 1 WHERE idempotency_key = $1',
-    [key, now],
-  )
-}
-
-const OUTBOX_RETRY_BASE_MS = 60_000
-const OUTBOX_RETRY_MAX_MS = 6 * 60 * 60 * 1000
-
-/** Records a failed send and holds the row back for 1 min, 2 min, 4 min and so on, at most 6 hours. */
-export async function markOutboxFailed(key: string, error: string, now = Date.now()): Promise<void> {
-  await getDb().query(`
-    UPDATE outbox SET attempts = attempts + 1, last_error = $2,
-      next_attempt_at = $3::bigint + LEAST(power(2, LEAST(attempts, 30)) * $4, $5)::bigint
-    WHERE idempotency_key = $1
-  `, [key, error, now, OUTBOX_RETRY_BASE_MS, OUTBOX_RETRY_MAX_MS])
-}
-
-/** Position of the last row a sweep has handled, in `(created_at, id)` order. */
-export interface OutboxCursor { createdAt: number, id: number }
-
-export interface DueOutboxQuery {
-  /** Only rows created before this time. */
-  before: number
-  /** Rows waiting for a retry after this time are skipped. */
-  now: number
-  /** Rows that failed this many times are skipped. */
-  maxAttempts: number
-  limit: number
-  cursor: OutboxCursor | null
-}
-
-/**
- * Locks up to `limit` unpublished rows that are due, after `cursor`, oldest first. Rows
- * locked by another transaction are skipped, so concurrent sweeps take disjoint rows.
- * Call inside `withTransaction`; the locks last until it ends.
- */
-export async function lockDueOutbox(query: DueOutboxQuery): Promise<OutboxRow[]> {
-  return getDb().query<OutboxRow>(`
-    SELECT ${OUTBOX_COLUMNS} FROM outbox
-    WHERE published_at IS NULL AND created_at < $1
-      AND attempts < $5 AND (next_attempt_at IS NULL OR next_attempt_at <= $6)
-      AND ($2::bigint IS NULL OR (created_at, id) > ($2::bigint, $3::bigint))
-    ORDER BY created_at, id
-    LIMIT $4
-    FOR UPDATE SKIP LOCKED
-  `, [query.before, query.cursor?.createdAt ?? null, query.cursor?.id ?? null, query.limit, query.maxAttempts, query.now])
-}
-
-/**
- * Deletes rows published before `before`, and rows created before `before` that failed
- * `maxAttempts` times. Returns how many went.
- */
-export async function pruneOutbox(before: number, maxAttempts: number): Promise<number> {
-  const row = await getDb().one<{ c: number }>(`
-    WITH deleted AS (
-      DELETE FROM outbox
-      WHERE published_at < $1 OR (published_at IS NULL AND attempts >= $2 AND created_at < $1)
-      RETURNING 1
-    )
-    SELECT COUNT(*)::int AS c FROM deleted
-  `, [before, maxAttempts])
-  return row?.c ?? 0
 }
 
 function windowStart(windowMs: number, now: number): number {

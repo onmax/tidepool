@@ -1,3 +1,5 @@
+import type { QueueSendStatus, QueueTransaction } from 'vite-hub/queue'
+
 export type Topic = 'detect' | 'capture' | 'notify' | 'reply'
 
 export interface Messages {
@@ -20,13 +22,17 @@ export interface Messages {
 /** The reply message of a Bluesky mention. */
 export type BlueskyReplyMessage = Extract<Messages['reply'], { postUri: string }>
 
+/** A message for the queue of its topic, with its deduplication key. */
+export type Job = { [T in Topic]: { topic: T, message: Messages[T], idempotencyKey: string } }[Topic]
+
 export interface PublishOptions {
-  idempotencyKey?: string
-  delaySeconds?: number
+  /** Sends the job only when this transaction commits. */
+  transaction?: QueueTransaction
 }
 
 export interface Publisher {
-  send<T extends Topic>(topic: T, message: Messages[T], options?: PublishOptions): Promise<void>
+  /** Sends `job`, and returns `duplicate` when the queue already holds its key. */
+  send(job: Job, options?: PublishOptions): Promise<QueueSendStatus>
 }
 
 export interface PipelineDeps {

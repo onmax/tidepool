@@ -19,14 +19,13 @@ const { config } = await import('../config.ts')
 const { FirehoseBatcher } = await import('../firehose-batcher.ts')
 const { publishBudgetedDetect } = await import('./firehose.ts')
 const { flushPendingReplies, sweepPendingReplies, REPLY_MAX_AGE_MS, REPLY_MAX_ATTEMPTS, REPLY_SWEEP_MIN_AGE_MS } = await import('./replies.ts')
-const { sweepOutbox, OUTBOX_BATCH_SIZE, OUTBOX_MAX_ATTEMPTS, OUTBOX_MIN_AGE_MS, OUTBOX_RETENTION_MS } = await import('./outbox.ts')
-type OutboxRow = import('../store.ts').OutboxRow
 type Db = import('../db/client.ts').Db
 type Publisher = import('./index.ts').Publisher
 type Topic = import('./index.ts').Topic
 type Messages = import('./index.ts').Messages
 type BlueskyReplyMessage = import('./index.ts').BlueskyReplyMessage
 type PublishOptions = import('./index.ts').PublishOptions
+type Job = import('./index.ts').Job
 
 const BSKY_CID = 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm'
 const VERDICT = { safety: 'safe', capture: 'ok', category: 'docs', altText: 'A docs page' } as const
@@ -43,17 +42,17 @@ const SHOT = { image: new Uint8Array([0xFF, 0xD8, 0xFF]), pageText: 'A docs page
 
 const PLAIN_HTML = `<!doctype html><html><head><title>Plain</title></head><body><p>hello</p></body></html>`
 
-interface Recorded {
-  topic: Topic
-  message: Messages[Topic]
-  options: PublishOptions | undefined
-}
+type Recorded = Job & { options: PublishOptions | undefined }
 
 function recordingPublisher(): { publisher: Publisher, sent: Recorded[] } {
   const sent: Recorded[] = []
+  const keys = new Set<string>()
   const publisher: Publisher = {
-    async send(topic, message, options) {
-      sent.push({ topic: topic as Topic, message: message as Messages[Topic], options })
+    async send(job, options) {
+      sent.push({ ...job, options })
+      if (keys.has(job.idempotencyKey)) return 'duplicate'
+      keys.add(job.idempotencyKey)
+      return 'queued'
     },
   }
   return { publisher, sent }
@@ -79,7 +78,6 @@ before(() => {
 beforeEach(async () => {
   await hub.reset()
   hub.setBrowser('capture', () => SHOT)
-  await db.query('DELETE FROM outbox')
   net.discord = 0
   net.blueskyPosts = 0
   blueskyRecords = []
@@ -163,7 +161,7 @@ test('detect publishes capture for a Nuxt hit and stores the merged detection', 
     finalUrl: 'https://detect-nuxt.example/',
     candidateOgImage: null,
   })
-  assert.match(sent[0]!.options!.idempotencyKey!, /^capture:detect-nuxt\.example@\d+$/)
+  assert.match(sent[0]!.idempotencyKey, /^capture:detect-nuxt\.example@\d+$/)
   assert.equal((await store.lastVersionCheck('detect-nuxt.example'))?.nuxt_version, '4.3.0')
 
   pages['https://detect-nuxt.example/'] = { html: PLAIN_HTML }
@@ -185,15 +183,14 @@ test('a submitted scan stays submitted across a redirect and marks its capture',
   assert.equal((sent[1]!.message as Messages['capture']).submitted, true)
 })
 
-test('a rescan without notifications carries the intent through the outbox to a capture that publishes no notification', async () => {
+test('a rescan without notifications carries the intent to a capture that publishes no notification', async () => {
   const domain = 'rescan-quiet.example'
   await seedScan(domain, { scannedAt: Date.now() - 1_000 })
   pages[`https://${domain}/`] = { html: NUXT_HTML }
   const now = Date.now()
 
-  await assert.rejects(handleDetect({ domain, reason: 'rescan', notify: false }, { publish: failingPublisher, now: () => now }), /queue unavailable/)
   const { publisher, sent } = recordingPublisher()
-  await sweepOutbox(publisher, now + OUTBOX_MIN_AGE_MS + 1)
+  await handleDetect({ domain, reason: 'rescan', notify: false }, { publish: publisher, now: () => now })
   assert.deepEqual(sent.map(s => s.message), [{ domain, scannedAt: now, finalUrl: `https://${domain}/`, candidateOgImage: null, notify: false }])
 
   const capture = recordingPublisher()
@@ -211,7 +208,7 @@ test('detect publishes detection for the destination of a cross-domain redirect'
   assert.equal(sent.length, 1)
   assert.equal(sent[0]!.topic, 'detect')
   assert.deepEqual(sent[0]!.message, { domain: 'detect-destination.example', reason: 'redirect', via: ['detect-redirect.example'] })
-  assert.match(sent[0]!.options!.idempotencyKey!, /^detect:redirect:detect-redirect\.example>detect-destination\.example$/)
+  assert.match(sent[0]!.idempotencyKey, /^detect:redirect:detect-redirect\.example>detect-destination\.example:\d+$/)
 })
 
 test('a redirect counts against the detect budget, and a spent budget does not follow it', async () => {
@@ -248,9 +245,9 @@ test('detect rescans a fresh row when the reason is rescan', async () => {
   await handleDetect({ domain: 'detect-rescan.example', reason: 'rescan' }, { publish: publisher, now: () => 1_000 })
   await handleDetect({ domain: 'detect-rescan.example', reason: 'rescan' }, { publish: publisher, now: () => 2_000 })
 
-  assert.deepEqual(sent.map(s => [s.topic, s.options?.idempotencyKey]), [
-    ['capture', 'capture:detect-rescan.example@1000:1000'],
-    ['capture', 'capture:detect-rescan.example@2000:2000'],
+  assert.deepEqual(sent.map(s => [s.topic, s.idempotencyKey]), [
+    ['capture', 'capture:detect-rescan.example@1000'],
+    ['capture', 'capture:detect-rescan.example@2000'],
   ])
 })
 
@@ -272,7 +269,7 @@ test('capture persists the screenshot result and publishes notify', async () => 
   assert.equal(sent.length, 1)
   assert.equal(sent[0]!.topic, 'notify')
   assert.deepEqual(sent[0]!.message, { domain: 'capture.example' })
-  assert.match(sent[0]!.options!.idempotencyKey!, /^notify:capture\.example$/)
+  assert.match(sent[0]!.idempotencyKey, /^notify:capture\.example:\d+$/)
 })
 
 test('notify writes a sink row once across two deliveries and posts nowhere', async () => {
@@ -318,7 +315,7 @@ test('reply records a request and the scan flushes it after detection and captur
   assert.equal(sent.length, 1)
   assert.equal(sent[0]!.topic, 'detect')
   assert.deepEqual(sent[0]!.message, { domain: 'reply-stale.example', reason: 'reply' })
-  assert.match(sent[0]!.options!.idempotencyKey!, /^detect:reply:reply-stale\.example$/)
+  assert.match(sent[0]!.idempotencyKey, /^detect:reply:reply-stale\.example$/)
   assert.equal(await store.hasReplied('at://did:plc:alice/app.bsky.feed.post/stale', 'reply-stale.example'), false)
 
   await handleDetect(sent[0]!.message as Messages['detect'], { publish: publisher })
@@ -472,11 +469,11 @@ test('a capture refused by the vision budget keeps the stored screenshot', async
   const stored = (await store.getScan('budget-capture.example'))?.screenshot_key
 
   // A new detection makes the scan due another capture, and today's vision budget is spent.
-  await seedScan('budget-capture.example', { scannedAt: scannedAt + 2000 })
+  await seedScan('budget-capture.example', { scannedAt: scannedAt + 60_000 })
   const day = Math.floor(Date.now() / 86_400_000) * 86_400_000
   await db.query(`INSERT INTO budgets (name, window_start, used) VALUES ('vision', $1, 1000000) ON CONFLICT (name, window_start) DO UPDATE SET used = 1000000`, [day])
   try {
-    await assert.rejects(handleCapture({ ...message, scannedAt: scannedAt + 2000 }, { publish: publisher }), /budget is spent/)
+    await assert.rejects(handleCapture({ ...message, scannedAt: scannedAt + 60_000 }, { publish: publisher }), /budget is spent/)
   }
   finally {
     await db.query(`DELETE FROM budgets WHERE name = 'vision'`)
@@ -518,7 +515,7 @@ test('duplicate reply delivery records one request and reuses the detection key'
   await handleReply(message, { publish: publisher, now: () => now })
 
   assert.deepEqual(sent.map(s => s.topic), ['detect', 'detect'])
-  assert.equal(sent[0]!.options!.idempotencyKey, sent[1]!.options!.idempotencyKey)
+  assert.equal(sent[0]!.idempotencyKey, sent[1]!.idempotencyKey)
   const rows = await db.query<{ message_id: string }>(
     'SELECT message_id FROM reply_requests WHERE domain = $1',
     ['dup-reply.example'],
@@ -548,17 +545,6 @@ test('idempotency keys differ across topics, reasons, redirect chains and domain
   const replyB = replyMessage('keys.example', 'b')
   assert.equal(idempotencyKey('reply', replyA), `reply:${replyA.postUri}:keys.example`)
   assert.notEqual(idempotencyKey('reply', replyA), idempotencyKey('reply', replyB))
-})
-
-test('a handoff staged again after its row was published waits in the outbox again', async () => {
-  const key = idempotencyKey('notify', { domain: 'restage.example' })
-  await store.enqueueOutbox({ topic: 'notify', payload: { domain: 'restage.example' }, idempotencyKey: key }, 1)
-  await store.markOutboxPublished(key, 2)
-  assert.equal((await store.unpublishedOutbox([key])).length, 0)
-  await store.enqueueOutbox({ topic: 'notify', payload: { domain: 'restage.example' }, idempotencyKey: key }, 3)
-  const rows = await store.unpublishedOutbox([key])
-  assert.equal(rows.length, 1)
-  assert.equal(rows[0]!.created_at, 3)
 })
 
 test('a mention whose publish fails is left as a pending reply', async () => {
@@ -603,7 +589,7 @@ test('the firehose flush publishes detection for exactly the stale domains', asy
   for (const entry of sent) {
     const message = entry.message as Messages['detect']
     assert.equal(message.reason, 'firehose')
-    assert.equal(entry.options!.idempotencyKey, idempotencyKey('detect', message))
+    assert.equal(entry.idempotencyKey, idempotencyKey('detect', message))
   }
 })
 
@@ -618,6 +604,17 @@ test('a failed firehose publish gives its detect budget slot back, and a spent b
   const { publisher, sent } = recordingPublisher()
   assert.equal(await publishBudgetedDetect(publisher, { domain: 'budget-spent.example', reason: 'firehose' }, now), false)
   assert.equal(sent.length, 0)
+})
+
+test('a firehose publish that the queue already holds gives its detect budget slot back', async () => {
+  const now = Date.UTC(2026, 0, 2, 3, 4)
+  const hour = Math.floor(now / 3_600_000) * 3_600_000
+  const { publisher, sent } = recordingPublisher()
+  const message: Messages['detect'] = { domain: 'budget-dup.example', reason: 'firehose' }
+  assert.equal(await publishBudgetedDetect(publisher, message, now), true)
+  assert.equal(await publishBudgetedDetect(publisher, message, now), true)
+  assert.equal(sent.length, 2)
+  assert.equal((await db.one<{ used: number }>(`SELECT used FROM budgets WHERE name = 'detect' AND window_start = $1`, [hour]))?.used, 1)
 })
 
 async function runQueued(sent: Recorded[], publisher: Publisher): Promise<void> {
@@ -651,7 +648,7 @@ test('a reply for a redirecting domain is answered once the destination is captu
     ['capture', { domain: 'via-dest.example', scannedAt: (await store.getScan('via-dest.example'))!.scanned_at, finalUrl: 'https://via-dest.example/', candidateOgImage: null, via: ['via-source.example'] }],
     ['notify', { domain: 'via-dest.example' }],
   ])
-  assert.match(sent[2]!.options!.idempotencyKey!, /^capture:via-source\.example>via-dest\.example@\d+$/)
+  assert.match(sent[2]!.idempotencyKey, /^capture:via-source\.example>via-dest\.example@\d+$/)
   assert.equal(net.blueskyPosts, 1)
   assert.equal(blueskyRecords[0]!.text, 'via-source.example redirects to via-dest.example, which is built with Nuxt v4.3.0.')
   assert.equal(blueskyRecords[0]!.card?.uri, 'https://tidepool.example/hits/via-dest.example')
@@ -802,189 +799,6 @@ test('a domain that is a private IP literal is stored as blocked without a reque
 
 const failingPublisher: Publisher = { send: async () => { throw new Error('queue unavailable') } }
 
-type OutboxState = Pick<OutboxRow, 'topic' | 'payload' | 'published_at' | 'attempts' | 'last_error' | 'next_attempt_at'>
-
-async function outboxRow(key: string): Promise<OutboxState | undefined> {
-  const rows = await db.query<OutboxState>(`
-    SELECT topic, payload, published_at::float8 AS published_at, attempts, last_error, next_attempt_at::float8 AS next_attempt_at
-    FROM outbox WHERE idempotency_key = $1
-  `, [key])
-  assert.ok(rows.length <= 1)
-  return rows[0]
-}
-
-test('a publish failure after the detection commit leaves an outbox row that the sweep publishes', async () => {
-  pages['https://outbox-detect.example/'] = { html: NUXT_HTML }
-  const now = Date.now()
-  const capture: Messages['capture'] = { domain: 'outbox-detect.example', scannedAt: now, finalUrl: 'https://outbox-detect.example/', candidateOgImage: null }
-  const key = idempotencyKey('capture', capture)
-
-  await assert.rejects(
-    handleDetect({ domain: 'outbox-detect.example', reason: 'firehose' }, { publish: failingPublisher, now: () => now }),
-    /queue unavailable/,
-  )
-
-  assert.equal((await store.getScan('outbox-detect.example'))?.is_nuxt, true)
-  const row = await outboxRow(key)
-  assert.equal(row?.topic, 'capture')
-  assert.deepEqual(row?.payload, capture)
-  assert.equal(row?.published_at, null)
-  assert.equal(row?.attempts, 1)
-  assert.equal(row?.last_error, 'queue unavailable')
-
-  const { publisher, sent } = recordingPublisher()
-  assert.deepEqual(await sweepOutbox(publisher, now + OUTBOX_MIN_AGE_MS - 1), { published: 0, failed: 0, pruned: 0 })
-  assert.equal(sent.length, 0)
-
-  assert.deepEqual(await sweepOutbox(publisher, now + OUTBOX_MIN_AGE_MS + 1), { published: 1, failed: 0, pruned: 0 })
-  assert.deepEqual(sent.map(s => [s.topic, s.message, s.options?.idempotencyKey]), [['capture', capture, key]])
-  assert.ok((await outboxRow(key))?.published_at)
-})
-
-test('a detect redelivered after a failed publish hands off from the existing outbox row', async () => {
-  pages['https://outbox-redeliver.example/'] = { html: NUXT_HTML }
-  pages['https://outbox-redirect.example/'] = { html: PLAIN_HTML, url: 'https://outbox-redirect-dest.example/' }
-  const now = Date.now()
-
-  for (const domain of ['outbox-redeliver.example', 'outbox-redirect.example']) {
-    const message: Messages['detect'] = { domain, reason: 'firehose' }
-    await assert.rejects(handleDetect(message, { publish: failingPublisher, now: () => now }), /queue unavailable/)
-
-    const { publisher, sent } = recordingPublisher()
-    await handleDetect(message, { publish: publisher, now: () => now })
-    await handleDetect(message, { publish: publisher, now: () => now })
-
-    assert.equal(sent.length, 1)
-    const key = sent[0]!.options!.idempotencyKey!
-    const row = await outboxRow(key)
-    assert.ok(row?.published_at)
-    assert.equal(row?.attempts, 2)
-  }
-  const topics = (await db.query<{ topic: string }>('SELECT topic FROM outbox ORDER BY id')).map(r => r.topic)
-  assert.deepEqual(topics, ['capture', 'detect'])
-})
-
-test('a capture redelivered after a failed notify publish reuses its outbox row', async () => {
-  const scannedAt = Date.now()
-  await seedScan('outbox-capture.example', { scannedAt })
-  const message: Messages['capture'] = { domain: 'outbox-capture.example', scannedAt, finalUrl: 'https://outbox-capture.example/', candidateOgImage: null }
-  const now = Date.now()
-
-  await assert.rejects(handleCapture(message, { publish: failingPublisher, now: () => now }), /queue unavailable/)
-  const key = idempotencyKey('notify', { domain: 'outbox-capture.example' })
-  assert.equal((await outboxRow(key))?.published_at, null)
-
-  const { publisher, sent } = recordingPublisher()
-  await handleCapture(message, { publish: publisher, now: () => now })
-
-  assert.deepEqual(sent.map(s => s.options?.idempotencyKey), [key])
-  assert.ok((await outboxRow(key))?.published_at)
-})
-
-async function stageDue(count: number, createdAt: number, prefix: string): Promise<string[]> {
-  const keys: string[] = []
-  for (let i = 0; i < count; i++) {
-    const key = `notify:${prefix}-${i}.example:2026-01-01`
-    await store.enqueueOutbox({ topic: 'notify', payload: { domain: `${prefix}-${i}.example` }, idempotencyKey: key }, createdAt + i)
-    keys.push(key)
-  }
-  return keys
-}
-
-test('concurrent sweeps publish each row once', async () => {
-  const keys = await stageDue(120, Date.now() - 10 * 60_000, 'sweep')
-  const counts = new Map<string, number>()
-  const slow: Publisher = {
-    async send(_topic, _message, options) {
-      await new Promise(resolve => setTimeout(resolve, 1))
-      counts.set(options!.idempotencyKey!, (counts.get(options!.idempotencyKey!) ?? 0) + 1)
-    },
-  }
-
-  const results = await Promise.all([sweepOutbox(slow), sweepOutbox(slow)])
-
-  assert.equal(results[0].published + results[1].published, 120)
-  assert.deepEqual([...counts.keys()].sort(), [...keys].sort())
-  assert.ok([...counts.values()].every(count => count === 1))
-  const left = await db.one<{ c: number }>('SELECT COUNT(*)::int AS c FROM outbox WHERE published_at IS NULL')
-  assert.equal(left?.c, 0)
-})
-
-test('a failed row waits for its own retry and does not block the rows after it', async () => {
-  const now = Date.now()
-  const keys = await stageDue(3, now - 10 * 60_000, 'sweep-fail')
-  const seen: string[] = []
-  const flaky: Publisher = {
-    async send(_topic, _message, options) {
-      seen.push(options!.idempotencyKey!)
-      if (options!.idempotencyKey === keys[1]) throw new Error('queue unavailable')
-    },
-  }
-
-  assert.deepEqual(await sweepOutbox(flaky, now), { published: 2, failed: 1, pruned: 0 })
-
-  assert.deepEqual(seen, keys)
-  assert.ok((await outboxRow(keys[0]!))?.published_at)
-  assert.ok((await outboxRow(keys[2]!))?.published_at)
-  const failed = await outboxRow(keys[1]!)
-  assert.deepEqual([failed?.published_at, failed?.attempts, failed?.last_error, failed?.next_attempt_at], [null, 1, 'queue unavailable', now + 60_000])
-
-  const { publisher, sent } = recordingPublisher()
-  assert.deepEqual(await sweepOutbox(publisher, now + 59_000), { published: 0, failed: 0, pruned: 0 })
-  assert.deepEqual(await sweepOutbox(publisher, now + 60_000), { published: 1, failed: 0, pruned: 0 })
-  assert.deepEqual(sent.map(s => s.options?.idempotencyKey), [keys[1]])
-})
-
-test('a row stops being retried after the attempt cap and is pruned after the retention time', async () => {
-  const now = Date.now()
-  const [key] = await stageDue(1, now - 10 * 60_000, 'sweep-dead')
-  await db.query('UPDATE outbox SET attempts = $2 WHERE idempotency_key = $1', [key, OUTBOX_MAX_ATTEMPTS - 1])
-  let sends = 0
-  const broken: Publisher = {
-    async send() {
-      sends++
-      throw new Error('queue unavailable')
-    },
-  }
-
-  assert.deepEqual(await sweepOutbox(broken, now), { published: 0, failed: 1, pruned: 0 })
-  assert.deepEqual(await sweepOutbox(broken, now + OUTBOX_RETENTION_MS - 11 * 60_000), { published: 0, failed: 0, pruned: 0 })
-  assert.equal(sends, 1)
-  assert.equal((await outboxRow(key!))?.attempts, OUTBOX_MAX_ATTEMPTS)
-
-  assert.deepEqual(await sweepOutbox(broken, now + OUTBOX_RETENTION_MS), { published: 0, failed: 0, pruned: 1 })
-  assert.equal(await outboxRow(key!), undefined)
-})
-
-test('a stored row that does not parse is marked failed and the rows after it are published', async () => {
-  const now = Date.now()
-  await store.enqueueOutbox({ topic: 'notify', payload: { nope: 1 }, idempotencyKey: 'notify:broken.example:2026-01-01' }, now - 20 * 60_000)
-  const [good] = await stageDue(1, now - 10 * 60_000, 'after-broken')
-  const { publisher, sent } = recordingPublisher()
-
-  assert.deepEqual(await sweepOutbox(publisher, now), { published: 1, failed: 1, pruned: 0 })
-
-  assert.deepEqual(sent.map(s => s.options?.idempotencyKey), [good])
-  const broken = await outboxRow('notify:broken.example:2026-01-01')
-  assert.equal(broken?.attempts, 1)
-  assert.match(broken?.last_error ?? '', /^invalid row:/)
-})
-
-test('a sweep prunes rows published more than a week ago', async () => {
-  const now = Date.now()
-  const [old, recent, stuck] = await stageDue(3, now - OUTBOX_RETENTION_MS - 60_000, 'prune')
-  await store.markOutboxPublished(old!, now - OUTBOX_RETENTION_MS - 1)
-  await store.markOutboxPublished(recent!, now - OUTBOX_RETENTION_MS + 60_000)
-  const { publisher, sent } = recordingPublisher()
-
-  assert.deepEqual(await sweepOutbox(publisher, now), { published: 1, failed: 0, pruned: 1 })
-
-  assert.deepEqual(sent.map(s => s.options?.idempotencyKey), [stuck])
-  assert.equal(await outboxRow(old!), undefined)
-  assert.ok(await outboxRow(recent!))
-  assert.ok((await outboxRow(stuck!))?.published_at)
-})
-
 test('a reply-triggered detect redelivered after a failed capture publish leaves the reply to the capture', async () => {
   pages['https://outbox-reply.example/'] = { html: NUXT_HTML }
   const pending = await pendingReply('outbox-reply.example', 'outbox-reply')
@@ -1000,34 +814,6 @@ test('a reply-triggered detect redelivered after a failed capture publish leaves
   await handleCapture(sent[0]!.message as Messages['capture'], { publish: publisher })
   assert.equal(net.blueskyPosts, 1)
   assert.equal(await store.hasReplied(pending.postUri, 'outbox-reply.example'), true)
-})
-
-test('a sweep moves past a published row it could not mark instead of resending it', async () => {
-  const keys = await stageDue(OUTBOX_BATCH_SIZE + 5, Date.now() - 10 * 60_000, 'cursor')
-  let remaining = 1
-  const wrap = (inner: Db): Db => ({
-    query: (sql, params = []) => {
-      if (remaining > 0 && sql.includes('SET published_at')) {
-        remaining--
-        return Promise.reject(new Error('connection lost'))
-      }
-      return inner.query(sql, params)
-    },
-    one: (sql, params) => inner.one(sql, params),
-    exec: sql => inner.exec(sql),
-    transaction: fn => inner.transaction(tx => fn(wrap(tx))),
-  })
-  const { publisher, sent } = recordingPublisher()
-  store.setDb(wrap(db))
-  try {
-    assert.deepEqual(await sweepOutbox(publisher), { published: keys.length, failed: 0, pruned: 0 })
-  }
-  finally {
-    store.setDb(db)
-  }
-
-  assert.deepEqual(sent.map(s => s.options?.idempotencyKey), keys)
-  assert.equal((await outboxRow(keys[0]!))?.published_at, null)
 })
 
 test('a firehose redirect into a cached destination answers pending replies only from a reply-fresh scan', async () => {

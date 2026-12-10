@@ -2,7 +2,7 @@ import { config } from '../config.ts'
 import { canonicalDomain, normaliseUrl, shouldSkipDomain } from '../domains.ts'
 import { replyOnDiscord } from '../notify/discord-reply.ts'
 import { getScan, hasReplied, markReplySent, recordReplyRequest, type ScanRow } from '../store.ts'
-import { idempotencyKey } from './keys.ts'
+import { job } from './keys.ts'
 import { freshDestination } from './replies.ts'
 import type { Messages, PipelineDeps, Publisher } from './types.ts'
 
@@ -38,7 +38,7 @@ export async function onDiscordMention(mention: DiscordMention, publish: Publish
   const domain = firstScanDomain(mention.text)
   if (!domain) return
   const message: Messages['reply'] = { channel: 'discord', messageId: mention.id, thread: mention.thread, authorId: mention.author.id, domain }
-  await publish.send('reply', message, { idempotencyKey: idempotencyKey('reply', message) })
+  await publish.send(job('reply', message))
 }
 
 /** Answers from a fresh scan, or records the request and queues a scan whose end flushes it. */
@@ -49,8 +49,7 @@ export async function handleDiscordReply(message: Extract<Messages['reply'], { c
   await recordReplyRequest(message)
   const destination = await freshDestination(domain, now)
   if (destination) return sendDiscordReply({ messageId, thread }, domain, destination.domain, destination.scan)
-  const detect: Messages['detect'] = { domain, reason: 'reply' }
-  await deps.publish.send('detect', detect, { idempotencyKey: idempotencyKey('detect', detect) })
+  await deps.publish.send(job('detect', { domain, reason: 'reply' }))
 }
 
 /** Sends one reply and marks it sent. A failure throws, and the request stays pending. */

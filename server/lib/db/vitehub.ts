@@ -11,6 +11,10 @@ class ViteHubDb implements Db {
     this.#tx = tx
   }
 
+  get queueTransaction(): DatabaseTransaction | undefined {
+    return this.#tx ?? undefined
+  }
+
   // doctor-disable-next-line typescript/evidence/no-caller-chosen-result-type -- the caller states the row type of its own SQL
   async query<T extends object>(sql: string, params: unknown[] = []): Promise<T[]> {
     return (this.#tx ?? database()).$query<T>(sql, withoutNul(params))
