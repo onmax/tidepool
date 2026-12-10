@@ -1,19 +1,5 @@
 import * as v from 'valibot'
 
-/** A Jetstream commit event. Other kinds of message do not match the schema. */
-export interface JetstreamEvent {
-  did: string
-  time_us: number
-  kind: 'commit'
-  commit: {
-    operation: string
-    collection: string
-    rkey: string
-    cid?: string
-    record?: PostRecord
-  }
-}
-
 export interface PostRecord {
   $type?: string
   text?: string
@@ -50,7 +36,7 @@ interface Embed {
 
 const StrongRefSchema = v.object({ uri: v.optional(v.string()), cid: v.optional(v.string()) })
 
-const PostRecordSchema: v.GenericSchema<PostRecord> = v.object({
+export const PostRecordSchema: v.GenericSchema<PostRecord> = v.object({
   $type: v.optional(v.string()),
   text: v.optional(v.string()),
   facets: v.optional(v.array(v.object({
@@ -68,19 +54,6 @@ const PostRecordSchema: v.GenericSchema<PostRecord> = v.object({
   })),
   langs: v.optional(v.array(v.string())),
   reply: v.optional(v.object({ root: v.optional(StrongRefSchema), parent: v.optional(StrongRefSchema) })),
-})
-
-export const JetstreamEventSchema: v.GenericSchema<JetstreamEvent> = v.object({
-  did: v.string(),
-  time_us: v.number(),
-  kind: v.literal('commit'),
-  commit: v.object({
-    operation: v.string(),
-    collection: v.string(),
-    rkey: v.string(),
-    cid: v.optional(v.string()),
-    record: v.optional(PostRecordSchema),
-  }),
 })
 
 const URL_RE = /\bhttps?:\/\/[^\s<>"'`)]+/gi

@@ -429,6 +429,27 @@ export async function hasReplied(messageId: string, domain: string): Promise<boo
   return row?.replied ?? false
 }
 
+/**
+ * Adds the firehose sightings of each domain, one upsert for the batch, and returns the
+ * domains whose last scan started before `rescanBefore`, or that have no scan.
+ */
+export async function addSightings(counts: Map<string, number>, now: number, rescanBefore: number): Promise<string[]> {
+  const domains = [...counts.keys()]
+  await getDb().query(`
+    INSERT INTO domains (domain, first_seen_at, last_seen_at, seen_count)
+    SELECT domain, $2, $2, seen_count FROM unnest($1::text[], $3::int[]) AS t(domain, seen_count)
+    ON CONFLICT (domain) DO UPDATE SET
+      last_seen_at = excluded.last_seen_at,
+      seen_count = domains.seen_count + excluded.seen_count
+  `, [domains, now, [...counts.values()]])
+  const fresh = await getDb().query<{ domain: string }>(
+    'SELECT domain FROM scans WHERE domain = ANY($1) AND scanned_at >= $2',
+    [domains, rescanBefore],
+  )
+  const skip = new Set(fresh.map(row => row.domain))
+  return domains.filter(domain => !skip.has(domain))
+}
+
 function windowStart(windowMs: number, now: number): number {
   return Math.floor(now / windowMs) * windowMs
 }

@@ -1,24 +1,21 @@
+import * as v from 'valibot'
 import { useChannel } from 'vite-hub/channels/server'
 import { defineDaemon } from 'vite-hub/daemon'
 import { config } from '../lib/config.ts'
-import { db } from '../lib/db/vitehub.ts'
 import { domainsFromUrls } from '../lib/domains.ts'
-import { extractMentionDids, extractUrls } from '../lib/extract.ts'
-import { countedCursor, FirehoseBatcher } from '../lib/firehose-batcher.ts'
-import { resumableCursor, startJetstream } from '../lib/jetstream.ts'
+import { extractMentionDids, extractUrls, PostRecordSchema } from '../lib/extract.ts'
 import { log } from '../lib/log.ts'
-import { publishBudgetedDetect } from '../lib/pipeline/firehose.ts'
+import { recordFirehoseBatch } from '../lib/pipeline/firehose.ts'
 import { publish } from '../lib/publish.ts'
-import { errorMessage } from '../lib/errors.ts'
 
 function untilAborted(signal: AbortSignal): Promise<void> {
   return new Promise(resolve => signal.addEventListener('abort', () => resolve(), { once: true }))
 }
 
-export default defineDaemon<{ cursor: number | null }>({
+export default defineDaemon({
   shutdownTimeout: '25s',
   memory: '1GB',
-  async run({ signal, state, onStop }) {
+  async run({ signal }) {
     // Safety switch: with FIREHOSE_ENABLED=0 the Daemon idles and reads nothing.
     if (!config.firehoseEnabled) {
       log.info('[firehose] FIREHOSE_ENABLED=0; not reading Jetstream')
@@ -26,49 +23,34 @@ export default defineDaemon<{ cursor: number | null }>({
       return
     }
 
-    const inflight = new Set<Promise<void>>()
-    const track = (promise: Promise<void>): void => {
-      const tracked = promise.catch(err => log.error('[firehose] bluesky receive failed:', errorMessage(err)))
-      inflight.add(tracked)
-      void tracked.finally(() => inflight.delete(tracked))
-    }
-
-    const batcher = new FirehoseBatcher({
-      db,
-      flushMs: config.firehoseFlushMs,
-      rescanAfterMs: config.rescanAfterMs,
-      counted: await countedCursor(db),
-      enqueue: domain => publishBudgetedDetect(publish, { domain, reason: 'firehose' }, Date.now()),
-      // The Daemon state holds the cursor, so `vitehub daemon get firehose` shows it.
-      saveCursor: cursor => state.set({ cursor }),
-    })
-    onStop(async () => {
-      batcher.stop()
-      await batcher.drain()
-      await Promise.allSettled([...inflight])
-    })
-
-    const cursor = resumableCursor((await state.get())?.cursor)
-    startJetstream({
+    const bluesky = useChannel('bluesky')
+    // The Channel keeps the cursor of each batch after `onEvents` resolves. A batch that throws
+    // comes again on the next run, and the Daemon restarts with backoff.
+    const [error] = await bluesky.firehose({
+      collections: ['app.bsky.feed.post'],
+      batchSize: 1000,
+      batchWait: `${config.firehoseFlushMs}ms`,
       signal,
-      cursor,
-      getCursor: () => batcher.latestCursor(),
-      onEvent: (event) => {
-        const record = event.commit.record
-        if (!record) return
-        const urls = extractUrls(record)
-        if (urls.length === 0) return
-        for (const domain of domainsFromUrls(urls)) batcher.record(domain, event.time_us)
-
-        // The Bluesky Channel keeps the posts that mention the Connection account. Without
-        // BLUESKY_HANDLE the app has no account, and a post that mentions nobody is not a
-        // candidate, so neither one costs a call.
-        if (!config.bluesky.handle || extractMentionDids(record).length === 0) return
-        track(useChannel('bluesky').receive(event).then(([error]) => {
-          if (error) log.warn(`[firehose] bluesky receive failed: ${error.message}`)
-        }))
+      async onEvents(events) {
+        const counts = new Map<string, number>()
+        const mentions: typeof events = []
+        for (const event of events) {
+          if (event.commit.operation !== 'create') continue
+          const parsed = v.safeParse(PostRecordSchema, event.commit.record)
+          if (!parsed.success) continue
+          for (const domain of domainsFromUrls(extractUrls(parsed.output))) counts.set(domain, (counts.get(domain) ?? 0) + 1)
+          // The Bluesky Channel keeps the posts that mention the Connection account. Without
+          // BLUESKY_HANDLE the app has no account, and a post that mentions nobody is not a
+          // candidate, so neither one costs a call.
+          if (config.bluesky.handle && extractMentionDids(parsed.output).length > 0) mentions.push(event)
+        }
+        await recordFirehoseBatch(publish, counts, Date.now())
+        // A mention that comes again is a `duplicate`, so a batch read twice replies once.
+        for (const [mentionError] of await Promise.all(mentions.map(event => bluesky.receive(event)))) {
+          if (mentionError) log.warn(`[firehose] bluesky receive failed: ${mentionError.message}`)
+        }
       },
     })
-    await untilAborted(signal)
+    if (error) throw error
   },
 })

@@ -12,8 +12,7 @@ function num(name: string, fallback: number): number {
 }
 
 export const config = {
-  get jetstreamUrl() { return text('JETSTREAM_URL') || 'wss://jetstream2.us-east.bsky.network/subscribe' },
-  /** How often the firehose batcher writes its accumulated domains and cursor. */
+  /** How long a firehose batch waits for more posts before it is stored. */
   get firehoseFlushMs() { return num('FIREHOSE_FLUSH_MS', 2000) },
   /** The firehose reads Jetstream unless this is `0`. */
   get firehoseEnabled() { return text('FIREHOSE_ENABLED') !== '0' },

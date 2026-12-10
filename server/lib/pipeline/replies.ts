@@ -16,7 +16,7 @@ import { mayReplyTo, sendBlueskyReply } from './bluesky.ts'
 import { errorMessage } from '../errors.ts'
 import { inTestGuild, sendDiscordReply } from './discord.ts'
 import { job } from './keys.ts'
-import type { Messages, Publisher } from './types.ts'
+import type { Publisher } from './types.ts'
 
 /** Failed sends after which a request ends as `failed`. */
 export const REPLY_MAX_ATTEMPTS = 5

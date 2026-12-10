@@ -74,7 +74,6 @@ export default defineNuxtConfig({
           replyFreshnessMs: plain('REPLY_FRESHNESS_MS'),
           firehoseEnabled: plain('FIREHOSE_ENABLED'),
           firehoseFlushMs: plain('FIREHOSE_FLUSH_MS'),
-          jetstreamUrl: plain('JETSTREAM_URL'),
           verbose: plain('VERBOSE'),
           publicUrl: plain('PUBLIC_URL'),
           blobPublicUrl: plain('BLOB_PUBLIC_URL'),

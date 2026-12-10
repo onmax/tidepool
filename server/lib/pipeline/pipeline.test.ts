@@ -16,8 +16,7 @@ const { setupViteHubTest } = await import('vite-hub/test')
 const { db } = await import('../db/vitehub.ts')
 const { setVisionVerdict } = await import('../../../test/vision-model.ts')
 const { config } = await import('../config.ts')
-const { FirehoseBatcher } = await import('../firehose-batcher.ts')
-const { publishBudgetedDetect } = await import('./firehose.ts')
+const { publishBudgetedDetect, recordFirehoseBatch } = await import('./firehose.ts')
 const { flushPendingReplies, sweepPendingReplies, REPLY_MAX_AGE_MS, REPLY_MAX_ATTEMPTS, REPLY_SWEEP_MIN_AGE_MS } = await import('./replies.ts')
 type Db = import('../db/client.ts').Db
 type Publisher = import('./index.ts').Publisher
@@ -564,33 +563,29 @@ test('a mention whose publish fails is left as a pending reply', async () => {
   assert.deepEqual(pending.map(row => row.message_id), [message.postUri])
 })
 
-test('the firehose flush publishes detection for exactly the stale domains', async () => {
+test('a firehose batch counts its sightings and detects exactly the stale domains in its transaction', async () => {
   const now = Date.now()
   await seedScan('flush-fresh.example', { scannedAt: now - 500 })
   await seedScan('flush-stale.example', { scannedAt: now - 5000 })
   const { publisher, sent } = recordingPublisher()
 
-  const batcher = new FirehoseBatcher({
-    db,
-    flushMs: 60_000,
-    rescanAfterMs: 1000,
-    counted: null,
-    saveCursor: async () => {},
-    now: () => now,
-    enqueue: domain => publishBudgetedDetect(publisher, { domain, reason: 'firehose' }, now),
-  })
-  batcher.record('flush-fresh.example')
-  batcher.record('flush-stale.example')
-  batcher.record('flush-never.example')
-  await batcher.flush()
-  batcher.stop()
+  process.env.RESCAN_AFTER_MS = '1000'
+  try {
+    await recordFirehoseBatch(publisher, new Map([['flush-fresh.example', 2], ['flush-stale.example', 1], ['flush-never.example', 1]]), now)
+  }
+  finally {
+    delete process.env.RESCAN_AFTER_MS
+  }
 
   assert.deepEqual(sent.map(s => s.message.domain as string).sort(), ['flush-never.example', 'flush-stale.example'])
   for (const entry of sent) {
     const message = entry.message as Messages['detect']
     assert.equal(message.reason, 'firehose')
     assert.equal(entry.idempotencyKey, idempotencyKey('detect', message))
+    assert.ok(entry.options?.transaction, 'the detection waits for the commit of the counts')
   }
+  const fresh = await db.one<{ seen_count: number }>(`SELECT seen_count FROM domains WHERE domain = 'flush-fresh.example'`)
+  assert.equal(fresh?.seen_count, 2)
 })
 
 test('a failed firehose publish gives its detect budget slot back, and a spent budget refuses', async () => {
