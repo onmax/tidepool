@@ -1,5 +1,4 @@
 import { env } from 'vite-hub/env'
-import wrangler from './wrangler.json' with { type: 'json' }
 import appEnv from './server/env.ts'
 import { CDN_CACHE } from './server/lib/hits-query.ts'
 
@@ -35,6 +34,8 @@ export default defineNuxtConfig({
     // The tables come from the hand-written SQL in server/databases/default/migrations, so the app has no Definition file.
     database: {
       dialect: 'postgresql',
+      // A Cloudflare deploy and a Vercel production build apply the pending migrations first.
+      migrateOnDeploy: host !== 'node',
       driver: 'node-postgres',
       connection: { url: env({ secret: true, source: env.source('DATABASE_URL') }) },
       cloudflare: { hyperdriveId: env({ source: env.source('HYPERDRIVE_ID') }) },
@@ -52,11 +53,6 @@ export default defineNuxtConfig({
     env: appEnv,
     ...(host === 'cloudflare' && { cloudflare: { vars: true } }),
   },
-  // Wrangler applies only the Durable Object migrations after the last tag that the Worker applied,
-  // so the order of the tags must not change between deploys. ViteHub orders the tags of its
-  // packages one package at a time, and a class that a newer build adds can land before older
-  // tags. wrangler.json holds the order of the deployed Worker: add a new tag at the end.
-  ...(host === 'cloudflare' && { nitro: { cloudflare: { wrangler: { migrations: wrangler.migrations } } } }),
   experimental: {
     typedPages: true,
     defaults: {

@@ -9,8 +9,9 @@
 # Secrets are not here: set them once with `vitehub env push --host cloudflare --yes`.
 # `env push` needs a deployed Worker version, so the first deploy passes the secrets with
 # `wrangler deploy --secrets-file <json>` instead (`SECRETS_FILE=<json>` here).
-# MIGRATE_DATABASE_URL reaches the Database from this machine (for example over
-# an SSH tunnel). The Worker itself reaches it through Hyperdrive.
+# MIGRATE_DATABASE_URL reaches the Database from this machine (for example over an SSH tunnel).
+# The build applies the pending migrations with it (`migrateOnDeploy`). The Worker itself
+# reaches the Database through Hyperdrive.
 # Wrangler comes from PATH (`npm i -g wrangler`), logged in with `wrangler login`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -28,7 +29,5 @@ export MAX_VISION_PER_DAY=${MAX_VISION_PER_DAY:-50}
 export FIREHOSE_ENABLED=${FIREHOSE_ENABLED:-1}
 export FIREHOSE_FLUSH_MS=10000
 
-DATABASE_URL=$MIGRATE_DATABASE_URL pnpm exec vitehub database migrate
-# The build must not bake a database URL into the Worker: Hyperdrive gives it per request.
-DATABASE_URL= pnpm exec nuxt build
+VITEHUB_MIGRATE_ON_DEPLOY=1 DATABASE_URL=$MIGRATE_DATABASE_URL pnpm exec nuxt build
 wrangler deploy --config .output/server/wrangler.json ${SECRETS_FILE:+--secrets-file "$SECRETS_FILE"}

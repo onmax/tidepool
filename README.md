@@ -31,17 +31,17 @@ Every host deploys from `main`. `nuxt.config.ts` picks the host from `VITEHUB_HO
 
 | Host | Command | What differs |
 | --- | --- | --- |
-| Vercel | `DATABASE_URL=<production url> pnpm db:migrate`, then `vercel deploy --prod` | The `firehose` and `discord-gateway/discord` Daemons run in Vercel Daemon containers, from `Dockerfile.vitehub` and `vercel.json`. Every Schedule runs once a day, because Hobby allows no more. KV stays in the Database, and Blob is private. |
-| Cloudflare | `HYPERDRIVE_ID=... MIGRATE_DATABASE_URL=... PUBLIC_URL=... scripts/deploy-cloudflare.sh` | A Durable Object runs each Daemon. Images use Photon. The script migrates, builds with `VITEHUB_HOST=cloudflare` and runs `wrangler deploy`. Wrangler must be on `PATH` and logged in. `wrangler.json` keeps the order of the Durable Object migrations of the deployed Worker: when a build adds a class, add its tag at the end. |
+| Vercel | `vercel deploy --prod` | The `firehose` and `discord-gateway/discord` Daemons run in Vercel Daemon containers, from `Dockerfile.vitehub` and `vercel.json`. Every Schedule runs once a day, because Hobby allows no more. KV stays in the Database, and Blob is private. |
+| Cloudflare | `HYPERDRIVE_ID=... MIGRATE_DATABASE_URL=... PUBLIC_URL=... scripts/deploy-cloudflare.sh` | A Durable Object runs each Daemon. Images use Photon. The script builds with `VITEHUB_HOST=cloudflare`, which migrates the Database, and runs `wrangler deploy`. Wrangler must be on `PATH` and logged in. `vitehub.lock.json` keeps the order of the Durable Object migrations: when a build adds a tag, commit the lock before you deploy. |
 | Docker | `scripts/deploy-docker.sh <ssh target> <remote dir> <health url>`, see [Docker](#docker) | One server runs the app, the Queue workers, the Schedules and the Daemons, and migrates the Database when it starts. Chromium runs in its own container. |
 
-Vercel and Cloudflare do not migrate the Database when they deploy, so migrate it from your machine first. The Cloudflare script does it.
+A Vercel production build and the Cloudflare script migrate the Database before the new code serves (`migrateOnDeploy`). The Vercel build reads `DATABASE_URL` from the project env.
 
 Environment, by name. [`.env.example`](.env.example) lists the variables that the app reads, with their defaults. The lines below add the ones that only one host needs.
 
 - All hosts: `DATABASE_URL`, `VITEHUB_CONNECTIONS_KEY`, `PUBLIC_URL`, and `VITEHUB_CONSOLE_KEY_<NAME>` for `vitehub daemon get --url` and the other CLI operations on a deployed app. The other variables in `.env.example` are optional.
 - Vercel: `BROWSER_CDP_URL` (a Browserless or Browserbase URL) for screenshots, a connected Vercel Blob store (`BLOB_STORE_ID`), and Vercel Queues. Run `pnpm exec vitehub prepare` with `VITEHUB_HOST=vercel` after you add or change a Daemon, and commit `vercel.json` and `Dockerfile.vitehub`. A production build fails with `DAEMON_VERCEL_CONFIG_STALE` when they are out of date.
-- Cloudflare: `HYPERDRIVE_ID` and `MIGRATE_DATABASE_URL` (a URL that your machine can reach) for the script, and `PUBLIC_URL`. The build copies every other variable of `.env.example` that is set in your shell to the Worker `vars`, except the secrets: `AI_GATEWAY_API_KEY`, `VITEHUB_CONNECTIONS_KEY` and `DISCORD_BOT_TOKEN`. Push those once with `pnpm exec vitehub env push --host cloudflare --yes`. On the first deploy, pass them with `SECRETS_FILE=<json>`. The build requires `DISCORD_BOT_TOKEN`; without Discord, set it to an empty string, and the Discord Channel stays off. The script sets `FIREHOSE_FLUSH_MS=10000`.
+- Cloudflare: `HYPERDRIVE_ID` and `MIGRATE_DATABASE_URL` (a URL that your machine can reach) for the script, and `PUBLIC_URL`. The build copies every other variable of `server/env.ts` that is set in your shell to the Worker `vars`, except the secrets: `AI_GATEWAY_API_KEY`, `VITEHUB_CONNECTIONS_KEY` and `DISCORD_BOT_TOKEN`. Push those once with `pnpm exec vitehub env push --host cloudflare --yes`. On the first deploy, pass them with `SECRETS_FILE=<json>`. The build requires `DISCORD_BOT_TOKEN`; without Discord, set it to an empty string, and the Discord Channel stays off. The script sets `FIREHOSE_FLUSH_MS=10000`.
 - Docker: `DATABASE_URL` and the variables above, in `compose.yaml`.
 
 ## Docker
