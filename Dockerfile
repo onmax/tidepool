@@ -14,10 +14,12 @@ FROM node:24-slim AS browser
 RUN apt-get update \
   && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-noto-color-emoji fonts-noto-cjk ca-certificates \
   && rm -rf /var/lib/apt/lists/*
-COPY docker/browser.mjs docker/egress-proxy.mjs /opt/
+WORKDIR /opt/browser
+COPY --from=build /app/node_modules ./node_modules
+COPY docker/sidecar.mjs ./
 USER node
 EXPOSE 9222
-CMD ["node", "/opt/browser.mjs"]
+CMD ["node", "sidecar.mjs"]
 
 FROM node:24-slim AS app
 WORKDIR /app
