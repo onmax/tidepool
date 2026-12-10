@@ -1,5 +1,6 @@
 import { env } from 'vite-hub/env'
 import wrangler from './wrangler.json' with { type: 'json' }
+import appEnv from './server/env.ts'
 import { CDN_CACHE } from './server/lib/hits-query.ts'
 
 // The host of this build. Vercel sets VERCEL, the Daemon image build and the Cloudflare deploy
@@ -9,10 +10,6 @@ const host = hostName.startsWith('cloudflare') ? 'cloudflare' : hostName.startsW
 
 // Vercel Hobby runs a cron job at most once a day, so every Schedule runs daily there.
 const vercelCron = { outbox: '0 1 * * *', mentions: '0 2 * * *', tranco: '0 3 * * *', 'nuxt-versions': '0 4 * * *' }
-
-// The variables that `vitehub env diff` and `env push` manage on Cloudflare. Secrets go
-// through `vitehub env push`; plain values go to the Worker `vars`.
-const plain = (name: string) => env({ optional: true, source: env.source(name) })
 
 // The read APIs tolerate a few seconds of staleness, so let the CDN absorb the repeat
 // traffic.
@@ -52,34 +49,8 @@ export default defineNuxtConfig({
     },
     // Local Chromium on node, Browser Run on Cloudflare, BROWSER_CDP_URL on Vercel.
     browser: true,
-    ...(host === 'cloudflare' && {
-      cloudflare: { vars: true },
-      env: {
-        prefix: false,
-        server: {
-          aiGatewayApiKey: env({ secret: true, optional: true, source: env.source('AI_GATEWAY_API_KEY') }),
-          connectionsKey: env({ secret: true, optional: true, source: env.source('VITEHUB_CONNECTIONS_KEY') }),
-          discordBotToken: env({ secret: true, optional: true, source: env.source('DISCORD_BOT_TOKEN') }),
-          discordPublicKey: plain('DISCORD_PUBLIC_KEY'),
-          discordApplicationId: plain('DISCORD_APPLICATION_ID'),
-          discordTestGuildId: plain('DISCORD_TEST_GUILD_ID'),
-          blueskyHandle: plain('BLUESKY_HANDLE'),
-          blueskyReplyAllowDids: plain('BLUESKY_REPLY_ALLOW_DIDS'),
-          visionModel: plain('VISION_MODEL'),
-          maxDetectsPerHour: plain('MAX_DETECTS_PER_HOUR'),
-          maxFirehoseDetectsPerHour: plain('MAX_FIREHOSE_DETECTS_PER_HOUR'),
-          maxVisionPerDay: plain('MAX_VISION_PER_DAY'),
-          maxSubmitVisionPerDay: plain('MAX_SUBMIT_VISION_PER_DAY'),
-          rescanAfterMs: plain('RESCAN_AFTER_MS'),
-          replyFreshnessMs: plain('REPLY_FRESHNESS_MS'),
-          firehoseEnabled: plain('FIREHOSE_ENABLED'),
-          firehoseFlushMs: plain('FIREHOSE_FLUSH_MS'),
-          verbose: plain('VERBOSE'),
-          publicUrl: plain('PUBLIC_URL'),
-          blobPublicUrl: plain('BLOB_PUBLIC_URL'),
-        },
-      },
-    }),
+    env: appEnv,
+    ...(host === 'cloudflare' && { cloudflare: { vars: true } }),
   },
   // Wrangler applies only the Durable Object migrations after the last tag that the Worker applied,
   // so the order of the tags must not change between deploys. ViteHub orders the tags of its
