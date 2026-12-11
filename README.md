@@ -4,7 +4,7 @@
 
 ![Tidepool dashboard](.github/assets/dashboard.jpg)
 
-Tidepool ports Daniel Roe's [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to [ViteHub](https://vitehub.dev) (see more [ViteHub projects](https://vitehub.dev/projects)) under the MIT License. The same code runs live on [Cloudflare Workers](https://tidepool.maximogarciamtnez.workers.dev), [Vercel](https://tidepool-rouge.vercel.app), and [Docker](https://tidepool.onmax.me). Demo hits go to a [`sink`](server/channels/sink.ts) Channel and post nowhere.
+Tidepool ports Daniel Roe's [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to [ViteHub](https://vitehub.dev) (see more [ViteHub projects](https://vitehub.dev/projects)) under the MIT License. The same code runs live on [Cloudflare Workers](https://tidepool.vitehub.dev), [Vercel](https://tidepool-rouge.vercel.app), and [Docker](https://tidepool.onmax.me). Demo hits go to a [`sink`](server/channels/sink.ts) Channel and post nowhere.
 
 ## Features
 
@@ -116,7 +116,7 @@ Every host deploys from `main` against Postgres. Read [docs/deploy.md](docs/depl
 
 | Host | Command | Files |
 | --- | --- | --- |
-| [Cloudflare Workers](https://tidepool.maximogarciamtnez.workers.dev) | `HYPERDRIVE_ID=... MIGRATE_DATABASE_URL=... PUBLIC_URL=... scripts/deploy-cloudflare.sh` | [`deploy-cloudflare.sh`](scripts/deploy-cloudflare.sh) |
+| [Cloudflare Workers](https://tidepool.vitehub.dev) | `HYPERDRIVE_ID=... MIGRATE_DATABASE_URL=... PUBLIC_URL=... scripts/deploy-cloudflare.sh` | [`deploy-cloudflare.sh`](scripts/deploy-cloudflare.sh) |
 | [Vercel](https://tidepool-rouge.vercel.app) | `vercel deploy --prod` | [`vercel.json`](vercel.json) |
 | [Docker](https://tidepool.onmax.me) | `scripts/deploy-docker.sh <ssh target> <remote dir> <health url>` | [`deploy-docker.sh`](scripts/deploy-docker.sh), [`compose.yaml`](compose.yaml) |
 
