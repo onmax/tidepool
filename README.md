@@ -2,7 +2,9 @@
 
 **A firehose listener, four queues, Chromium screenshots, and a dashboard in one Nuxt app.**
 
-Tidepool ports Daniel Roe's [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to [ViteHub](https://vitehub.dev) under the MIT License. The same code runs live on [Cloudflare Workers](https://tidepool.maximogarciamtnez.workers.dev), [Vercel](https://tidepool-rouge.vercel.app), and [Docker](https://tidepool.onmax.me). Demo hits go to a [`sink`](server/channels/sink.ts) Channel and post nowhere.
+![Tidepool dashboard](.github/assets/dashboard.jpg)
+
+Tidepool ports Daniel Roe's [nuxt.fyi](https://github.com/danielroe/nuxt.fyi) to [ViteHub](https://vitehub.dev) (see more [ViteHub projects](https://vitehub.dev/projects)) under the MIT License. The same code runs live on [Cloudflare Workers](https://tidepool.maximogarciamtnez.workers.dev), [Vercel](https://tidepool-rouge.vercel.app), and [Docker](https://tidepool.onmax.me). Demo hits go to a [`sink`](server/channels/sink.ts) Channel and post nowhere.
 
 ## Features
 
@@ -11,7 +13,7 @@ From nuxt.fyi:
 - **Firehose ingestion.** Reads the Bluesky [Jetstream](https://github.com/bluesky-social/jetstream) firehose and pulls links from posts.
 - **Nuxt detection.** Checks HTML markers, static endpoints, and entry-chunk JavaScript.
 - **Screenshots and moderation.** Captures 1280x800 Chromium JPEGs with cookie banners hidden and grades them with a vision model before saving.
-- **Mentions and dashboard.** Replies to allow-listed Bluesky `@`-mentions, refreshes Tranco ranks and npm versions daily, and serves hits with a [submit form](server/forms/submit.ts) on Postgres.
+- **Mentions and dashboard.** Replies to allow-listed Bluesky `@`-mentions, refreshes Tranco ranks and npm versions daily, and serves hits with a [Form](https://vitehub.dev/docs/forms) ([source](server/forms/submit.ts)) on [Postgres](https://vitehub.dev/docs/database).
 
 Added with ViteHub:
 
@@ -23,16 +25,16 @@ Added with ViteHub:
 
 ## One file per backend piece
 
-The original `nuxt.fyi` splits work across a firehose daemon, a Nitro queue app, a Playwright container, cron auth routes, and ImageKit. In tidepool, each job is one typed file and ViteHub maps it to the host backend. Daemons run on Durable Objects, Vercel Daemons, or Node. Screenshots run on Browser Run, `BROWSER_CDP_URL`, the Browser sidecar, or local Chromium.
+The original `nuxt.fyi` splits work across a firehose daemon, a Nitro queue app, a Playwright container, cron auth routes, and ImageKit. In tidepool, each job is one typed file and ViteHub maps it to the host backend. [Daemons](https://vitehub.dev/docs/daemon) run on Durable Objects, Vercel Daemons, or Node. [Browser](https://vitehub.dev/docs/browser) screenshots run on Browser Run, `BROWSER_CDP_URL`, the Browser sidecar, or local Chromium.
 
 | Job | Original `nuxt.fyi` | `tidepool` on ViteHub |
 | --- | --- | --- |
 | Firehose | Production-only Vercel Daemon | [`server/daemons/firehose.ts`](server/daemons/firehose.ts) via the [Bluesky Channel](server/channels/bluesky.ts) |
-| Queues | Nitro app using `vercel.functionRules` | [`server/queues/`](server/queues/): [`detect`](server/queues/detect.ts), [`capture`](server/queues/capture.ts), [`notify`](server/queues/notify.ts), [`reply`](server/queues/reply.ts) |
+| [Queues](https://vitehub.dev/docs/queue) | Nitro app using `vercel.functionRules` | [`server/queues/`](server/queues/): [`detect`](server/queues/detect.ts), [`capture`](server/queues/capture.ts), [`notify`](server/queues/notify.ts), [`reply`](server/queues/reply.ts) |
 | Screenshots | Playwright container and `SCANNER_TOKEN` | [`server/browsers/capture.ts`](server/browsers/capture.ts) with `defineBrowser` |
-| Images | External ImageKit CDN | ViteHub Blob in [`nuxt.config.ts`](nuxt.config.ts) |
-| Schedules | Cron routes using `CRON_SECRET` | [`server/schedules/`](server/schedules/): [`tranco`](server/schedules/tranco.ts), [`nuxt-versions`](server/schedules/nuxt-versions.ts), [`outbox`](server/schedules/outbox.ts), [`mentions`](server/schedules/mentions.ts) |
-| Channels and auth | Webhook URL and password in env vars | [`server/channels/`](server/channels/): [`bluesky`](server/channels/bluesky.ts), [`discord`](server/channels/discord.ts), [`sink`](server/channels/sink.ts), and [Bluesky Connection](server/connections/bluesky.ts) |
+| Images | External ImageKit CDN | ViteHub [Blob](https://vitehub.dev/docs/blob) in [`nuxt.config.ts`](nuxt.config.ts) |
+| [Schedules](https://vitehub.dev/docs/schedule) | Cron routes using `CRON_SECRET` | [`server/schedules/`](server/schedules/): [`tranco`](server/schedules/tranco.ts), [`nuxt-versions`](server/schedules/nuxt-versions.ts), [`outbox`](server/schedules/outbox.ts), [`mentions`](server/schedules/mentions.ts) |
+| [Channels](https://vitehub.dev/docs/channels) and [Connections](https://vitehub.dev/docs/connections) | Webhook URL and password in env vars | [`server/channels/`](server/channels/): [`bluesky`](server/channels/bluesky.ts), [`discord`](server/channels/discord.ts), [`sink`](server/channels/sink.ts), and [Bluesky Connection](server/connections/bluesky.ts) |
 | Admin CLI | Scripts reading `DATABASE_URL` directly | [`server/operations/scans/`](server/operations/scans/): [`stats`](server/operations/scans/stats.ts), [`submit`](server/operations/scans/submit.ts), [`status`](server/operations/scans/status.ts), [`probe`](server/operations/scans/probe.ts), [`rescan`](server/operations/scans/rescan.ts) |
 | Local dev | Three dev processes | One process with `pnpm dev` |
 
